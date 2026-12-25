@@ -107,6 +107,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, nascer, arruma, corpo: 
     const entraSala = () => { if (!SALA.limpa($('campoCodigo').value)) { $('codErro').hidden = false; return; } SALA.entra($('campoCodigo').value); mostraCodigo(); fecha(); avisa('Você entrou na sala ' + SALA.codigo); }; $('bCodOk').onclick = entraSala; $('campoCodigo').onkeydown = e => { if (e.key === 'Enter') entraSala(); };
     $('bSalaNova').onclick = () => { SALA.nova(); mostraCodigo(); fecha(); avisa('Sala nova: ' + SALA.codigo); };
     const tela = SALA.tela, bt = $('bTela'); bt.hidden = tela.app; bt.onclick = () => tela.da ? tela.troca() : abre('fTela'); if (tela.da && !tela.app && matchMedia('(pointer:coarse)').matches) for (const b of todos('.jogar')) b.addEventListener('click', () => tela.entra());
+    if (!tela.da && !tela.app) { let ja = 1; try { ja = localStorage.getItem('dz_dica'); localStorage.setItem('dz_dica', 1); } catch { /* sem memória */ } if (!ja) setTimeout(() => { if (!aberta && onde === 'lobby') abre('fTela'); }, 900); } // iPhone: mostra uma vez como jogar em tela cheia
   }
 
   if (!SALA && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) { // no Claude: o botão só aparece onde o aparelho deixa
@@ -122,7 +123,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, nascer, arruma, corpo: 
   for (const r of todos('[data-v]')) r.oninput = () => { muda(r.dataset.v, +r.value); if (r.dataset.v === 'vMenu' || r.dataset.v === 'vGeral') sons.clique(); else if (r.dataset.v === 'vTiros') sons.tiro(ARMAS[conf.a_fuzil]); else if (r.dataset.v === 'vPassos') sons.passo(); };
   for (const b of todos('[data-op]')) b.onclick = () => muda(b.dataset.op, +b.dataset.x); for (const b of todos('[data-cor]')) { b.style.setProperty('--c', b.dataset.cor); b.onclick = () => muda('cor', b.dataset.cor); }
   for (const b of todos('[data-graf]')) b.onclick = () => { $('grafico').querySelector(`[data-g=${b.dataset.graf}]`).click(); mostra(); };
-  const gira = cena.girar; cena.girar = (x, y) => { const k = (cena.perto > .5 ? conf.sensMira : conf.sens) / 100; gira(x * k, y * k); }; // 100% é a sensibilidade de sempre
+  const gira = cena.girar; cena.girar = (x, y) => { const k = (cena.perto > .5 ? conf.sensMira : conf.sens) / 100 * (window.deitado?.e || 1); gira(x * k, y * k); }; // 100% é a sensibilidade de sempre
   $('bArruma').onclick = () => { jogo.controles.editar(true); eu.arrumando = true; };
   const voltaJogo = () => { sobre = false; corpo.classList.remove('sobre'); abre('fPausa'); }; $('bVoltaJogo').onclick = voltaJogo;
 

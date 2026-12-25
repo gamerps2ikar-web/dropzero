@@ -24,7 +24,7 @@ export function criarCena(canvas, op = {}) {
   sombra = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ color: '#2a2f36', opacity: .34, depthWrite: false })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .001; sombra.receiveShadow = true; sombra.renderOrder = -1; s.add(sombra); }
 
   const c = { r, s, cam, mundo, giroY: .72, giroX: .09, dist: 1, topo: 0, base: 0, alvo: new T.Vector3(0, .95, 0), pr: Math.min(devicePixelRatio || 1, op.pr || 2), w: 0, h: 0 };
-  c.medir = () => { const w = innerWidth, h = innerHeight; if (w === c.w && h === c.h) return; c.w = w; c.h = h; r.setPixelRatio(c.pr); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); c.aoMedir?.(); };
+  c.medir = () => { const w = innerWidth, h = innerHeight; if (w === c.w && h === c.h) return; c.w = w; c.h = h; r.setPixelRatio(c.pr * (window.deitado?.e || 1)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); c.aoMedir?.(); };
   // câmera ADM: voa livre, sem estar presa atrás dele (só acompanha se ele sair andando)
   c.livre = false; const voo = new T.Vector3(), base0 = new T.Vector3(), guarda = { x: 0, y: 0 };
   c.soltar = (sim, p) => { if (sim === c.livre) return; c.livre = sim; if (sim) { guarda.x = c.giroX; guarda.y = c.giroY; base0.copy(p); voo.copy(cam.position).sub(base0); } else { c.giroX = guarda.x; c.giroY = guarda.y; } };
