@@ -26,7 +26,7 @@ export function criarRemedios({ cena, b, jogador: B, cmd, trilha, gelo }) {
   const poe = i => { const e = i.some > 0 ? 0 : { kit: 1.15, inala: 1.5, gelo: 1.3 }[i.tipo]; i.m.setMatrixAt(i.k, M.compose(P.set(i.x, i.y, i.z), Q.setFromAxisAngle(Y, i.vira), E.set(e, e, e))); i.m.instanceMatrix.needsUpdate = true; }; itens.forEach(poe);
   const conta = () => { for (const t of tipos) { const e = $(REMEDIOS[t].bot), sem = t === 'gelo' && eu.infinito, n = sem ? '∞' : eu.tem[t]; if (!e) continue; e.dataset.n = n; e.querySelector('em').textContent = n; e.setAttribute('aria-label', `${REMEDIOS[t].nome}: ${sem ? 'infinito' : n}`); } };
   const fala = t => { if (!aviso) return; aviso.textContent = dito = t; tAviso = 1.4; };
-  eu.fala = fala; eu.para = () => { if (!eu.usando) return; $(REMEDIOS[eu.usando.tipo].bot)?.setAttribute('aria-pressed', false); eu.usando = null; };
+  gelo.aoNegar = () => fala('Muito longe. Mire mais para baixo'); eu.fala = fala; eu.para = () => { if (!eu.usando) return; $(REMEDIOS[eu.usando.tipo].bot)?.setAttribute('aria-pressed', false); eu.usando = null; };
   eu.infinito = false; eu.semFim = sim => { eu.infinito = !!sim; conta(); }; // gelo infinito: regra da sala (no treino é sempre)
   eu.zera = () => { eu.para(); for (const t of tipos) eu.tem[t] = REMEDIOS[t].comeca || 0; for (const i of itens) if (i.some > 0) { i.some = 0; poe(i); } fala(''); conta(); };
   eu.renasce = () => { if (B.alvo === 'gelo') { B.golpe = null; B.comecarCom(B.antes); } for (const t of tipos) eu.tem[t] = max(eu.tem[t], REMEDIOS[t].comeca || 0); conta(); };

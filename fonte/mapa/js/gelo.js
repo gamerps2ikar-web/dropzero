@@ -2,7 +2,9 @@
 // Cada um manda a lista das suas paredes e o total de dano que já deu em cada uma. Todos somam do mesmo jeito, então ela quebra igual para todo mundo.
 const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
 // ---- o que mexer ----
-export const GELO = { vida: 300, dura: 30, espera: .45, longe: 1.7 }; // vida; segundos até derreter; tempo entre uma e outra; metros na frente
+export const GELO = { vida: 300, dura: 30, espera: .45, // vida; segundos até derreter; tempo entre uma e outra
+  alcance: [[.60, .95], [.25, 1.5], [.08, 2.2], [0, 3.2], [-.14, 7]], limite: -.26 }; // [inclinação da câmera, metros na frente]: olhando para baixo sobe colada, levantando a mira vai para longe; acima do limite fica vermelha e não sai
+const metros = i => { const l = GELO.alcance; if (i >= l[0][0]) return l[0][1]; for (let k = 1; k < l.length; k++) if (i >= l[k][0]) { const [a, m] = l[k - 1], [b, n] = l[k]; return m + (n - m) * (a - i) / (a - b); } return l[l.length - 1][1]; };
 const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 6, n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);
 
 const forma = () => { // cinco blocos de gelo em pé, cada um de um tamanho, com as quinas cortadas
@@ -21,8 +23,9 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   const quebra = w => { quebradas.add(w.id); if (quebradas.size > 80) quebradas.delete(quebradas.values().next().value); solta(w); for (let i = 0; i < 16; i++) { const c = cacos[ci = (ci + 1) % CACOS], a = (random() * 2 - 1) * LARGO; c.p.set(w.x + cos(w.vira) * a, w.y + random() * 1.8, w.z - sin(w.vira) * a); c.v.set((random() - .5) * 4, 1 + random() * 3, (random() - .5) * 4); c.g = random() * 6; c.s = .6 + random() * 1.3; c.t = .8; } pedras.visible = true; eu.aoQuebrar?.(w.x, w.z); };
 
   // onde ela vai subir: na frente dele, virada para onde a câmera olha
-  const onde = () => { const g = cena.giroY + PI, fx = sin(g), fz = cos(g); o.set(B.pos.x, B.pos.y + .9, B.pos.z); d.set(fx, 0, fz); const l = max(.62, min(GELO.longe, mundo.raio(o, d, GELO.longe + .5, .05) - .22)); /* encostado em alguma coisa ela sobe colada nele, nunca deixa de subir */
+  const onde = () => { const g = cena.giroY + PI, fx = sin(g), fz = cos(g); o.set(B.pos.x, B.pos.y + .9, B.pos.z); d.set(fx, 0, fz); const quer = metros(cena.giroX), l = max(.62, min(quer, mundo.raio(o, d, quer + .5, .05) - .22)); /* encostado em alguma coisa ela sobe colada nele, nunca deixa de subir */
     const x = B.pos.x + fx * l, z = B.pos.z + fz * l, y = mundo.chao(x, z, B.pos.y + .6); return { x, y, z, g }; };
+  const longe = () => cena.giroX < GELO.limite; B.naoDa = () => { if (!longe()) return false; eu.aoNegar?.(); return true; };
   eu.usar = () => { if (espera > 0) return false; espera = GELO.espera; const { x, y, z, g } = onde(), minhas = [...lista.values()].filter(w => w.minha); if (minhas.length >= MAX) solta(minhas[0]); poe(meu, ++conta, n2(x), n2(y), n2(z), n2(g % (2 * PI))); return true; };
   eu.leva = (w, x) => { if (!lista.has(w.id) || !(x > 0)) return; dei.set(w.id, (dei.get(w.id) || 0) + Math.round(x)); w.pisca = 1; eu.aoBater?.(w.x, w.z); };
   // o que vai para os outros: g = minhas paredes, h = dano que dei em cada uma
@@ -31,7 +34,7 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   // com o gelo na mão aparece uma sombra dela no lugar onde vai subir (só para quem segura)
   const sombra = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#9fe0ff', transparent: true, opacity: .20, depthWrite: false })); sombra.visible = false; cena.s.add(sombra);
   eu.passo = dt => {
-    if (sombra.visible = B.naMao === 'gelo' && B.alvo === 'gelo' && !eu.semSombra) { const q = onde(); sombra.position.set(q.x, q.y, q.z); sombra.rotation.y = q.g; }
+    if (sombra.visible = B.naMao === 'gelo' && B.alvo === 'gelo' && !eu.semSombra) { const q = onde(); sombra.position.set(q.x, q.y, q.z); sombra.rotation.y = q.g; const nao = longe(); if (nao !== eu.vermelha) { eu.vermelha = nao; sombra.material.color.set(nao ? '#ff2a1f' : '#9fe0ff'); sombra.material.opacity = nao ? .5 : .30; } }
     espera -= dt; const soma = new Map(dei);
     for (const a of amigos.lista) {
       const { g, h } = a.dados || {}; if (Array.isArray(h)) for (const e of h.slice(-10)) if (Array.isArray(e) && typeof e[0] === 'string' && num(e[1])) soma.set(e[0], (soma.get(e[0]) || 0) + max(0, e[1]));

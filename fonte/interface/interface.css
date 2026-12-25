@@ -63,13 +63,13 @@ body.lobby #ui{visibility:hidden}#lobby{position:fixed;inset:0;z-index:1;display
 #itFoto{border-radius:14px;height:150px;background:radial-gradient(circle at 50% 40%,#ffffff8c,#fff0 66%),var(--k);overflow:hidden}#itFoto img{display:block;width:100%;height:100%;object-fit:contain;padding:10px}#itFoto.t_pele img{padding:6px 0 0}
 #aviso{position:fixed;z-index:5;left:50%;bottom:max(14px,var(--s-b));transform:translateX(-50%);width:max-content;max-width:min(430px,calc(100% - 28px));margin:0;padding:10px 16px;border-radius:14px;background:#fff;color:var(--tinta);font-size:1.0625rem;line-height:1.25;text-align:center;box-shadow:0 4px 16px #0a144066;pointer-events:none;overflow-wrap:anywhere}
 #conta{position:fixed;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;color:#fff;font:400 8.5rem/1 var(--t);text-shadow:0 5px 0 #12297f;padding-bottom:calc(var(--p-h)*0.22)}#conta:empty{display:none}
-:is(.lobby,.sobre,.editando) #placa{display:none}
+:is(.lobby,.sobre) #placa{display:none}
 /* na partida: só a pausa em cima; câmera ADM e ordens do boneco ficam no link do mapa */
 #bAdm,#bControles,#bBot{display:none!important}#topo{align-items:center}#fps{margin-left:auto}body:not(.comfps) #fps{display:none}#duelo{display:none}#sala{top:66px}body.treinando #sala{display:none}#mira{color:var(--mira,#fff)}.miraG #mira{transform:scale(1.45)}#painel .ajuste:has(#grafico){display:none}
 #luneta{position:absolute;inset:0;pointer-events:none;--r:min(calc(var(--p-w)*0.44),calc(var(--p-h)*0.34));background:linear-gradient(#0a0d14,#0a0d14) 50% 0/2px 100% no-repeat,linear-gradient(#0a0d14,#0a0d14) 0 var(--y,50%)/100% 2px no-repeat,radial-gradient(circle at 50% var(--y,50%),#0000 calc(var(--r) - 5px),#0a0d14 var(--r))}
 /* HUD da partida. --u: 1 px num celular de 390 de largura, cresce um pouco em tela maior. --chao: altura onde começam os botões */
 :root{--u:clamp(.86px,calc(calc(min(var(--p-w),var(--p-h))*1)/390),1.3px);--chao:max(12px,var(--s-b));--vidro:#0c164694;--aro:#ffffff61}
-#zona span,#bAuto span,#tiros span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#zona span,#bAuto span,#bTiro2 span,#tiros span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #tiros,#acoes,#bAuto,#placa{font-family:"Baloo 2",sans-serif}
 /* dedão direito: atirar no meio, o resto em volta. --x e --y: do canto da tela até o centro do botão */
 #tiros{right:max(10px,var(--s-r));bottom:var(--chao);width:0;height:0;display:block}
@@ -98,13 +98,13 @@ body.lobby #ui{visibility:hidden}#lobby{position:fixed;inset:0;z-index:1;display
 #placa{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(272px,calc(calc(var(--p-w)*1) - 132px))}#placa>span{display:grid;align-items:center;gap:0 8px;height:44px;padding:3px 10px 6px;background:#1457dbe0;border-radius:10px 3px 3px 10px;grid-template-columns:minmax(0,1fr) auto}#placa .ele{background:#cf2740e0;border-radius:3px 10px 10px 3px;grid-template-columns:auto minmax(0,1fr)}
 #placa small{overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.2}#placa .ele small{text-align:right}#placa b{font:400 28px/1 var(--t)}#placa em{grid-column:1/-1;display:flex;gap:3px}#placa em i{flex:1;height:4px;border-radius:2px;background:#ffffff4d}#placa em .cheia{background:var(--viva)}
 #recado{font:400 30px/1.05 var(--t);text-shadow:0 2px 0 #0a1440,0 0 6px #0a1440a6}#acerto{font:400 24px/1 var(--t)}#acerto.capa{font-size:32px}
-.editando .carta{outline:2px dashed #fff;outline-offset:-5px}.editando .carta.escolhido{outline:3px solid var(--viva);outline-offset:2px}.editando #vida{visibility:hidden}
+.editando .carta{outline:2px dashed #fff;outline-offset:-5px}.editando .carta.escolhido{outline:3px solid var(--viva);outline-offset:2px}
 .comfps #fps{padding:4px 9px;border-radius:8px;background:var(--vidro);text-shadow:none}
 .dalt #placa .eu{background:#0b4fa8}.dalt #placa .ele{background:#b85c00}
 
 .dalt #vida i{background:#2f8fff}.dalt #vida.pouca i{background:#ffb000}.dalt #mira.alvo,.dalt #acerto.capa{color:#ffd400}.dalt #tag.mau b{background-color:#0b4fa8e6}
 /* no computador: mouse e teclado no lugar dos botões de toque */
-body:not(.pc) .sopc{display:none}.pc:not(.editando) :is(#zona,#bAuto,#tiros>button:not(.remedio)){display:none!important}.pc #dica{bottom:calc(118*var(--u));max-width:560px}.pc:not(.lobby) #tela{cursor:crosshair}body:not(.pc) .carta i{display:none}
+body:not(.pc) .sopc{display:none}.pc:not(.editando) :is(#zona,#bAuto,#bTiro2,#tiros>button:not(.remedio)){display:none!important}.pc #dica{bottom:calc(118*var(--u));max-width:560px}.pc:not(.lobby) #tela{cursor:crosshair}body:not(.pc) .carta i{display:none}
 :where(html.w900) #apelido{display:none}:where(html.w900) #abas button{padding:0 9px;font-size:1.25rem}
 :where(html.w700) #abas button{padding:0 6px;font-size:1.05rem}:where(html.w700) .din button{padding:0 7px}
 :where(html.h480) #luneta{--r:calc(var(--p-h)*0.42)}:where(html.h480) #medidas{gap:2px;padding-bottom:5px}:where(html.h480) .folha{padding:14px 18px;gap:8px}:where(html.h480) #fItem{grid-template-columns:150px 1fr;column-gap:16px;width:min(470px,calc(100% - 28px))}:where(html.h480) #itFoto{grid-row:1/5;height:auto;min-height:150px}:where(html.h480) #fFim{width:min(520px,calc(100% - 28px));grid-template-columns:1fr 1fr;column-gap:20px}:where(html.h480) #fFim h2,:where(html.h480) #fFim dl{grid-column:1/-1}:where(html.h480) #fFim dl{grid-template-columns:1fr auto 1fr auto}:where(html.h480) #fimGanho{grid-column:1/-1}:where(html.h480) #itNome{font-size:1.7rem}
@@ -130,3 +130,12 @@ body:not(.editando) .remedio[data-n="0"]:not(#bGelo){display:none!important}#tir
 #times b{font-size:.9375rem;line-height:1.3}#times ol{list-style:none;margin:3px 0 0;padding:0;display:grid;gap:4px}#times li{padding:1px 9px;border-radius:7px;background:#0a144073;font-size:1rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#times .eu{background:#fff;color:var(--tinta)}#times .vaga{background:none;box-shadow:inset 0 0 0 1.5px #ffffff59;color:#e3eaff}
 .fila.tres{grid-template-columns:1.2fr 1.2fr .8fr}#fEspera button:disabled{opacity:.5}
 #tag.ali b{background:linear-gradient(90deg,#7ff0a0 calc(var(--v,1)*100%),#0006 0) bottom/100% 3px no-repeat,#1457dbcc}.dalt #tag.ali b{background-color:#0b4fa8e6}.dalt #tag.mau:not(.ali) b{background-color:#b85c00e6}
+
+/* segundo botão de atirar, na mão esquerda */
+#bTiro2{position:absolute;touch-action:none;width:calc(60*var(--u));height:calc(60*var(--u));left:calc(max(16px,var(--s-l)) + 34*var(--u));bottom:calc(var(--chao) + 222*var(--u));opacity:var(--some,1)}#bTiro2 svg{width:100%;height:100%;padding:25%;border-radius:50%;background:#ffe52ed9;color:var(--tinta);box-shadow:inset 0 0 0 3px #fff}#bTiro2.puxando svg{background:#fff}
+/* arrumar os botões: tudo o que é da partida aparece e se mexe */
+body:not(.editando) .fora{visibility:hidden!important;pointer-events:none!important}.editando .fora{opacity:.3!important}#topo{position:relative;z-index:1}
+.editando #topo{display:flex}.editando.comfps #fps{display:block}.editando #duelo{display:none}.editando #placa{display:grid!important}.editando #vida{display:block!important}.editando #abate{display:block!important;animation:none}.editando #abate b:empty::before{content:"ABATE"}.editando #abate b{font-size:34px}
+.editando :is(.carta,#vida,#placa,#abate,#fps,#bPausa,#bCamera,#bTiro2 svg){outline:2px dashed #fffc;outline-offset:2px}.editando #topo .escolhido,.editando :is(.carta,#vida,#placa,#abate,#fps).escolhido,.editando #bTiro2.escolhido svg{outline:3px solid var(--viva)}
+#painel{z-index:2;grid-template-columns:1fr;width:276px;gap:6px;padding:8px 10px 10px;transition:opacity .12s}#painel.some{opacity:.2;pointer-events:none}#painel .fim{grid-row:auto;grid-column:auto;gap:6px}#painel .fim button{height:40px;font-size:15px;padding:0}#painel .fim button:disabled{opacity:.4}#painel .ajuste span{font-size:15px}#painel .ajuste button{width:44px;height:36px}
+#cNome{cursor:move;padding:2px 0 2px 26px;font-size:16px;background:radial-gradient(circle,currentColor 1.6px,#0000 2.2px) 0 50%/7px 7px no-repeat,radial-gradient(circle,currentColor 1.6px,#0000 2.2px) 0 0/7px 7px;background-size:7px 7px;background-repeat:repeat-y,repeat-y;background-position:2px 0,10px 0}

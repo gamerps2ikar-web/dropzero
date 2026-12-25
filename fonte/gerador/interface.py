@@ -31,4 +31,6 @@ assert s.count('class="carta"')==3
 assert s.count('id="bFaca"')==1 and s.count('id="luneta"')==1
 assert s.count('Baloo+2')==1 and s.count('data-g="pesado"')==1
 assert s.count("interface.css")==1 and s.count("js/lobby.js")==1 and s.count('id="lobby"')==1 and s.count("id=\"bPausa\"")==1
+tiro2=tira('bTiro').strip().replace('id="bTiro"','id="bTiro2"').replace('>Atirar<','>Atirar 2<'); s=s.replace('<div id="tiros">',tiro2+'\n  <div id="tiros">',1); assert s.count('id="bTiro2"')==1 and s.count('id="bTiro"')==1
+s=s.replace('<button id="cPadrao">Voltar ao padrão</button>','<button id="cLiga">Desativar</button><button id="cPadrao">Padrão</button>',1); assert s.count('id="cLiga"')==1
 open('interface/index.html','w').write(s)

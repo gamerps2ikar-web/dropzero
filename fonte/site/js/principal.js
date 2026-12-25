@@ -55,6 +55,8 @@ async function iniciar(salvo) {
   bT.onpointerdown = e => { if (tiro !== null || e.button > 0) return; tiro = e.pointerId; toquinho = true; tx = bx = e.clientX; ty = by = e.clientY; bT.setPointerCapture(tiro); bT.classList.add('puxando'); };
   bT.onpointermove = e => { if (e.pointerId !== tiro) return; cena.girar(e.clientX - tx, e.clientY - ty); tx = e.clientX; ty = e.clientY; const ax = tx - bx, ay = ty - by, k = min(1, 95 / (hypot(ax, ay) || 1)); bola.style.translate = `${(ax * k).toFixed(1)}px ${(ay * k).toFixed(1)}px`; }; // o botão acompanha o dedo
   bT.onpointerup = bT.onpointercancel = bT.onlostpointercapture = e => { if (e.pointerId !== tiro) return; tiro = null; bola.style.translate = ''; bT.classList.remove('puxando'); };
+  // segundo botão de atirar: fica parado e não gira a câmera, para mirar com o outro dedo
+  let tiro2 = null; const bT2 = $('bTiro2'); if (bT2) { bT2.onpointerdown = e => { if (tiro2 !== null || e.button > 0) return; tiro2 = e.pointerId; toquinho = true; bT2.setPointerCapture(tiro2); bT2.classList.add('puxando'); }; bT2.onpointerup = bT2.onpointercancel = bT2.onlostpointercapture = e => { if (e.pointerId !== tiro2) return; tiro2 = null; bT2.classList.remove('puxando'); }; }
 
   // ---------- pontos de movimento ----------
   const pontos = criarPontos(B, cena, $('pontos'), $('nomePonto')); pontos.abrir(salvo?.aj); let vePontos = false, dedo = null, px = 0, py = 0;
@@ -113,7 +115,7 @@ async function iniciar(salvo) {
       const an = agacha ? MARCHAS.andarAgachado.v : MARCHAS.andar.v, co = agacha ? 2.8 : 6.4; cmd.olha = cena.olhaCorpo(); // o corpo olha para onde a câmera olha: para o lado ele anda de lado
       cmd.v = f > CORRE ? co : f ? an * .75 + (co * .62 - an * .75) * max(0, (f - .14) / (CORRE - .14)) : 0;
     }
-    cmd.mira = mirar; cena.beirada?.(real); cmd.tiro = tiro !== null || mouseTiro || toquinho || !!tecla.tiro; if (toquinho) B.dedo = false; /* cada toque é um tiro nas armas de um em um */ toquinho = false; /* toque rápido demais, entre dois quadros, também vale */ cmd.olhaMira = cena.olhaCorpo(); cmd.alvo = cena.mirado;
+    cmd.mira = mirar; cena.beirada?.(real); cmd.tiro = tiro !== null || tiro2 !== null || mouseTiro || toquinho || !!tecla.tiro; if (toquinho) B.dedo = false; /* cada toque é um tiro nas armas de um em um */ toquinho = false; /* toque rápido demais, entre dois quadros, também vale */ cmd.olhaMira = cena.olhaCorpo(); cmd.alvo = cena.mirado;
     if (segura && cmd.tiro && agora - segura > 210 && !B.voando) { danca ||= agora; cmd.agachado = Math.floor((agora - danca) / 165) % 2 ? agacha : !agacha; }
     { const q = cena.primeira && !cena.livre ? 1 : 0; cena.p1 = q > cena.p1 ? min(1, cena.p1 + real / .20) : max(0, cena.p1 - real / .20 * (1 - q)); if (cena.p1) { const o = B.primeira ||= {}; o.k = cena.p1 * cena.p1 * (3 - 2 * cena.p1); o.giroX = cena.giroX; o.giroY = cena.giroY; o.perto = cena.perto; o.calmo = !!cena.calmo; o.lado = innerWidth < innerHeight ? B.atual === 'faca' ? .42 : .72 : 1; cena.olho1 = B.olho; } else B.primeira = null; }
     if (dt > 0) { B.atualizar(dt, cmd); luzes.fuzil.passo(dt); luzes.pistola.passo(dt); } else if (pontos.pego || pontos.mudou || soltouAj) B.repor(); soltouAj = pontos.mudou;
