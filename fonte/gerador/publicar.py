@@ -45,6 +45,8 @@ t(r'<link rel="stylesheet" href="estilo\.css">.*?</script>',f'''<link rel="manif
 <script src="{V}/antes.js"></script>''',True)
 t('<script src="js/three.min.js"></script>',f'<script src="{G}/js/three.min.js"></script>')
 t('<script type="module" src="js/lobby.js"></script>\n',''); t('src="js/inicio.js"',f'src="{V}/jogo.js"')
+from datetime import datetime,timedelta,timezone
+t('<meta name="dz-par"','<meta name="dz-versao" content="'+datetime.now(timezone(timedelta(hours=-3))).strftime('%d/%m %H:%M')+'"><meta name="dz-par"')
 s=re.sub(r'(src=")img/',rf'\1{G}/img/',s); assert 'src="js/' not in s and 'googleapis' not in s and 'claude' not in s.lower(),re.findall('.{40}claude.{20}',s,re.I)
 open(P+'/index.html','w').write(s)
 json.dump({'name':'Drop Zero','short_name':'Drop Zero','lang':'pt-BR','start_url':'./','scope':'./','display':'fullscreen','display_override':['fullscreen','standalone'],'orientation':'landscape','background_color':'#1c68e4','theme_color':'#0c1646','icons':[{'src':'icones/icone-192.png','sizes':'192x192','type':'image/png'},{'src':'icones/icone-512.png','sizes':'512x512','type':'image/png'},{'src':'icones/icone-cheio-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(P+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
