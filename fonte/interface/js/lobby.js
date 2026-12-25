@@ -11,13 +11,13 @@ const MODOS = [['treino', 'Treino', 'Sozinho, com um boneco'], ['x1', 'X1', `Que
 const EQUIPES = { '2x2': { n: 2, meta: 10 }, '3x3': { n: 3, meta: 15 }, '4x4': { n: 4, meta: 20 } }; // pessoas em cada time e abates do time para ganhar
 
 // ---------- o que fica guardado neste aparelho ----------
-const conf = { nome: 'Jogador', arma: 'fuzil', a_fuzil: 'ak', a_pistola: 'deagle', a_faca: 'katana', modo: 'treino', moedas: REGRAS.comeco, dia: 0, tem: [], pele: 'p_cinza', fuzil: 'f_cinza', pistola: 's_cinza', giro: '', vGeral: 80, vTiros: 70, vPassos: 80, vMenu: 60, sens: 100, sensMira: 100, cor: '#ffffff', miraG: 0, fps: 0, limite: 0, mouse: 100, texto: 0, dalt: 0, calmo: 0, camera: 0, lado: 0, gelo: 0, bots: 1, geloFica: 0 };
+const conf = { nome: 'Jogador', arma: 'fuzil', a_fuzil: 'ak', a_pistola: 'deagle', a_faca: 'katana', modo: 'treino', moedas: REGRAS.comeco, dia: 0, tem: [], pele: 'p_cinza', fuzil: 'f_cinza', pistola: 's_cinza', giro: '', vGeral: 80, vTiros: 70, vPassos: 80, vMenu: 60, sens: 100, sensY: 0, sensMira: 100, sensMiraY: 0, cor: '#ffffff', miraG: 0, fps: 0, limite: 0, mouse: 100, texto: 0, dalt: 0, calmo: 0, camera: 0, lado: 0, gelo: 0, bots: 1, geloFica: 0 };
 try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g && typeof g === 'object') for (const k in conf) if (typeof g[k] === typeof conf[k]) conf[k] = g[k]; } catch { /* sem memória: usa o padrão */ }
 for (const [l, p] of [['fuzil', 'ak'], ['pistola', 'deagle'], ['faca', 'katana']]) if (!Object.hasOwn(ARMAS, conf['a_' + l]) || ARMAS[conf['a_' + l]].lugar !== l) conf['a_' + l] = p; if (!['fuzil', 'pistola', 'faca'].includes(conf.arma)) conf.arma = 'fuzil';
 conf.tem = Array.isArray(conf.tem) ? conf.tem.filter(i => item(i)) : []; for (const i of ['p_cinza', 'f_cinza', 's_cinza']) if (!conf.tem.includes(i)) conf.tem.push(i);
 for (const t of ['pele', 'fuzil', 'pistola']) if (item(conf[t])?.tipo !== t || !conf.tem.includes(conf[t])) conf[t] = { pele: 'p_cinza', fuzil: 'f_cinza', pistola: 's_cinza' }[t];
 if (!['fuzil', 'pistola'].includes(conf.arma)) conf.arma = 'fuzil'; if (!MODOS.some(m => m[0] === conf.modo)) conf.modo = 'treino'; if (!/^#[0-9a-f]{6}$/.test(conf.cor)) conf.cor = '#ffffff';
-for (const k of ['moedas', 'dia']) conf[k] = min(9999999, max(0, Math.floor(conf[k]) || 0)); for (const k of ['sens', 'sensMira']) conf[k] = min(200, max(40, conf[k] || 100)); for (const k of ['vGeral', 'vTiros', 'vPassos', 'vMenu']) conf[k] = min(100, max(0, conf[k] || 0));
+for (const k of ['moedas', 'dia']) conf[k] = min(9999999, max(0, Math.floor(conf[k]) || 0)); for (const k of ['sens', 'sensMira']) { conf[k] = min(200, max(40, conf[k] || 100)); conf[k + 'Y'] = min(200, max(40, conf[k + 'Y'] || conf[k])); } /* X e Y separados; quem ainda não mexeu no Y fica com o mesmo do X */ for (const k of ['vGeral', 'vTiros', 'vPassos', 'vMenu']) conf[k] = min(100, max(0, conf[k] || 0));
 const guarda = () => { try { localStorage.setItem(CHAVE, JSON.stringify(conf)); } catch { /* segue sem guardar */ } };
 const limpa = (s, n) => String(s).replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n), hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
@@ -153,7 +153,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, n
   for (const r of todos('[data-v]')) r.oninput = () => { muda(r.dataset.v, +r.value); if (r.dataset.v === 'vMenu' || r.dataset.v === 'vGeral') sons.clique(); else if (r.dataset.v === 'vTiros') sons.tiro(ARMAS[conf.a_fuzil]); else if (r.dataset.v === 'vPassos') sons.passo(); };
   for (const b of todos('[data-op]')) b.onclick = () => muda(b.dataset.op, +b.dataset.x); for (const b of todos('[data-cor]')) { b.style.setProperty('--c', b.dataset.cor); b.onclick = () => muda('cor', b.dataset.cor); }
   for (const b of todos('[data-graf]')) b.onclick = () => { $('grafico').querySelector(`[data-g=${b.dataset.graf}]`).click(); mostra(); };
-  const gira = cena.girar; cena.girar = (x, y) => { const k = (cena.perto > .5 ? conf.sensMira : conf.sens) / 100 * (window.deitado?.e || 1); x *= k; y *= k;
+  const gira = cena.girar; cena.girar = (x, y) => { const m = cena.perto > .5, k = (window.deitado?.e || 1) / 100; x *= k * (m ? conf.sensMira : conf.sens); y *= k * (m ? conf.sensMiraY : conf.sensY);
     if (corpo.classList.contains('pc') || cena.livre) return gira(x, y); const j = cena.perto > .5 ? .45 : .65; restoX += x * (1 - j); restoY += y * (1 - j); gira(x * j, y * j); }; // 100% é a sensibilidade de sempre
   let restoX = 0, restoY = 0; const escorre = dt => { // no dedo, o resto do movimento sai nos quadros seguintes: a mira desliza em vez de andar aos trancos. A distância total é a mesma
     if (!restoX && !restoY) return; const j = 1 - Math.exp(-dt / (cena.perto > .5 ? .040 : .022)), x = Math.abs(restoX) < .05 ? restoX : restoX * j, y = Math.abs(restoY) < .05 ? restoY : restoY * j; restoX -= x; restoY -= y; gira(x, y); };
