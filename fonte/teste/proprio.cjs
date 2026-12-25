@@ -1,0 +1,19 @@
+// versão do endereço próprio, no servidor de verdade (wrangler dev). uso: proprio.cjs <pasta>
+const {abrir}=require('./foto.cjs'),{spawn}=require('child_process'),path=require('path'),[,,S]=process.argv,D=path.join(__dirname,'..','publicar'),U='http://localhost:8799';
+const d=ms=>new Promise(k=>setTimeout(k,ms)),ok=(n,c,x='')=>console.log(c?'ok  ':'ERRADO',n,x);
+(async()=>{const w=spawn('node',[D+'/node_modules/wrangler/bin/wrangler.js','dev','--port','8799','--ip','127.0.0.1'],{cwd:D,env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'1'},stdio:['ignore','pipe','pipe']});let log='';w.stdout.on('data',x=>log+=x);w.stderr.on('data',x=>log+=x);
+try{for(let i=0;i<50;i++){try{if((await fetch(U)).ok)break}catch{}await d(400)}
+const cab=await fetch(U+'/'),pg=await cab.text(),js=pg.match(/\/v\/\w+\/jogo\.js/)[0],c2=await fetch(U+js);ok('página e código',cab.ok&&c2.ok,JSON.stringify({pagina:cab.headers.get('cache-control'),codigo:c2.headers.get('cache-control')}));
+ok('sala sem ser o jogo é recusada',(await fetch(U+'/sala/ABCDE')).status===426);
+const a=await abrir(740,360,{hasTouch:true,isMobile:true}),q=await a.b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true}).then(c=>c.newPage());q.on('pageerror',e=>console.log('ERRO2',e.message));const p=a.p,ruins=[];p.on('response',r=>{if(r.status()>=400)ruins.push(r.url())});const fora=new Set();p.on('request',r=>{if(!r.url().startsWith(U)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))fora.add(r.url())});
+const t0=Date.now();await p.goto(U);await p.waitForFunction(()=>window.lobby&&window.mapa,null,{timeout:40000});console.log('abriu em',Date.now()-t0,'ms');const link=await p.evaluate(()=>dzSala.link);
+await q.goto(link);await q.waitForFunction(()=>window.lobby&&window.mapa,null,{timeout:40000});await d(1600);
+ok('mesma sala pelo link',await p.evaluate(()=>dzSala.codigo)===await q.evaluate(()=>dzSala.codigo),link);ok('um vê o outro',(await p.evaluate(()=>document.querySelectorAll('#lista li').length))===1&&(await q.evaluate(()=>document.querySelectorAll('#lista li').length))===1);
+await p.evaluate(()=>lobby.vai('amigos'));await d(300);await p.screenshot({path:S+'/pr_amigos.png'});await q.evaluate(()=>{lobby.vai('amigos');document.getElementById('campoFala').value='bora';document.getElementById('fala').requestSubmit()});await d(500);ok('conversa chega',/bora/.test(await p.evaluate(()=>document.getElementById('papo').textContent)));
+await p.evaluate(()=>document.getElementById('bCodigo').click());await d(200);await p.screenshot({path:S+'/pr_codigo.png'});await p.evaluate(()=>document.querySelector('#fCodigo [data-fecha]').click());
+for(const x of[p,q])await x.evaluate(()=>{lobby.vai('modo');document.querySelector('[data-modo=x1]').click();lobby.vai('inicio');document.querySelector('.jogar.grande').click()});await d(6500);
+const v=x=>x.evaluate(()=>({n:mapa.amigos?.lista.length,eu:[jogo.B.pos.x,jogo.B.pos.z],ele:mapa.amigos?.lista[0]&&[mapa.amigos.lista[0].B.pos.x,mapa.amigos.lista[0].B.pos.z]}));const A=await v(p),B=await v(q);ok('X1 ligado, os dois se veem',A.n===1&&B.n===1&&Math.hypot(A.ele[0]-B.eu[0],A.ele[1]-B.eu[1])<.6,JSON.stringify([A,B]));await p.screenshot({path:S+'/pr_jogo.png'});
+await p.evaluate(()=>{window.__m=0;const o=WebSocket.prototype.send;WebSocket.prototype.send=function(x){window.__m++;window.__t=x.length;return o.call(this,x)}});await d(2000);console.log('recados em 2 s',await p.evaluate(()=>[window.__m,window.__t]));
+await q.close();await d(1500);ok('quem fecha some',(await v(p)).n===0);
+await p.evaluate(()=>dzSala.nova());await d(1200);ok('sala nova liga de novo',await p.evaluate(()=>mapa.amigos.estado)==='dentro');
+ok('nada quebrado',!ruins.length,ruins.join());ok('nada de fora',!fora.size,[...fora].join());await a.b.close()}catch(e){console.log('PAROU',e.message.slice(0,500),log.slice(-700))}finally{w.kill('SIGINT');await d(600);w.kill()}process.exit()})();

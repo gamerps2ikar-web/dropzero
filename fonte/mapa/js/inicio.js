@@ -1,0 +1,49 @@
+// Junta o mapa, o outro boneco e a mira que gruda com o jogo de movimentos.
+import { comecar } from './principal.js';
+import { Mundo } from './pista.js';
+import { criarCenario, SOLIDOS, LADO } from './mapa.js';
+import { criarBot } from './bot.js';
+import { criarIma } from './ima.js';
+import { criarAmigos } from './amigos.js';
+import { criarDuelo } from './duelo.js';
+const T = window.THREE, $ = i => document.getElementById(i), L = LADO - .85; let cenario;
+const ORDENS = [['livre', 'livre'], ['vem', 'vem'], ['foge', 'foge'], ['parado', 'parado']];
+// sombra feita com poucos triângulos, e corpo mais simples quando ele está longe
+const prontas = {}, aliviar = (j, b, geo, cena) => {
+  const g = i => prontas[i] ||= (() => { const t = atob(j[i]), a = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) a[k] = t.charCodeAt(k); const n = new T.BufferGeometry(); for (const k in geo.attributes) n.setAttribute(k, geo.attributes[k]); n.setIndex(new T.BufferAttribute(new Uint16Array(a.buffer), 1)); return n; })();
+  const nova = (geom, mat) => { const m = new T.SkinnedMesh(geom, mat); m.bind(b.malha.skeleton, b.malha.bindMatrix); m.frustumCulled = false; b.raiz.add(m); return m; };
+  const sombra = nova(g('sombra'), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sombra.castShadow = true; b.malha.castShadow = false; b.malha.userData.leve = true; const longe = nova(g('longe'), b.malha.material); longe.receiveShadow = true; longe.visible = false; const minimo = nova(sombra.geometry, b.malha.material); minimo.visible = false;
+  return (n, leve) => { sombra.visible = !leve; b.malha.visible = n === 0; longe.visible = n === 1; minimo.visible = n === 2; }; // 0 inteiro, 1 simples, 2 bem simples
+};
+comecar({
+  mundo: new Mundo(SOLIDOS), cenario: (...a) => cenario = criarCenario(...a), inicio: [0, -24, 0], longe: 420, voo: 58, pr: 1.6, prMin: .8,
+  limite: p => { p.x = Math.min(L, Math.max(-L, p.x)); p.z = Math.min(L, Math.max(-L, p.z)); },
+  depois({ B, cena, dados, cmd }) {
+    const bot = criarBot({ dados, cena, jogador: B }), foco = { b: bot.b, B: bot.B }, ima = criarIma({ cena, jogador: B, bot: foco, cmd });
+    // quem está no mapa além de mim: os amigos ou, se não tem ninguém, o boneco que anda sozinho
+    let outros = [bot]; const arruma = () => { outros = amigos.lista.length ? amigos.lista : [bot]; bot.b.raiz.visible = outros[0] === bot; $('bBot').hidden = outros[0] !== bot; cenario.bonecos.splice(0, 9, ...outros.map(o => o.B.pos)); cenario.corpos.splice(0, 9, B, ...outros.map(o => o.B)); if (!outros.some(o => o.B === foco.B)) { foco.b = outros[0].b; foco.B = outros[0].B; } };
+    // onde nascer: o lugar mais longe dos inimigos, virado para o meio do mapa
+    const VOLTA = [[0, -24], [0, 22], [-27, 0], [27, 0]], nascer = () => { let m = null, n = -1; for (const [x, z] of VOLTA) { const q = Math.min(99, ...amigos.lista.map(a => Math.hypot(a.B.pos.x - x, a.B.pos.z - z))) + Math.random() * 6; if (q > n) { n = q; m = [x, z]; } } const [a, b] = bot.trilha.ponto(bot.trilha.perto(...m)), vira = Math.atan2(-a, -b); B.colocar(a, b, vira); cena.giroY = vira - Math.PI; cena.giroX = .09; };
+    const amigos = criarAmigos({ dados, cena, jogador: B, cmd, aoEntrar: arruma, aoSair: arruma, lugares: nascer }), duelo = criarDuelo({ cena, b: B.b, jogador: B, amigos, nascer }); arruma(); window.mapa = { bot, ima, cenario, amigos, duelo }; window.CMD = cmd;
+    B.usar('fuzil'); cena.aoAliviar = n => cenario.aliviar(n);
+    // gráfico: leve ou normal, lembrado no aparelho; e o contador de quadros por segundo
+    let leve = true, nivel = 'leve'; try { const g = localStorage.getItem('grafico'); if (g === 'normal' || g === 'pesado') nivel = g; } catch {}
+    const bs = [...document.querySelectorAll('#grafico button')], poe = g => { const sim = g === 'leve'; nivel = g; leve = sim; cenario.leve(sim); cena.prMin = sim ? .6 : g === 'pesado' ? 1.2 : .8; cena.qualidade(sim ? 1.25 : g === 'pesado' ? 2.2 : 1.6); for (const x of bs) x.setAttribute('aria-pressed', x.dataset.g === g); leves?.[0](sim ? 1 : 0, sim); };
+    for (const x of bs) x.onclick = () => { poe(x.dataset.g); try { localStorage.setItem('grafico', x.dataset.g); } catch {} };
+    let dito = ''; const fps = $('fps'); setInterval(() => { if (cena.fps) fps.textContent = `${Math.round(cena.fps)} fps · ${cena.conta.toFixed(0)} ms` + (amigos.lista.length > 1 ? ` · ${amigos.lista.length + 1} jogando` : ''); const s = amigos.lista.length ? '' : amigos.estado === 'dentro' ? `Conectado (${amigos.gente} na sala), esperando seu inimigo entrar` : amigos.estado === 'fora' ? window.dzSala ? window.dzSala.cheia ? 'Essa sala está cheia. Volte ao início e crie outra em Amigos.' : 'Sem conexão. Tentando de novo…' : 'Sem conexão com outros jogadores. Entre na sua conta do Claude e abra pelo convite do e-mail: link público não conecta. (motivo: ' + amigos.motivo + ')' : window.dzSala?.cheia ? 'Essa sala está cheia. Volte ao início e crie outra em Amigos.' : 'Conectando…'; if (s !== dito) { dito = s; $('sala').textContent = s; } }, 700);
+    let leves = null; fetch('dados/leve.json').then(r => r.json()).then(j => { const m = new Map(); leves = [aliviar(j, B.b, dados.geo, cena), b => m.get(b) || (m.set(b, aliviar(j, b, dados.geo, cena)), m.get(b))]; leves[0](leve ? 1 : 0, leve); }).catch(() => {}); // sem esse arquivo ele só fica mais pesado
+    poe(bs.some(x => x.dataset.g === nivel) ? nivel : 'normal'); let qual = 0; const e = $('bBot'); let foi = false; const troca = () => { qual = (qual + 1) % ORDENS.length; bot.mandar(ORDENS[qual][0]); e.textContent = 'Boneco: ' + ORDENS[qual][1]; }; e.addEventListener('pointerdown', a => { if (a.button > 0) return; foi = true; troca(); }); e.addEventListener('click', () => { if (foi) { foi = false; return; } troca(); });
+    const v = new T.Vector3(), d = new T.Vector3(), o = new T.Vector3(), tags = [$('tag')], grudou = $('grudou'), mira = $('mira'); let ultimo = ''; while (tags.length < 3) tags.push(tags[0].parentNode.insertBefore(tags[0].cloneNode(true), tags[0]));
+    const lobby = window.criarLobby?.({ B, cena, cmd, bot, ima, amigos, duelo, nascer, arruma, corpo: n => leves?.[0](n ?? (leve ? 1 : 0), leve) }); // tela inicial, só no link da interface
+    return (dt, real) => {
+      if (lobby?.passo(dt, real)) return;
+      if (dt > 0 && outros[0] === bot) bot.passo(dt); amigos.passo(real); duelo.passo(real);
+      let perto = 1e9, novo = foco; cena.cam.getWorldDirection(o); let vivos = 0; for (const q of outros) { d.copy(q.B.pos).sub(cena.cam.position); d.y += 1.1; const l = d.length(), z = l * (cena.perto > .5 ? .45 : 1); if (leves) leves[1](q.b)(leve ? z > 16 ? 2 : 1 : z > 12 ? 1 : 0, leve); const a = d.angleTo(o); if (q.morto) continue; vivos++; if (a < perto) { perto = a; novo = q; } }
+      if ((!ima.grudada || !vivos || outros.some(q => q.B === foco.B && q.morto)) && novo.B !== foco.B) { foco.b = novo.b; foco.B = novo.B; } ima.passo(dt > 0 && vivos && !duelo.morto ? real : 0); mira.classList.toggle('alvo', ima.sobre);
+      const g = ima.ponto && cmd.tiro ? ima.ponto.nome : ''; if (g !== ultimo) { ultimo = g; grudou.textContent = g; } grudou.style.top = cena.meio + 'px';
+      // plaquinha em cima dele, só quando dá para ver
+      tags.forEach((tag, i) => { const q = outros[i]; if (!q) { tag.hidden = true; return; } q.b.O.cabeca.getWorldPosition(v); v.y += .42; const l = d.copy(v).sub(cena.cam.position).length(); if ((q.espera = (q.espera || 0) - real) < 0) { q.espera = .12; q.vendo = cena.mundo.raio(cena.cam.position, d.divideScalar(l), l, .01) > l - .2; } v.project(cena.cam);
+        const amigo = q !== bot, sim = q.vendo && !q.morto && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.02 && l > 3; tag.hidden = !sim; if (sim) { tag.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; const m = (amigo ? (q.nome || (outros.length > 1 ? `Inimigo ${i + 1}` : 'Inimigo')) + ' · ' + (q.escudo ? 'protegido · ' : '') : '') + Math.round(q.dist) + ' m'; tag.classList.toggle('mau', amigo); if (amigo) tag.style.setProperty('--v', q.vida / 200); if (tag.firstChild.textContent !== m) tag.firstChild.textContent = m; } });
+    };
+  },
+});

@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#c6c9cd}canvas{display:block}</style>
+<script src="/site/js/three.min.js"></script><script type="module">
+import {baixar,lerBoneco,montar} from '/site/js/boneco.js';import {Boneco,PUXAR,COLDRE} from '/site/js/movimento.js';import {criarFuzil,criarPistola,criarColdre,criarClarao} from '/site/js/arma.js';import {MARCHAS} from '/site/js/marcha.js';
+const T=THREE,q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,mov=q.get('mov')||'correr',n=+(q.get('n')||8),az=(q.get('az')||'90,0').split(',').map(Number),comArma=q.get('arma'),dist=+(q.get('d')||3.6),alt=+(q.get('h')||.92),fov=+(q.get('f')||30),el=+(q.get('el')||4);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color('#c6c9cd');s.add(new T.HemisphereLight('#fff','#8f949b',1.5));
+const L=new T.DirectionalLight('#fff',2.6);L.castShadow=true;L.shadow.mapSize.set(1024,1024);Object.assign(L.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-1.4});L.shadow.bias=-.0004;L.shadow.normalBias=.012;s.add(L,L.target);const R=new T.DirectionalLight('#fff',1.1);s.add(R,R.target);
+const ch=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:'#b4b8bd',roughness:1}));ch.rotation.x=-Math.PI/2;ch.receiveShadow=true;const gr=new T.GridHelper(60,240,'#8d9197','#a3a7ac');gr.position.y=.001;s.add(ch,gr);
+const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.62}),b=montar(lerBoneco(await baixar('/site/dados/boneco.json')),mat);s.add(b.raiz);
+const arma=criarFuzil(new T.MeshStandardMaterial({color:'#94979b',roughness:.5}),new T.MeshStandardMaterial({color:'#5f6368',roughness:.5}));b.raiz.add(arma);
+const cl=arma.children[0].material,es=arma.children[1].material,pis=criarPistola(cl,es),cd=criarColdre(es);b.raiz.add(pis);cd.casca.position.copy(COLDRE.p);cd.casca.quaternion.copy(COLDRE.q);b.O.coxaD.add(cd.casca,cd.tiras);const B=new Boneco(b,arma,pis);const qual=q.get('qual')||'fuzil';if(comArma)B.comecarCom(comArma==='1'?'fuzil':comArma)
+const V={andar:1.45,correr:5,andarAgachado:1.35,correrAgachado:3.2}[mov.replace('puxar_','')]||0,ag=/gach/i.test(mov),rum=+(q.get('rumo')||0)*Math.PI/180,cmd={x:V?Math.sin(rum):0,z:V?Math.cos(rum):0,v:V,agachado:ag,olha:0,olhaMira:0,mira:q.get('mira')==='1',tiro:false,alvo:{x:0,y:0,z:0}},sobe=+(q.get('sobe')||0)*Math.PI/180;const cf=criarClarao(arma,.026,.522),cp=criarClarao(pis,.024,.137,pis.children[0]);B.aoAtirar=k=>(k==='fuzil'?cf:cp).brilha();const passo=B.atualizar.bind(B);B.atualizar=(dt,c)=>{c.alvo.x=B.pos.x;c.alvo.z=B.pos.z+20*Math.cos(sobe);c.alvo.y=1.44+20*Math.sin(sobe);passo(dt,c);cf.passo(dt);cp.passo(dt)};
+const ir=t=>{for(let k=0;k<t*120;k++)B.atualizar(1/120,cmd)};ir(3);
+const quadros=[];const lin=az.length;r.setScissorTest(true);
+let qi=0;const tira=i=>{i=i??qi++;const p=B.pos;L.position.set(p.x+2,4,p.z+2.6);L.target.position.set(p.x,.8,p.z);R.position.set(p.x-3,2.5,p.z-3);R.target.position.copy(L.target.position);
+ az.forEach((a,j)=>{const w=W/n,h=H/lin,c=new T.PerspectiveCamera(fov,w/h,.05,60),A=a*Math.PI/180,e=el*Math.PI/180;c.position.set(p.x+Math.sin(A)*Math.cos(e)*dist,alt+Math.sin(e)*dist,p.z+Math.cos(A)*Math.cos(e)*dist);c.lookAt(p.x,alt,p.z);r.setViewport(i*w,H-h*(j+1),w,h);r.setScissor(i*w,H-h*(j+1),w,h);r.render(s,c)})};
+if(mov==='tiro'){const ts=(q.get('t')||'0,.06,.12,.18,.2,.22,.26,.32').split(',').map(Number);let t=0;cmd.tiro=true;ts.forEach(a=>{while(t<a-1e-6){B.atualizar(1/240,cmd);t+=1/240}tira()});}
+else if(mov==='pulo'){const v=+(q.get('v')||0);cmd.v=v;cmd.x=Math.sin(rum);cmd.z=Math.cos(rum);ir(1.2+(+(q.get('ini')||0)));B.pular();const ts=(q.get('t')||'0,.08,.16,.24,.34,.46,.58,.7,.82,.9,1,1.2').split(',').map(Number);let t=0;ts.forEach((a,i)=>{while(t<a-1e-6){B.atualizar(1/240,cmd);t+=1/240;if(q.get('pega')&&t>.2&&t<.21)B.usar(q.get('pega'))}tira(i)})}
+else if(mov.startsWith('puxar')){const inv=q.get('inv')==='1';if(inv){B.comecarCom(qual);ir(1);B.usar('')}else B.usar(qual);const ts=q.get('t')?q.get('t').split(',').map(Number):Array.from({length:n},(_,i)=>i/(n-1)*1.16);let t=0;ts.forEach((alvo,i)=>{while(t<alvo-1e-6){B.atualizar(1/120,cmd);t+=1/120}tira(i)})}
+else if(!V){for(let i=0;i<n;i++){tira(i);ir(1.1)}}
+else for(let i=0;i<n;i++){const cos=Math.abs(rum)>1.8,alvo=i/n;for(let k=0;k<2000;k++){const a=B.fase;B.atualizar(1/240,cmd);const d=((cos?a-alvo:alvo-a)%1+1)%1,e=((cos?a-B.fase:B.fase-a)%1+1)%1;if(d<=e+1e-9)break}tira(i)}
+document.title='ok';
+</script>

@@ -1,0 +1,9 @@
+{
+  // Drop Zero: o jogo (pasta publico) e o servidor do X1 (src/servidor.js) juntos, no plano grátis
+  "name": "dropzero",
+  "main": "src/servidor.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./publico", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}

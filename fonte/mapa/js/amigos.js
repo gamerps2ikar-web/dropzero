@@ -1,0 +1,70 @@
+// Jogar com amigos: quem está com a página aberta na mesma hora aparece no mapa. Cada celular manda o que o seu boneco está fazendo
+// (andar, olhar, pular, mirar, atirar) e o outro celular repete os mesmos comandos em um boneco igual, corrigindo a posição aos poucos.
+// O que chega de fora é só número: tudo é conferido antes de usar.
+import { montar } from './boneco.js';
+import { Boneco, COLDRE } from './movimento.js';
+import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
+import { LADO } from './mapa.js';
+import { tomba, CAIDO } from './duelo.js';
+const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS = ['', 'fuzil', 'pistola', 'faca'], MAX = 3, L = LADO - .85;
+const n2 = v => round(v * 100) / 100, n3 = v => round(v * 1000) / 1000, lim = (v, a, b) => min(b, max(a, v)), preso = (v, a, b) => typeof v === 'number' && isFinite(v) ? lim(v, a, b) : null;
+
+function criarCorpo(dados, cena) {
+  const pele = new T.MeshStandardMaterial({ vertexColors: true, color: '#8f959d', roughness: .62 }), claro = new T.MeshStandardMaterial({ color: '#c9ccd0', roughness: .5 }), escuro = new T.MeshStandardMaterial({ color: '#33363b', roughness: .5 });
+  const b = montar(dados, pele), arma = criarFuzil(claro, escuro), pistola = criarPistola(claro, escuro), coldre = criarColdre(escuro); b.raiz.add(arma, pistola); coldre.casca.position.copy(COLDRE.p); coldre.casca.quaternion.copy(COLDRE.q); b.O.coxaD.add(coldre.casca, coldre.tiras); cena.s.add(b.raiz); arma.userData.mira.ponto.visible = false;
+  const B = new Boneco(b, arma, pistola, cena.mundo), luzes = { fuzil: criarClarao(arma, .026, .522), pistola: criarClarao(pistola, .024, .137, pistola.children[0]) }; B.aoAtirar = q => luzes[q]?.brilha(); return { b, B, luzes };
+}
+
+export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSair }) {
+  // aoAtirar(quem), extra() e meu: usados pelo contra (duelo.js)
+  const eu = { lista: [], estado: 'entrando', meu: null, gente: 1, motivo: '', aberto: true }, livres = [], porPeer = new Map(), chegada = Date.now(); let jaTiros = 0, sala = null, pulos = 0, conta = 0, tempo = 0, parado = 0, antes = '', escolheu = false;
+  const pula = jogador.pular.bind(jogador); jogador.pular = () => { pulos++; pula(); };
+
+  const le = j => { // confere o que chegou
+    if (!Array.isArray(j) || j.length < 17) return null; const v = j.map((x, i) => preso(x, i === 0 || i === 12 ? 0 : -1e3, i === 0 || i === 12 ? 1e9 : 1e3)); if (v.slice(0, 17).includes(null)) return null;
+    return { n: v[0], x: lim(v[1], -L, L), y: lim(v[2], -1, 12), z: lim(v[3], -L, L), vx: lim(v[4], -9, 9), vz: lim(v[5], -9, 9), cx: lim(v[6], -1, 1), cz: lim(v[7], -1, 1), cv: lim(v[8], 0, 7), olha: v[9], f: v[10] | 0, arma: ARMAS[v[11] | 0] ?? '', pulos: v[12], ax: v[13], ay: v[14], az: v[15], vira: v[16], tiros: v[17] ?? null };
+  };
+  const entra = p => {
+    const c = livres.pop() || criarCorpo(dados, cena), a = { ...c, peer: p.peer, dist: 0, rede: null, quando: 0, pulos: null, alto: 0, dados: null, morto: false, escudo: false, vida: 1, cai: 0, cmd: { x: 0, z: 0, v: 0, agachado: false, olha: 0, olhaMira: 0, mira: false, tiro: false, alvo: new T.Vector3() } }; a.b.raiz.visible = true; a.B.remoto = true; a.B.encher(); a.recarregou = false; a.tirosR = null; a.B.aoAtirar = q => { a.luzes[q]?.brilha(); eu.aoAtirar?.(a, q); }; porPeer.set(p.peer, a); eu.lista.push(a); return a;
+  };
+  const sai = a => { a.b.raiz.visible = false; porPeer.delete(a.peer); eu.lista.splice(eu.lista.indexOf(a), 1); livres.push({ b: a.b, B: a.B, luzes: a.luzes }); aoSair?.(a); };
+  const poe = (a, r) => { const B = a.B; B.pos.set(r.x, r.y, r.z); B.solo = r.y; B.resto = 0; B.pulo = null; B.vel.set(r.vx, 0, r.vz); B.vira = r.vira; B._plantar(); };
+  const recebe = p => {
+    const r = le(p.presence?.j); if (!r) return; let a = porPeer.get(p.peer), novo = !a; if (novo) { if (eu.lista.length >= MAX) return; a = entra(p); } const v = p.presence.v; a.dados = p.presence; if (Array.isArray(v)) { const m = v[1] === 1; if (a.morto && !m) poe(a, r); a.morto = m; a.escudo = v[2] === 1; a.vida = preso(v[0], 0, 200) ?? 200; } a.nome = typeof p.presence.n === 'string' ? p.presence.n.slice(0, 12) : ''; if (a.rede && a.rede.n === r.n) return;
+    if (novo) { poe(a, r); if (r.arma) a.B.comecarCom(r.arma); else a.B.usar(''); a.cmd.olha = r.olha; a.pulos = r.pulos; }
+    a.rede = r; a.quando = performance.now(); if (novo) aoEntrar?.(a);
+  };
+  const olhaSala = ps => {
+    const fora = new Set(porPeer.keys()); let cheguei = 0, vi = false; eu.gente = max(1, ps.filter(p => p.kind !== 'agent').length); eu.aoSala?.(ps); if (!eu.aberto) return;
+    for (const p of ps) { if (p.sameTab) eu.meu = p.peer; if (p.sameTab || p.kind === 'agent') continue; const t = p.presence?.t; if (!p.presence?.j) continue; vi = true; if (typeof t === 'number' && t < chegada) cheguei++; fora.delete(p.peer); recebe(p); }
+    for (const k of fora) sai(porPeer.get(k)); if (vi && !escolheu) { escolheu = true; if (cheguei) lugares(cheguei); } // quem chega depois começa do outro lado
+  };
+
+  (async () => {
+    let r = null; try { r = await window.claude?.use?.('room'); } catch { /* sem sala: joga sozinho */ } if (!r) { eu.estado = 'fora'; eu.motivo = 'A'; return; }
+    sala = r; const cai = e => { sala = null; eu.motivo = String(e?.code || 'B').slice(0, 30); eu.estado = 'fora'; for (const a of [...eu.lista]) sai(a); }; r.onPeers(c => olhaSala(c.peers), cai); r.onConnection(s => { eu.estado = s ? 'dentro' : 'entrando'; }, cai);
+  })();
+
+  eu.manda = x => { sala?.presence(x)?.catch?.(() => {}); }; // recado da tela inicial (nome, skin e conversa); aoSala(pessoas) avisa quem está com o jogo aberto
+  // na tela inicial a sala fica fechada: ninguém me vê e não vejo ninguém
+  eu.abrir = sim => { if (sim === eu.aberto) return; eu.aberto = sim; antes = ''; escolheu = true; if (!sim) { for (const a of [...eu.lista]) sai(a); sala?.presence({ j: null })?.catch?.(() => {}); } else if (sala?.peers) olhaSala(sala.peers()); };
+
+  eu.passo = dt => {
+    if (!eu.aberto) return;
+    // ---- manda o meu: 20 vezes por segundo, ou uma vez por segundo se nada mudou ----
+    tempo -= dt; parado += dt; if (sala && tempo <= 0) { tempo = .045; const p = jogador.pos, m = cena.mirado, j = [n2(p.x), n2(p.y), n2(p.z), n2(jogador.vel.x), n2(jogador.vel.z), n3(cmd.x), n3(cmd.z), n2(cmd.v), n3(cmd.olha % (2 * PI)), (cmd.agachado ? 1 : 0) | (cmd.mira ? 2 : 0) | (cmd.tiro || jogador.tiros !== jaTiros ? 4 : 0) | (jogador.recarga ? 16 : 0) | (jogador.naJanela ? 32 : 0) | (jogador.voando ? 8 : 0), max(0, ARMAS.indexOf(jogador.alvo)), pulos, n2(m.x), n2(m.y), n2(m.z), n2(jogador.vira % (2 * PI))], x = eu.extra?.() || {}; j.push(jogador.tiros % 1000); jaTiros = jogador.tiros; const s = j.join() + JSON.stringify(x); if (s !== antes || parado > 1) { antes = s; parado = 0; sala.presence({ j: [++conta, ...j], t: chegada, ...x })?.catch?.(() => {}); } }
+    // ---- move os outros ----
+    const agora = performance.now(); for (const a of [...eu.lista]) {
+      const r = a.rede, B = a.B, c = a.cmd, idade = (agora - a.quando) / 1000; if (idade > 8) { sai(a); continue; } const vivo = idade < 1.2;
+      c.x = r.cx; c.z = r.cz; c.v = vivo ? r.cv : 0; c.agachado = !!(r.f & 1); c.mira = !!(r.f & 2); c.tiro = vivo && !!(r.f & 4); const g = r.olha - c.olha; c.olha += Math.atan2(Math.sin(g), Math.cos(g)) * (1 - exp(-dt / .05)); c.olhaMira = c.olha; c.alvo.set(r.ax, r.ay, r.az);
+      if (r.tiros !== null && r.tiros !== a.tirosR) { if (a.tirosR !== null) B.dedo = false; a.tirosR = r.tiros; } { const q = !!(r.f & 16); if (q && !a.recarregou && !B.recarregar()) { /* ainda está pegando a arma: tenta no próximo quadro */ } else a.recarregou = q; } // cada tiro dele é um tiro aqui, e recarrega quando ele recarrega
+      if (B.alvo !== r.arma) B.usar(r.arma); if (r.pulos !== a.pulos) { a.pulos = r.pulos; if (!a.morto) B.pular(); } if (r.f & 32) { if (!a.janela && !a.morto && !B.naJanela) B._janela(true, .6); a.janela = true; } else if (!(r.f & 8)) a.janela = false; // passou uma janela: aqui ele passa também
+      B.atualizar(dt, a.morto ? CAIDO(c) : c); a.cai = a.morto ? min(1, a.cai + dt / .55) : 0; if (a.cai || a.b.raiz.rotation.x) tomba(a.b, a.cai); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt);
+      if (!c.v && !B.mira && !B.voando) { const g = Math.atan2(Math.sin(r.vira - B.vira), Math.cos(r.vira - B.vira)); if (abs(g) > .1) B.vira += g * (1 - exp(-dt / .12)); } // parado, o corpo dele fica virado para o mesmo lado que no celular dele
+      const q = min(idade, .2), dx = r.x + (vivo ? r.vx * q : 0) - B.pos.x, dz = r.z + (vivo ? r.vz * q : 0) - B.pos.z, e = hypot(dx, dz), dy = r.y - B.pos.y; a.alto = abs(dy) > .7 && !(r.f & 8) && !B.voando ? a.alto + dt : 0;
+      if (B.naJanela) { /* no meio da janela não puxa: acerta depois */ } else if (e > 3.5 || a.alto > .35) { poe(a, r); a.alto = 0; } else if (e > .02) { const k = 1 - exp(-dt / (e > 1 ? .08 : .16)); B.pos.x += dx * k; B.pos.z += dz * k; }
+      B.pos.x = lim(B.pos.x, -L, L); B.pos.z = lim(B.pos.z, -L, L); a.dist = hypot(B.pos.x - jogador.pos.x, B.pos.z - jogador.pos.z);
+    }
+  };
+  return eu;
+}

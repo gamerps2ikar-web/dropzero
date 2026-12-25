@@ -1,0 +1,71 @@
+// Mira que gruda. Só ATIRANDO, com a mira aberta ou fechada, ela TENTA grudar no corpo (nem sempre consegue). Só mirar, sem atirar, não gruda.
+// Gruda primeiro no PEITO; se o peito está longe da mira (ou escondido), no ponto mais perto. A cabeça vem de puxar para cima. Longe de todos, não puxa nada.
+// Grudou: acompanha ele e só solta com uma puxada forte. Não grudou: a mira é toda do dedo e a cabeça não segura.
+// Grudada, puxar para cima pode levar do peito para a cabeça: depende do tamanho da puxada e também varia de uma para outra.
+const T = window.THREE, { atan2, hypot, asin, cos, min, max, abs, exp, PI, random } = Math, volta = a => a - 2 * PI * Math.round(a / (2 * PI));
+// força: velocidade com que a mira encosta no ponto; raio: a quantos metros do ponto ela já tenta grudar; peso: quem ganha quando dois estão perto; corpo: tamanho da parte (mira vermelha)
+export const PONTOS = [{ nome: 'cabeça', osso: 'cabeca', y: .09, forca: 11, raio: .30, peso: 1.5, corpo: .13 }, { nome: 'peito', osso: 'peito', y: .06, forca: 8, raio: .36, peso: 1, corpo: .19 }];
+for (const s of ['E', 'D']) PONTOS.push({ nome: 'cotovelo', osso: 'ante' + s, y: 0, forca: 6, raio: .20, peso: .72, corpo: .08 }, { nome: 'joelho', osso: 'canela' + s, y: 0, forca: 6.5, raio: .28, peso: .85, corpo: .10 }, { nome: 'pé', osso: 'pe' + s, y: -.03, forca: 6, raio: .26, peso: .80, corpo: .10 });
+// ---- o que mexer para deixar mais fácil ou mais difícil ----
+export const AJUSTE = {
+  gruda: .80,      // chance de grudar em cada tentativa
+  direto: .03,     // chance de grudar direto na cabeça, sem puxar, quando ela é o ponto mais perto (senão vai para o peito)
+  peito: .50,      // até quantos metros do peito ele ganha dos outros pontos
+  capa: .38,       // chance de a cabeça segurar uma puxada do tamanho certo
+  px: 38,          // quanto de dedo vai do peito até a cabeça
+  escapa: 170,     // tamanho da puxada para cima (px, sem parar) que faz a mira passar por cima dele
+  passa: .45,      // e quantos metros acima da cabeça ela já escapa
+  solta: 380,      // velocidade do dedo para o lado (px por segundo) que arranca a mira
+  segue: .88,      // parte do andar dele que a mira acompanha enquanto está grudada
+  // ---- quando ele está passando de lado, correndo (de 1 a 5 m/s vai de nada até tudo) ----
+  corre: .60,      // metros a mais, só para os lados, em que ela já tenta grudar
+  tenta: .30,      // segundos até tentar de novo (parado é .8)
+  junto: .97,      // parte do andar dele que a mira acompanha
+};
+
+export function criarIma({ cena, jogador, bot, cmd }) {
+  const ima = { ponto: null, sobre: false, grudada: false, capa: false, sorte: random }, A = AJUSTE, gira = cena.girar, lista = PONTOS.map(p => ({ ...p, v: new T.Vector3(), rel: new T.Vector3(9, 9, 9) })), cabeca = lista[0], peito = lista[1], f = new T.Vector3(), d = new T.Vector3();
+  let sx = 0, sy = 0, vx = 0, vs = 0, lat = 0, mov = 0, aq = null, quem = null, tenta = 0, solta = 0, subindo = 9, antesTiro = false, ay = null, tiros = 0, voltou = true, semTiro = 9, puxou = 0, cego = 0;
+  const larga = t => { ima.grudada = false; ima.ponto = null; ima.capa = false; solta = t; };
+  cena.girar = (dx, dy) => {
+    sx += dx; sy += dy; if (!ima.grudada || !ima.ponto || cena.livre) return gira(dx, dy); const dist = ima.ponto.d;
+    if (-dy > 0 && abs(dy) > abs(dx) * .8) { // puxada para cima: a mesma distância de dedo, de perto ou de longe
+      if (subindo > .25) { puxou = 0; if (ima.ponto !== cabeca) ima.capa = ima.sorte() < A.capa; } subindo = 0; puxou -= dy;
+      // chegou na cabeça (ou ela não segurou e a mira já saiu do peito): o dedo pesa mais, para a mira não escapar se ele continuar puxando
+      const p = ima.ponto, alem = p === cabeca || !ima.capa && -p.ex * p.d > .10, k = min(1, .33 / (A.px * .0055 * dist)); return gira(dx * min(.5, 1.5 / dist) * .5, dy * k * (alem ? .28 : 1)); }
+    const k = min(.5, 1.5 / dist); gira(dx * k, dy * k); // grudada, o dedo devagar quase não tira a mira
+  };
+  ima.passo = dt => {
+    vx += ((abs(sx) > abs(sy) * 1.3 ? abs(sx) : 0) / max(dt, .004) - vx) * (1 - exp(-dt / .05)); vs += (sx / max(dt, .004) - vs) * (1 - exp(-dt / .05)); sx = sy = 0; subindo += dt; tenta -= dt; solta -= dt;
+    const O = bot.b.O, cam = cena.cam; if (cena.livre || !jogador.atual || dt <= 0) { larga(0); ima.sobre = false; ay = null; return; }
+    const atira = cmd.tiro && !jogador.recarga; // recarregando não está atirando
+    if (atira && !antesTiro && !ima.grudada) { tenta = 0; voltou = true; } antesTiro = atira; semTiro = atira ? 0 : semTiro + dt; const firme = atira || ima.grudada && semTiro < .2;
+    // quanto ele está passando de lado para mim (vale o meu andar também)
+    const by = atan2(bot.B.pos.x - jogador.pos.x, bot.B.pos.z - jogador.pos.z), longe = hypot(bot.B.pos.x - jogador.pos.x, bot.B.pos.z - jogador.pos.z); if (quem !== bot.B) { quem = bot.B; aq = ay = null; lat = 0; } const anda = aq === null ? 0 : volta(by - aq); aq = by; if (abs(anda) < .2) lat += (anda / dt * longe - lat) * (1 - exp(-dt / .12)); mov = max(min(1, max(0, (abs(lat) - 1) / 4)), mov - dt * 1.5); // quando ele inverte o rumo, não some de uma vez
+    bot.b.raiz.updateMatrixWorld(true); cam.getWorldDirection(f); const gy = atan2(f.x, f.z), gx = asin(max(-1, min(1, f.y)));
+    const mede = p => { d.copy(p.v).sub(cam.position); p.d = d.length(); p.ey = volta(atan2(d.x, d.z) - gy); p.ex = asin(d.y / p.d) - gx; const lado = abs(p.ey * cos(gx)) * p.d; p.perto = hypot(max(0, lado - A.corre * mov), p.ex * p.d); return p.longe = hypot(lado, p.ex * p.d); }, B = bot.B.pos, liso = 1 - exp(-dt / (.30 - .20 * mov));
+    ima.sobre = false; for (const p of lista) { // a mira segue a posição alisada: sem copiar o balanço do passo, do pulo e do braço dele
+      p.v.set(0, p.y, 0).applyMatrix4(O[p.osso].matrixWorld); if (mede(p) < p.corpo + .02 && p.d < 60 && !ima.sobre && (ima.sobre = ve(p))) ima.parte = p.nome; p.v.set(0, p.y, 0).applyMatrix4(O[p.osso].matrixWorld); d.copy(p.v).sub(B); d.y = p.v.y; if (p.rel.distanceTo(d) > 2) p.rel.copy(d); else p.rel.lerp(d, liso); p.v.set(B.x + p.rel.x, p.rel.y, B.z + p.rel.z); mede(p); }
+    if (ima.sobre) voltou = true; if (!firme) { larga(0); ay = null; return; }
+    if (ima.grudada && vx > A.solta * (vs * -lat > 0 ? 1 + 1.2 * mov : 1)) { // acompanhar com o dedo para o mesmo lado que ele corre não arranca
+      larga(.45); voltou = false; } // arrancou para o lado; só gruda de novo quando a mira encostar nele outra vez
+    const puxando = subindo < .16, acima = -cabeca.ex * cabeca.d; if (ima.grudada && puxando && (acima > A.passa || puxou > A.escapa)) { larga(.45); voltou = false; } // puxou demais: passou por cima
+
+    // escolhe o ponto: a cabeça só entra se ela segurou a puxada, ou se a mira já estava nela
+    let m = null, n = 1e9; const fica = ima.grudada && ima.ponto; if (fica && !(ima.capa && puxando && fica !== cabeca) && fica.perto < fica.raio * 2.4 + min(.4, fica.d * .012) && (cego = ve(fica) ? 0 : cego + dt) < .35) m = fica; // continua sempre no mesmo ponto
+    else if (solta <= 0 && voltou) for (const p of lista) { const cab = p === cabeca; if (p.d > 55 || abs(p.ey) > .6 || cab && ima.grudada && ima.ponto !== p && !ima.capa) continue;
+      const r = ima.grudada ? (cab && ima.ponto !== p ? (acima > 0 ? A.passa : .20) : p.raio * 1.9 + min(.3, p.d * .008)) : p.raio + min(.25, p.d * .006); if (p.perto > r) continue; const q = ima.grudada ? p.longe / r / p.peso : p.longe; if (q < n && ve(p)) { n = q; m = p; } }
+    if (!m) { larga(solta); ay = null; return; }
+    if (!ima.grudada) { // tentativa de grudar
+      if (tenta > 0) { ay = null; return; } tenta = .8 + (A.tenta - .8) * mov; if (ima.sorte() > A.gruda) { ay = null; return; } ima.grudada = true; cego = 0; tiros = jogador.tiros; if (m === cabeca ? ima.sorte() > A.direto : peito.perto < A.peito) { if (ve(peito)) m = peito; } }
+    ima.ponto = m; if (m === cabeca) ima.capa = true;
+
+    const forca = m.forca * (1 + 1.2 * mov) * (puxando && m !== cabeca && ima.capa ? .55 : 1), k = 1 - exp(-dt * forca), lim = 2 * dt; let vy = max(-lim, min(lim, m.ey * k)), folga = (m === cabeca ? .05 : .11) / m.d, volta1 = subindo < .7 && m !== cabeca, vz = puxando || volta1 ? max(-lim, min(lim, m.ex * (volta1 && !puxando ? 1 - exp(-dt * 14) : k))) : // a cabeça não segurou: volta para o peito
+      abs(m.ex) < folga ? 0 : max(-lim, min(lim, (m.ex - Math.sign(m.ex) * folga) * k * .6)); // na altura tem uma folga, para a câmera não ficar subindo e descendo
+    if (ay !== null) { const a = volta(by - ay); if (abs(a) < .2) vy += a * (A.segue + (A.junto - A.segue) * mov); } ay = by; // acompanha o corpo andando, e não a perna, senão a mira balançaria com a passada
+    const q = jogador.tiros - tiros; tiros = jogador.tiros; if (q > 0 && q < 4) vz -= q * (jogador.ficha[jogador.atual]?.sobe || 0) * .8; // grudada, a mira quase não sobe com o coice
+    cena.giroY += vy; cena.giroX = max(cena.gxMin(), min(1.25, cena.giroX - vz));
+  };
+  const ve = p => { d.copy(p.v).sub(cena.cam.position).divideScalar(p.d); return cena.mundo.raio(cena.cam.position, d, p.d, .01) > p.d - .15; };
+  return ima;
+}

@@ -1,0 +1,1 @@
+../../mapa/js/inicio.js

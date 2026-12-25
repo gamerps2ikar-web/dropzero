@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#d8dadd}canvas{display:block}</style>
+<script src="/site/js/three.min.js"></script><script type="module">
+import {baixar,lerBoneco,montar} from '/site/js/boneco.js';
+const T=THREE,q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color('#c6c9cd');
+s.add(new T.HemisphereLight('#ffffff','#8f949b',1.5));const L=new T.DirectionalLight('#fff',2.6);L.position.set(2.2,4,3);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-1.5,right:1.5,top:2.2,bottom:-1.2});L.shadow.bias=-.0004;L.shadow.normalBias=.012;L.shadow.radius=5;s.add(L);const R=new T.DirectionalLight('#fff',1.2);R.position.set(-3,2.5,-3);s.add(R);
+const ch=new T.Mesh(new T.CircleGeometry(4,48),new T.MeshStandardMaterial({color:'#b4b8bd',roughness:1}));ch.rotation.x=-Math.PI/2;ch.receiveShadow=true;s.add(ch);
+const d=lerBoneco(await baixar('/site/dados/boneco.json'));const b=montar(d,new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0}));s.add(b.raiz);
+const vistas=JSON.parse(q.get('v')||'[[0,8,3.4,0.95],[90,8,3.4,0.95],[180,8,3.4,0.95],[35,8,3.4,0.95]]');const n=vistas.length,cols=+(q.get('c')||n),lin=Math.ceil(n/cols);
+r.setScissorTest(true);
+vistas.forEach(([az,el,dist,alt,fx=0],i)=>{const w=W/cols,h=H/lin,cam=new T.PerspectiveCamera(q.get('f')||32,w/h,.01,50),a=az*Math.PI/180,e=el*Math.PI/180;
+cam.position.set(fx+Math.sin(a)*Math.cos(e)*dist,alt+Math.sin(e)*dist,Math.cos(a)*Math.cos(e)*dist);cam.lookAt(fx,alt,0);const x=i%cols*w,y=H-h-Math.floor(i/cols)*h;r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);r.render(s,cam)});
+document.title='ok';
+</script>

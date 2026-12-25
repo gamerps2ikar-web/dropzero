@@ -1,0 +1,30 @@
+# monta interface/index.html a partir do mapa: os botões da partida são os mesmos, a tela inicial entra por cima
+import re,os,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from deitado import deitar
+s=open('mapa/index.html').read(); L=open('interface/lobby.html').read()
+s=re.sub(r'<title>.*?</title>','<title>Drop Zero</title>',s,count=1)
+s=re.sub(r'(<meta name="claude:search" content=")[^"]*','\\1Drop Zero, um jogo de tiro 3D em terceira ou primeira pessoa para celular e computador, no estilo dos battle royale. Na tela inicial o boneco aparece num palco azul e gira com o dedo. Tem 32 armas para escolher, de fuzil a corpo a corpo, loja, skins, roleta, moedas, amigos com conversa e configurações de som, gráfico, botões, mira e acessibilidade. É sempre com a tela deitada. Jogar abre a partida de verdade: treino com boneco ou X1 contra pessoas convidadas.',s,count=1)
+s=s.replace('<link rel="stylesheet" href="mapa.css">','<link rel="stylesheet" href="mapa.css"><link rel="stylesheet" href="interface.css"><script src="js/deitado.js"></script>',1)
+for o in ('site/estilo.css','mapa/mapa.css'):
+    d='interface/'+os.path.basename(o)
+    if os.path.islink(d): os.unlink(d)
+    open(d,'w').write(deitar(open(o).read()))
+s=s.replace('<body>','<body class="lobby">',1).replace('<h1>Mapa do jogo</h1>','<h1>Drop Zero</h1>',1).replace('<h2>Montando o mapa</h2>','<div class="marca" role="img" aria-label="Drop Zero"><b>DROP</b><b>ZER<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.500"/><path d="M20 1v11M20 28v11M1 20h11M28 20h11"/><circle class="ponto" cx="20" cy="20" r="2.800"/></svg></b></div><h2>Preparando o jogo</h2>',1)
+s=s.replace('<nav id="topo" aria-label="Opções">','<nav id="topo" aria-label="Opções"><button id="bPausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bCamera" aria-label="Primeira pessoa" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></button>',1)
+s=s.replace('<div id="carga"',L+'\n<div id="carga"',1)
+s=s.replace('<script type="module" src="js/inicio.js"></script>','<script type="module" src="js/lobby.js"></script>\n<script type="module" src="js/inicio.js"></script>',1)
+s=re.sub(r'family=Saira[^"]*','family=Baloo+2:wght@600;800&family=Passion+One&display=swap',s,count=1)
+s=s.replace('<button data-g="normal" aria-pressed="false">Normal</button>','<button data-g="normal" aria-pressed="false">Médio</button><button data-g="pesado" aria-pressed="false">Pesado</button>',1)
+s=s.replace('<div id="zona"','<div id="luneta" hidden aria-hidden="true"></div><div id="enche" hidden aria-hidden="true"><i></i></div><div id="zona"',1)
+s=s.replace('<div id="tiros">','<button id="bFaca" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.500 3.500 9.500 14.500M20.500 3.500v5L12 17l-2.500-2.500M7 13l4.500 4.500M8.500 16 4 20.500"/></svg><span>Katana</span></button>\n  <div id="tiros">',1)
+tira=lambda i:re.search(r'\n? *<button id="'+i+r'".*?</button>',s,re.S).group(0)
+aga,faca=tira('bAgacha'),tira('bFaca'); s=s.replace(aga,'',1).replace(faca,'',1)
+rec='\n    <button id="bRecarrega"><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.800 3.200v4.300h-4.300"/><path d="M10 15.500v-5c0-1.200.8-2.200 2-3 1.200.8 2 1.800 2 3v5z"/></svg><span>Recarregar</span></button>'
+s=re.sub(r'(<div id="tiros">.*?)(\n  </div>)',lambda m:m.group(1)+aga+rec+m.group(2),s,count=1,flags=re.S); s=re.sub(r'(<div id="acoes">)(.*?)(\n  </div>)',lambda m:'<div id="acoes" role="group" aria-label="Suas armas">'+m.group(2)+'\n    '+faca.strip()+m.group(3),s,count=1,flags=re.S)
+for i,n in (('bArma',1),('bPistola',2),('bFaca',3)): s=re.sub(r'<button id="'+i+r'" aria-pressed="false"><svg.*?</svg>',f'<button id="{i}" class="carta" aria-pressed="false"><img alt=""><i aria-hidden="true">{n}</i>',s,count=1,flags=re.S)
+assert s.count('class="carta"')==3
+assert s.count('id="bFaca"')==1 and s.count('id="luneta"')==1
+assert s.count('Baloo+2')==1 and s.count('data-g="pesado"')==1
+assert s.count("interface.css")==1 and s.count("js/lobby.js")==1 and s.count('id="lobby"')==1 and s.count("id=\"bPausa\"")==1
+open('interface/index.html','w').write(s)

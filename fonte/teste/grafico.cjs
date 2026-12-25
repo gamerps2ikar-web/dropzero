@@ -1,0 +1,11 @@
+// fotos nos dois modos, trocando pelo painel de verdade, e a redução automática que se desfaz quando não adianta
+const {servir,abrir}=require('./foto.cjs'),S=process.argv[2];
+(async()=>{const s=await servir(),{b,p}=await abrir(390,664,{ignoreHTTPSErrors:true,deviceScaleFactor:3,isMobile:true,hasTouch:true});await p.goto(`http://localhost:${s.address().port}/mapa/index.html`);await p.waitForFunction(()=>window.mapa,null,{timeout:40000});
+await p.evaluate(()=>{window.requestAnimationFrame=f=>{window.F=f;return 0}});await p.waitForTimeout(600);
+await p.evaluate(()=>{window.T0=performance.now()+100;const R=jogo.cena.r.render.bind(jogo.cena.r);window.an=(n,ms=16.7)=>{for(let i=0;i<n;i++){T0+=ms;jogo.cena.r.render=(a,c)=>{if(i>n-3||c!==jogo.cena.cam)R(a,c)};F(T0)}};window.tec=k=>{for(const t of['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{code:k,bubbles:true}))};mapa.bot.mandar('parado');mapa.bot.B.colocar(1.2,-18,Math.PI);an(5)});
+const inf=()=>p.evaluate(()=>`pr ${jogo.cena.pr} nível ${jogo.cena.nivel} tri ${jogo.cena.r.info.render.triangles} calls ${jogo.cena.r.info.render.calls} fps "${document.getElementById('fps').textContent}"`);
+const foto=async(n,f)=>{await p.evaluate(f);await p.screenshot({path:`${S}/g_${n}.png`,scale:'css'});console.log(n,await inf())};
+const cenas=async m=>{await foto(m+'_frente',()=>an(60));await foto(m+'_casa',()=>{jogo.B.colocar(-9,3,0);jogo.cena.giroY=-2.2+Math.PI;an(50)});await foto(m+'_mirando',()=>{jogo.B.colocar(0,-24,0);jogo.cena.giroY=Math.PI;tec('KeyQ');an(60)});await p.evaluate(()=>{tec('KeyQ');an(40)})};
+await cenas('leve');await p.tap('#bControles');await p.waitForTimeout(100);await p.screenshot({path:`${S}/g_painel.png`,scale:'css'});await p.tap('#grafico [data-g=normal]');await p.tap('#cPronto');await cenas('normal');
+await p.evaluate(()=>{document.querySelector('#grafico [data-g=leve]').click();an(100)});console.log('60 fps',await inf());await p.evaluate(()=>an(400,33.4));console.log('preso em 30 (economia de energia)',await inf());
+await p.evaluate(()=>{document.querySelector('#grafico [data-g=leve]').click();an(100);for(let i=0;i<9;i++)an(45,20+26*Math.pow(jogo.cena.pr/1.25,2))});console.log('celular que melhora ao baixar',await inf());await b.close();s.close()})()

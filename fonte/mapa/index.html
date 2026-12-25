@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mapa do jogo</title>
+<meta name="claude:search" content="Protótipo 3D de jogo de tiro em terceira pessoa para celular: um mapa quadrado de 64 metros, colorido, com casa de dois andares, galpão, contêineres, mirante, ruínas, árvores e mar em volta. Tem um boneco adversário que anda sozinho, vem, foge, pula, agacha e faz o movimento de atirar, sem machucar. Quem é convidado e abre na mesma hora joga contra, até quatro pessoas, com vida, dano, eliminação e placar. A mira gruda em pontos do corpo. Analógico e botões na tela, controles personalizáveis e câmera ADM que voa pelo mapa.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Boneco em 3D. Arraste para girar a câmera."></canvas>
+
+<div id="pontos" role="group" aria-label="Pontos de movimento"></div>
+<div id="ui">
+  <h1>Mapa do jogo</h1>
+  <nav id="topo" aria-label="Opções"><button id="bAdm" aria-pressed="false">Câmera ADM</button><button id="bControles">Controles</button><button id="bBot" aria-label="O que o outro boneco faz">Boneco: livre</button><span id="fps" aria-hidden="true"></span></nav>
+  <div id="adm" hidden>
+    <div id="quem" class="seg" role="group" aria-label="O que o analógico move"><button data-q="camera" aria-pressed="true">Mover câmera</button><button data-q="boneco" aria-pressed="false">Mover boneco</button></div>
+    <button id="bDesce" class="seta" aria-label="Descer a câmera"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="bSobe" class="seta" aria-label="Subir a câmera"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <div id="tempo" class="seg" role="group" aria-label="Velocidade do tempo">
+      <button data-t="1" aria-pressed="true">1×</button><button data-t="0.5" aria-pressed="false">½</button><button data-t="0.25" aria-pressed="false">¼</button><button data-t="0" aria-pressed="false" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <button id="bPontos" aria-pressed="false">Pontos</button><button id="bZerar" hidden>Zerar</button><button id="bCopiar" hidden>Copiar pose</button>
+  </div>
+
+  <div id="zona" aria-hidden="true"><div id="base"><i></i><b></b></div><span id="rotulo">Andar e correr</span></div>
+  <button id="bAuto" aria-pressed="false" aria-label="Correr automático"><svg viewBox="0 0 24 24"><path d="M6 12.500l6-6 6 6M6 19l6-6 6 6"/></svg><span>Auto correr</span></button>
+  <div id="mira" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="tag" hidden aria-hidden="true"><b> </b></div><span id="grudou" aria-hidden="true"></span><b id="acerto" hidden aria-hidden="true"></b><div id="dano" aria-hidden="true"></div>
+  <div id="duelo" hidden><b id="placar"></b><div id="vida" role="img" aria-label="Sua vida"><i></i><span>200</span></div></div><p id="sala"></p><p id="recado" role="status"></p>
+  <output id="nomePonto"></output>
+  <p id="dica"></p>
+
+  <div id="tiros">
+    <button id="bPula"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2.200"/><path d="M12.500 8 11.500 12.500l4 1.500-.5 3.500M11.500 12.500 7.500 14l-1.500 3M6.500 7l6 1.500L17.500 6M8 21.500h8"/></svg><span>Pular</span></button>
+    <button id="bMira" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/></svg><span>Mirar</span></button>
+    <button id="bTiro"><svg viewBox="0 0 24 24"><path d="M9 20.500h6M9 17.500h6V9.500c0-3-1.200-5-3-6.500-1.800 1.500-3 3.500-3 6.500z"/></svg><span>Atirar</span></button>
+  </div>
+  <div id="acoes">
+    <button id="bArma" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 9.5h13l1-1.5H21v3h-2.5l-1 1H12l-.6 2.2H8.700l.5-2.200H7L5.500 17H2.500l1-5z"/></svg><span>Fuzil</span></button>
+    <button id="bPistola" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h18v4h-8.500l-1 3H9.800L8.500 19H4.500l1.300-8H3z"/></svg><span>Pistola</span></button>
+    <button id="bAgacha" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13.500" cy="5" r="2.200"/><path d="M12.500 8.500 9 13h5.500l-.5 6.500M9 13l-3 1.500V20M12.500 9.500l5 2"/></svg><span>Agachar</span></button>
+  </div>
+  <section id="painel" hidden aria-label="Personalizar controles">
+    <p id="cNome"></p>
+    <div class="ajuste"><span>Tamanho</span><button id="cMenos" aria-label="Diminuir">−</button><output id="cTam"></output><button id="cMais" aria-label="Aumentar">+</button></div>
+    <div class="ajuste"><span>Transparência</span><button id="cVe" aria-label="Menos transparente">−</button><output id="cSome"></output><button id="cEsconde" aria-label="Mais transparente">+</button></div>
+    <div class="ajuste"><span>Gráfico</span><div id="grafico" class="seg" role="group" aria-label="Gráfico"><button data-g="leve" aria-pressed="true">Leve</button><button data-g="normal" aria-pressed="false">Normal</button></div></div>
+    <div class="fim"><button id="cPadrao">Voltar ao padrão</button><button id="cPronto">Pronto</button></div>
+  </section>
+</div>
+
+<div id="carga" role="status"><h2>Montando o mapa</h2><div class="barra"><i id="barra"></i></div><p id="cargaTxt">Baixando…</p></div>
+
+<script src="js/three.min.js"></script>
+<script type="module" src="js/inicio.js"></script>
+</body>
+</html>

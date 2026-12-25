@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Drop Zero</title>
+<meta name="description" content="Drop Zero: jogo de tiro 3D para celular e computador.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icones/icone-192.png"><link rel="apple-touch-icon" href="/icones/icone-180.png">
+<meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="/v/9483fa1e14/jogo.css"><link rel="preload" href="/g/62d8fb6d52/js/three.min.js" as="script"><link rel="modulepreload" href="/v/9483fa1e14/jogo.js"><link rel="preload" href="/g/62d8fb6d52/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="/g/62d8fb6d52/dados/leve.json" as="fetch" crossorigin>
+<script src="/v/9483fa1e14/antes.js"></script>
+</head>
+<body class="lobby">
+<canvas id="tela" aria-label="Boneco em 3D. Arraste para girar a câmera."></canvas>
+
+<div id="pontos" role="group" aria-label="Pontos de movimento"></div>
+<div id="ui">
+  <h1>Drop Zero</h1>
+  <nav id="topo" aria-label="Opções"><button id="bPausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bCamera" aria-label="Primeira pessoa" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="bAdm" aria-pressed="false">Câmera ADM</button><button id="bControles">Controles</button><button id="bBot" aria-label="O que o outro boneco faz">Boneco: livre</button><span id="fps" aria-hidden="true"></span></nav>
+  <div id="adm" hidden>
+    <div id="quem" class="seg" role="group" aria-label="O que o analógico move"><button data-q="camera" aria-pressed="true">Mover câmera</button><button data-q="boneco" aria-pressed="false">Mover boneco</button></div>
+    <button id="bDesce" class="seta" aria-label="Descer a câmera"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="bSobe" class="seta" aria-label="Subir a câmera"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <div id="tempo" class="seg" role="group" aria-label="Velocidade do tempo">
+      <button data-t="1" aria-pressed="true">1×</button><button data-t="0.5" aria-pressed="false">½</button><button data-t="0.25" aria-pressed="false">¼</button><button data-t="0" aria-pressed="false" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <button id="bPontos" aria-pressed="false">Pontos</button><button id="bZerar" hidden>Zerar</button><button id="bCopiar" hidden>Copiar pose</button>
+  </div>
+
+  <div id="luneta" hidden aria-hidden="true"></div><div id="enche" hidden aria-hidden="true"><i></i></div><div id="zona" aria-hidden="true"><div id="base"><i></i><b></b></div><span id="rotulo">Andar e correr</span></div>
+  <button id="bAuto" aria-pressed="false" aria-label="Correr automático"><svg viewBox="0 0 24 24"><path d="M6 12.500l6-6 6 6M6 19l6-6 6 6"/></svg><span>Auto correr</span></button>
+  <div id="mira" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="tag" hidden aria-hidden="true"><b> </b></div><span id="grudou" aria-hidden="true"></span><b id="acerto" hidden aria-hidden="true"></b><div id="dano" aria-hidden="true"></div>
+  <div id="duelo" hidden><b id="placar"></b><div id="vida" role="img" aria-label="Sua vida"><i></i><span>200</span></div></div><p id="sala"></p><p id="recado" role="status"></p>
+  <output id="nomePonto"></output>
+  <p id="dica"></p>
+
+  <div id="tiros">
+    <button id="bPula"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2.200"/><path d="M12.500 8 11.500 12.500l4 1.500-.5 3.500M11.500 12.500 7.500 14l-1.500 3M6.500 7l6 1.500L17.500 6M8 21.500h8"/></svg><span>Pular</span></button>
+    <button id="bMira" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/></svg><span>Mirar</span></button>
+    <button id="bTiro"><svg viewBox="0 0 24 24"><path d="M9 20.500h6M9 17.500h6V9.500c0-3-1.200-5-3-6.500-1.800 1.500-3 3.500-3 6.500z"/></svg><span>Atirar</span></button>
+    <button id="bAgacha" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13.500" cy="5" r="2.200"/><path d="M12.500 8.500 9 13h5.500l-.5 6.500M9 13l-3 1.500V20M12.500 9.500l5 2"/></svg><span>Agachar</span></button>
+    <button id="bRecarrega"><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.800 3.200v4.300h-4.300"/><path d="M10 15.500v-5c0-1.200.8-2.200 2-3 1.200.8 2 1.800 2 3v5z"/></svg><span>Recarregar</span></button>
+  </div>
+  <div id="acoes" role="group" aria-label="Suas armas">
+    <button id="bArma" class="carta" aria-pressed="false"><img alt=""><i aria-hidden="true">1</i><span>Fuzil</span></button>
+    <button id="bPistola" class="carta" aria-pressed="false"><img alt=""><i aria-hidden="true">2</i><span>Pistola</span></button>
+    <button id="bFaca" class="carta" aria-pressed="false"><img alt=""><i aria-hidden="true">3</i><span>Katana</span></button>
+  </div>
+  <section id="painel" hidden aria-label="Personalizar controles">
+    <p id="cNome"></p>
+    <div class="ajuste"><span>Tamanho</span><button id="cMenos" aria-label="Diminuir">−</button><output id="cTam"></output><button id="cMais" aria-label="Aumentar">+</button></div>
+    <div class="ajuste"><span>Transparência</span><button id="cVe" aria-label="Menos transparente">−</button><output id="cSome"></output><button id="cEsconde" aria-label="Mais transparente">+</button></div>
+    <div class="ajuste"><span>Gráfico</span><div id="grafico" class="seg" role="group" aria-label="Gráfico"><button data-g="leve" aria-pressed="true">Leve</button><button data-g="normal" aria-pressed="false">Médio</button><button data-g="pesado" aria-pressed="false">Pesado</button></div></div>
+    <div class="fim"><button id="cPadrao">Voltar ao padrão</button><button id="cPronto">Pronto</button></div>
+  </section>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="moeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f0a51e"/><circle cx="12" cy="12" r="8" fill="#ffd65c"/><path d="M12 7l1.600 3.500 3.800.4-2.900 2.500.9 3.700L12 15l-3.400 2.100.9-3.700-2.900-2.500 3.800-.4z" fill="#b87400"/></symbol><symbol id="dia" viewBox="0 0 24 24"><path d="M6 4h12l5 6-11 11L1 10z" fill="#3fb8ff"/><path d="M6 4h12l-3 6H9z" fill="#b5e8ff"/><path d="M9 10h6l-3 11z" fill="#7fd6ff"/></symbol></svg>
+<main id="lobby" data-p="inicio">
+  <header>
+    <button id="perfil" aria-label="Mudar apelido"><i id="inicial">J</i><b id="apelido">Jogador</b></button>
+    <nav id="abas" aria-label="Páginas">
+      <button data-pg="inicio"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Início</span></button>
+      <button data-pg="loja"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg><span>Loja</span></button>
+      <button data-pg="armas"><svg viewBox="0 0 24 24"><path d="M2.500 9.500h13l1-1.500H21v3h-2.500l-1 1H12l-.6 2.200H8.700l.5-2.200H7L5.500 17H2.500l1-5z"/></svg><span>Armas</span></button>
+      <button data-pg="skins"><svg viewBox="0 0 24 24"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2-7 2-8 0z"/></svg><span>Skins</span></button>
+      <button data-pg="roleta"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600 5.600 18.400"/></svg><span>Roleta</span></button>
+      <button data-pg="amigos"><svg viewBox="0 0 24 24"><circle cx="9" cy="7.500" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M15 5.500a3 3 0 1 1 1 5.500M18 14.500c2.500.7 3.500 2.700 3.500 5.500"/></svg><span>Amigos</span><em class="novas" hidden></em></button>
+    </nav>
+    <div class="din"><button id="dM" aria-label="Moedas"><svg><use href="#moeda"/></svg><b></b></button><button id="dD" aria-label="Diamantes"><svg><use href="#dia"/></svg><b></b><i>+</i></button></div>
+    <button id="bAjustes" data-pg="ajustes" aria-label="Configurações"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+  </header>
+
+  <section class="pg" id="pInicio">
+    <div class="esq">
+      <button class="card roxo" data-pg="roleta"><span class="roda mini"></span><span><b>Roleta</b><small id="giroTxt"></small></span></button>
+      <button class="card laranja" data-vai="arma"><span><b id="armaNome"></b><small>Trocar arma</small></span><img id="armaFoto" alt=""></button>
+      <div id="turma"><span id="gente"></span><button id="bTela" aria-label="Tela cheia" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-pg="amigos" aria-label="Conversa"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM8 9.500h8M8 12.500h5"/></svg><em class="novas" hidden></em></button></div>
+    </div>
+    <div class="palco" aria-hidden="true"></div>
+    <div class="dir">
+      <div class="marca" role="img" aria-label="Drop Zero"><b>DROP</b><b>ZER<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.500"/><path d="M20 1v11M20 28v11M1 20h11M28 20h11"/><circle class="ponto" cx="20" cy="20" r="2.800"/></svg></b></div>
+      <button id="bModo" data-pg="modo"><small>Clássico</small><b id="modoNome"></b><span>Trocar modo</span></button>
+      <button class="jogar grande">Jogar</button>
+    </div>
+  </section>
+
+  <section class="pg" id="pModo" hidden>
+    <div id="ilha"><b>Ilha</b><small>Mapa de 64 metros</small></div>
+    <div id="modos"></div>
+    <div id="tipos"><button aria-pressed="true"><b>Clássico</b><small>Joga sem perder pontos</small></button><button class="breve" data-breve="O ranqueado precisa de um servidor para guardar os pontos de todo mundo. Vem depois."><b>Ranqueado</b><small>Vale posição</small><em>Em breve</em></button><button class="jogar">Jogar</button></div>
+  </section>
+
+  <section class="pg" id="pLoja" hidden><div class="abas" id="abasLoja"></div><div class="rola" id="vitrine"></div></section>
+
+  <section class="pg" id="pArmas" hidden>
+    <div class="vitro"><div class="palco" aria-hidden="true"></div><b id="arNome"></b><small id="arTipo"></small><div id="medidas"></div></div>
+    <div class="lado"><div class="abas" id="abasArmas"></div><div class="rola" id="gradeA"></div></div>
+  </section>
+
+  <section class="pg" id="pSkins" hidden>
+    <div class="vitro"><div class="palco" aria-hidden="true"></div><b id="skNome"></b><button class="cheio" id="skUsar"></button></div>
+    <div class="lado"><div class="abas" id="abasSkins"></div><div class="rola" id="grade"></div></div>
+  </section>
+
+  <section class="pg" id="pRoleta" hidden>
+    <div class="roda" id="rodona"></div>
+    <div class="txt"><h2>Gire e ganhe</h2><p>1 giro grátis por dia. Depois, só com moedas que você ganha jogando.</p><button class="cheio" id="bGira"></button><button class="link" id="bChance">Ver a chance de cada prêmio</button></div>
+  </section>
+
+  <section class="pg" id="pAmigos" hidden>
+    <div class="caixa"><h2>Com o jogo aberto</h2><div id="convite" hidden><p>Sua sala: <b id="codigo"></b></p><button class="cheio" id="bChama">Chamar amigo</button><button id="bCodigo">Entrar com código</button></div><ul id="lista"></ul><p id="rede"></p></div>
+    <div class="caixa papo"><h2>Conversa</h2><div class="rola" id="papo"></div><form id="fala"><input id="campoFala" maxlength="100" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send"><button class="cheio" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg></button></form></div>
+  </section>
+
+  <section class="pg" id="pAjustes" hidden>
+    <button class="cheio" id="bVoltaJogo">Voltar para a partida</button>
+    <div id="menuAj" role="group" aria-label="Parte das configurações"></div>
+    <div class="caixa rola">
+      <div data-aj="som"><label>Volume geral<output></output><input type="range" data-v="vGeral" min="0" max="100" step="5"></label><label>Tiros<output></output><input type="range" data-v="vTiros" min="0" max="100" step="5"></label><label>Passos<output></output><input type="range" data-v="vPassos" min="0" max="100" step="5"></label><label>Menu e avisos<output></output><input type="range" data-v="vMenu" min="0" max="100" step="5"></label></div>
+      <div data-aj="grafico" hidden><div class="linha"><span>Gráfico</span><div class="escolha" role="group" aria-label="Gráfico"><button data-graf="leve">Leve</button><button data-graf="normal">Médio</button><button data-graf="pesado">Pesado</button></div></div><p>Leve trava menos. Pesado é mais bonito e gasta mais bateria.</p><div class="linha"><span>Limite de fps</span><div class="escolha" role="group" aria-label="Limite de fps"><button data-op="limite" data-x="30">30</button><button data-op="limite" data-x="60">60</button><button data-op="limite" data-x="0">Livre</button></div></div><p>Livre usa tudo o que a sua tela aguenta: 60, 120, 144, 240. Se o aparelho esquentar ou travar, use 60 ou 30.</p><div class="linha"><span>Mostrar fps na partida</span><div class="escolha" role="group" aria-label="Mostrar fps"><button data-op="fps" data-x="0">Não</button><button data-op="fps" data-x="1">Sim</button></div></div></div>
+      <div data-aj="botoes" hidden><p>Arraste os botões da partida para onde quiser, mude o tamanho e a transparência.</p><button class="cheio" id="bArruma">Mudar botões de lugar</button><div class="linha"><span>Lado da tela</span><div class="escolha" role="group" aria-label="Lado da tela"><button data-op="lado" data-x="0">Normal</button><button data-op="lado" data-x="1">Ao contrário</button></div></div><p>O jogo é sempre deitado. Se o seu celular está com a rotação travada, escolha aqui para que lado você vira ele.</p></div>
+      <div data-aj="mira" hidden><div class="linha"><span>Câmera</span><div class="escolha" role="group" aria-label="Câmera"><button data-op="camera" data-x="0">Terceira pessoa</button><button data-op="camera" data-x="1">Primeira pessoa</button></div></div><p>Na partida, o botão do olho ao lado da pausa troca na hora.</p><label class="sopc">Sensibilidade do mouse<output></output><input type="range" data-v="mouse" min="20" max="300" step="5"></label><label>Sensibilidade<output></output><input type="range" data-v="sens" min="40" max="200" step="5"></label><label>Sensibilidade com a mira aberta<output></output><input type="range" data-v="sensMira" min="40" max="200" step="5"></label><div class="linha"><span>Cor da mira</span><div class="cores" role="group" aria-label="Cor da mira"><button data-cor="#ffffff" aria-label="Branca"></button><button data-cor="#ffe14a" aria-label="Amarela"></button><button data-cor="#5dff7a" aria-label="Verde"></button><button data-cor="#4ce3ff" aria-label="Azul"></button></div></div><div class="linha"><span>Tamanho da mira</span><div class="escolha" role="group" aria-label="Tamanho da mira"><button data-op="miraG" data-x="0">Normal</button><button data-op="miraG" data-x="1">Grande</button></div></div></div>
+      <div data-aj="acesso" hidden><div class="linha"><span>Tamanho do texto</span><div class="escolha" role="group" aria-label="Tamanho do texto"><button data-op="texto" data-x="0">Normal</button><button data-op="texto" data-x="1">Grande</button></div></div><div class="linha"><span>Cores para daltônicos</span><div class="escolha" role="group" aria-label="Cores para daltônicos"><button data-op="dalt" data-x="0">Não</button><button data-op="dalt" data-x="1">Sim</button></div></div><p>Troca o verde e o vermelho da vida e dos acertos por azul e amarelo.</p><div class="linha"><span>Menos movimento nos menus</span><div class="escolha" role="group" aria-label="Menos movimento"><button data-op="calmo" data-x="0">Não</button><button data-op="calmo" data-x="1">Sim</button></div></div></div>
+    </div>
+  </section>
+</main>
+<div id="veu" hidden></div>
+<section class="folha" id="fNome" role="dialog" aria-label="Apelido" hidden><h2>Seu apelido</h2><p>Aparece em cima do seu boneco e na conversa.</p><input id="campoNome" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Apelido"><div class="fila"><button class="cheio" id="bNomeOk">Salvar</button><button data-fecha>Cancelar</button></div></section>
+<section class="folha" id="fCodigo" role="dialog" aria-label="Entrar com código" hidden><h2>Entrar na sala</h2><p>Digite o código de 5 letras e números que o seu amigo mandou.</p><input id="campoCodigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><p id="codErro" role="alert" hidden>O código tem 5 letras e números. Confira e tente de novo.</p><div class="fila"><button class="cheio" id="bCodOk">Entrar</button><button data-fecha>Cancelar</button></div><button id="bSalaNova">Criar sala nova</button></section>
+<section class="folha" id="fTela" role="dialog" aria-label="Tela cheia no iPhone" hidden><h2>Tela cheia no iPhone</h2><p>1. Toque em Compartilhar no Safari.</p><p>2. Escolha Adicionar à Tela de Início.</p><p>3. Abra o Drop Zero pelo ícone novo.</p><button class="cheio" data-fecha>Entendi</button></section>
+<section class="folha" id="fItem" role="dialog" aria-label="Comprar" hidden><div id="itFoto"><img alt=""></div><h2 id="itNome"></h2><p id="itTxt"></p><button class="cheio" id="itOk"></button><button data-fecha>Fechar</button></section>
+<section class="folha" id="fChance" role="dialog" aria-label="Chance de cada prêmio" hidden><h2>Chance de cada prêmio</h2><dl id="chances"></dl><p>Se você já tiver todas as skins daquele tipo, ganha 200 moedas no lugar.</p><button class="cheio" data-fecha>Entendi</button></section>
+<section class="folha" id="fPausa" role="dialog" aria-label="Pausa" hidden><h2>Pausa</h2><p id="pausaTxt"></p><button class="cheio" data-fecha>Continuar</button><button id="bPausaAj">Configurações</button><button id="bSair">Sair da partida</button></section>
+<section class="folha" id="fFim" role="dialog" aria-label="Resultado" hidden><h2 id="fimTit"></h2><dl id="fimLista"></dl><p id="fimGanho"><svg><use href="#moeda"/></svg><b></b></p><button class="cheio" id="bDeNovo">Jogar de novo</button><button data-fecha>Voltar ao início</button></section>
+<div id="conta" role="status"></div><div id="placa" hidden><span class="eu"><small>Você</small><b>0</b><em></em></span><span class="ele"><b>0</b><small>Inimigo</small><em></em></span></div><p id="treino" hidden><b>0:00</b><span></span></p><p id="aviso" role="status" hidden></p>
+
+<div id="carga" role="status"><div class="marca" role="img" aria-label="Drop Zero"><b>DROP</b><b>ZER<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.500"/><path d="M20 1v11M20 28v11M1 20h11M28 20h11"/><circle class="ponto" cx="20" cy="20" r="2.800"/></svg></b></div><h2>Preparando o jogo</h2><div class="barra"><i id="barra"></i></div><p id="cargaTxt">Baixando…</p></div>
+
+<script src="/g/62d8fb6d52/js/three.min.js"></script>
+<script type="module" src="/v/9483fa1e14/jogo.js"></script>
+</body>
+</html>

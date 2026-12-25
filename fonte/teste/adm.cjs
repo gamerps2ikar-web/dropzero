@@ -1,0 +1,12 @@
+// câmera ADM: voar, olhar, subir, com o boneco correndo e com o tempo parado
+const {devices}=require('playwright'),{servir,abrir}=require('./foto.cjs'),S=process.argv[2],m=process.argv[3];
+(async()=>{const s=await servir(),{b,p}=await abrir(390,844,{...devices[m==='deitado'?'iPhone 13 landscape':'iPhone 13'],deviceScaleFactor:1,ignoreHTTPSErrors:true});await p.goto(`http://localhost:${s.address().port}/site/index.html`);await p.waitForFunction(()=>window.jogo,null,{timeout:60000});await p.evaluate(()=>jogo.B.colocar(30,0,0));await p.waitForTimeout(400);
+const c=await p.context().newCDPSession(p),t=(type,...q)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:q.map(([x,y],id)=>({x,y,id}))}),meio=q=>p.evaluate(q=>{const r=document.querySelector(q).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},q);
+const est=n=>p.evaluate(()=>{const k=jogo.cena.cam.position,o=jogo.B.pos;return `câmera-boneco ${[k.x-o.x,k.y,k.z-o.z].map(v=>v.toFixed(2))} giro ${jogo.cena.giroY.toFixed(2)},${jogo.cena.giroX.toFixed(2)} v=${jogo.B.rapidez.toFixed(1)}`}).then(r=>console.log(n.padEnd(26),r));
+await est('normal');await p.tap('#bAdm');await p.waitForTimeout(200);await est('liga ADM');
+const [x,y]=await meio('#base');await t('touchStart',[x,y]);await t('touchMove',[x,y-60]);await p.waitForTimeout(700);await t('touchEnd');await est('voa para a frente');
+await t('touchStart',[x,y]);await t('touchMove',[x+60,y]);await p.waitForTimeout(700);await t('touchEnd');await est('voa para a direita');
+const u=await meio('#bSobe');await t('touchStart',u);await p.waitForTimeout(700);await t('touchEnd');await est('sobe');
+const w=m==='deitado'?300:200;await t('touchStart',[w,250]);for(let i=1;i<=8;i++)await t('touchMove',[w-i*12,250+i*7]);await t('touchEnd');await p.waitForTimeout(200);await est('olha ao redor');await p.screenshot({path:`${S}/c1${m}.png`});
+await p.tap('[data-q=boneco]');await t('touchStart',[x,y]);await t('touchMove',[x,y-60]);await p.waitForTimeout(1200);await est('ele corre, câmera junto');await t('touchEnd');await p.tap('[data-q=camera]');await p.tap('[data-t="0"]');await t('touchStart',[x,y]);await t('touchMove',[x-60,y]);await p.waitForTimeout(500);await t('touchEnd');await est('pausado, ainda voa');await p.screenshot({path:`${S}/c2${m}.png`});
+await p.tap('#bAdm');await p.waitForTimeout(500);await est('desliga');console.log('rolagem',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await b.close();s.close()})()

@@ -1,0 +1,2 @@
+// foto de cada arma, fundo transparente, em estilos/armas/. uso: armasfoto.cjs
+const {servir,abrir}=require('./foto.cjs'),fs=require('fs'),O=__dirname+'/../estilos/armas/';(async()=>{const s=await servir(),{b,p}=await abrir(400,300);await p.goto(`http://localhost:${s.address().port}/estilos/armas.html`);await p.waitForFunction(()=>document.title==='ok');for(const i of await p.evaluate(()=>ids))fs.writeFileSync(O+i+'.png',Buffer.from((await p.evaluate(i=>foto(i),i)).split(',')[1],'base64'));console.log(JSON.stringify(await p.evaluate(()=>tri)));await b.close();s.close()})()
