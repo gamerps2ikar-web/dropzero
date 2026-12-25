@@ -109,6 +109,11 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, nascer, arruma, corpo: 
     const tela = SALA.tela, bt = $('bTela'); bt.hidden = tela.app; bt.onclick = () => tela.da ? tela.troca() : abre('fTela'); if (tela.da && !tela.app && matchMedia('(pointer:coarse)').matches) for (const b of todos('.jogar')) b.addEventListener('click', () => tela.entra());
   }
 
+  if (!SALA && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) { // no Claude: o botão só aparece onde o aparelho deixa
+    const raiz = document.documentElement, esta = () => document.fullscreenElement || document.webkitFullscreenElement, bt = $('bTela'); bt.hidden = false;
+    bt.onclick = async () => { try { if (esta()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz, { navigationUI: 'hide' }); screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } } catch { avisa('Este aparelho não deixou abrir em tela cheia'); } };
+  }
+
   // ---------- modos ----------
   $('modos').replaceChildren(...MODOS.map(([k, n, t]) => { const b = cria('button'), ja = k === 'treino' || k === 'x1'; b.append(cria('b', '', n), cria('small', '', t)); b.dataset.modo = k; if (!ja) { b.className = 'breve'; b.append(cria('em', '', 'Em breve')); } b.onclick = () => { if (!ja) return avisa(`${n} ainda não dá: primeiro preciso fazer os times. Por enquanto jogue o X1.`, 4); muda('modo', k); }; return b; }));
 
