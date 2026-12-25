@@ -49,7 +49,7 @@ async function iniciar(salvo) {
   const controles = criarControles(); toca($('bControles'), () => { if (cena.livre) adm(false); mirar = false; controles.editar(true); });
 
   // ---------- mira e tiro: segurar atira sem parar, e arrastar o mesmo dedo gira a câmera ----------
-  let mirar = false, tiro = null, toquinho = false, tx = 0, ty = 0, bx = 0, by = 0; const bT = $('bTiro'), bola = bT.querySelector('svg'); const podeMirar = () => B.alvo !== 'faca' && (B.alvo !== 'pistola' || !!pistola.userData.mira.instalada); // a pistola só mira de perto quando tiver uma mira instalada
+  let mirar = false, tiro = null, toquinho = false, tx = 0, ty = 0, bx = 0, by = 0; const bT = $('bTiro'), bola = bT.querySelector('svg'); const podeMirar = () => B.alvo !== 'faca' && B.alvo !== 'gelo' && (B.alvo !== 'pistola' || !!pistola.userData.mira.instalada); // a pistola só mira de perto quando tiver uma mira instalada
   if ($('bRecarrega')) toca($('bRecarrega'), () => B.recarregar());
   toca($('bMira'), () => { if (!podeMirar()) return; mirar = !mirar; if (mirar && !B.alvo) B.usar('fuzil'); });
   bT.onpointerdown = e => { if (tiro !== null || e.button > 0) return; tiro = e.pointerId; toquinho = true; tx = bx = e.clientX; ty = by = e.clientY; bT.setPointerCapture(tiro); bT.classList.add('puxando'); };
@@ -129,7 +129,7 @@ async function iniciar(salvo) {
   let hAntes = ''; const hud = () => {
     if (!podeMirar()) mirar = false; const h = B.alvo + agacha + pontos.mudou + mirar; if (h === hAntes) return; hAntes = h;
     $('bMira').setAttribute('aria-pressed', mirar); $('bMira').setAttribute('aria-disabled', !podeMirar()); $('bZerar').hidden = $('bCopiar').hidden = !pontos.mudou;
-    $('bAgacha').setAttribute('aria-pressed', agacha); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca');
+    $('bAgacha').setAttribute('aria-pressed', agacha); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca'); $('bGelo')?.setAttribute('aria-pressed', B.alvo === 'gelo');
   };
   cena.medir(); B.atualizar(1 / 60, cmd); $('carga').classList.add('some'); window.jogo = { B, pontos, cena, controles }; const aCada = op.depois?.({ B, cena, dados: malha, cmd }); requestAnimationFrame(t => { antes = t; quadro(t); });
 }

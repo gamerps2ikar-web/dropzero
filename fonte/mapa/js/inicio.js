@@ -4,7 +4,7 @@ import { Mundo } from './pista.js';
 import { criarCenario, SOLIDOS, LADO } from './mapa.js';
 import { criarBot } from './bot.js';
 import { criarIma } from './ima.js';
-import { criarRemedios } from './remedios.js';
+import { criarRemedios, criarGranada } from './remedios.js';
 import { criarGelo } from './gelo.js';
 import { criarAmigos } from './amigos.js';
 import { criarDuelo } from './duelo.js';
@@ -29,7 +29,7 @@ comecar({
     const BASE = [[[0, -24], [-9, -25], [9, -25], [-17, -24], [-27, -10], [27, -11]], [[0, 22], [-9, 24], [9, 24], [17, 23], [27, 11], [-27, 12]]];
     const VOLTA = [[0, -24], [0, 22], [-27, 0], [27, 0]], nascer = vaga => { let m = null, n = -1e9; const E = duelo.equipe, L = E ? vaga >= 0 ? [BASE[duelo.time][vaga % 4]] : BASE[duelo.time] : VOLTA; for (const [x, z] of L) { const de = l => Math.min(99, ...l.map(a => Math.hypot(a.B.pos.x - x, a.B.pos.z - z))), q = Math.min(E ? 34 : 99, de(amigos.lista.filter(a => !a.aliado))) + Math.random() * 6 - (E && de(amigos.lista) < 2 ? 50 : 0); if (q > n) { n = q; m = [x, z]; } } const [a, b] = bot.trilha.ponto(bot.trilha.perto(...m)), vira = Math.atan2(-a, -b); B.colocar(a, b, vira); cena.giroY = vira - Math.PI; cena.giroX = .09; };
     const amigos = criarAmigos({ dados, cena, jogador: B, cmd, aoEntrar: a => { arruma(a); if (!duelo.equipe && amigos.meu > a.peer && Math.hypot(a.B.pos.x - B.pos.x, a.B.pos.z - B.pos.z) < 3) nascer(); }, aoSair: arruma, lugares: () => nascer() }), gelo = criarGelo({ cena, jogador: B, amigos }), remedios = criarRemedios({ cena, b: B.b, jogador: B, cmd, trilha: bot.trilha, gelo }), duelo = criarDuelo({ cena, b: B.b, jogador: B, amigos, nascer, remedios, gelo }); arruma(); window.mapa = { bot, ima, cenario, amigos, duelo, remedios, gelo }; window.CMD = cmd;
-    B.usar('fuzil'); cena.aoAliviar = n => cenario.aliviar(n);
+    B.usar('fuzil'); B.b.raiz.add(B.gelo = criarGranada()); cena.aoAliviar = n => cenario.aliviar(n);
     // gráfico: leve ou normal, lembrado no aparelho; e o contador de quadros por segundo
     let leve = true, nivel = 'leve'; try { const g = localStorage.getItem('grafico'); if (g === 'normal' || g === 'pesado') nivel = g; } catch {}
     const bs = [...document.querySelectorAll('#grafico button')], poe = g => { const sim = g === 'leve'; nivel = g; leve = sim; cenario.leve(sim); cena.prMin = sim ? .6 : g === 'pesado' ? 1.2 : .8; cena.qualidade(sim ? 1.25 : g === 'pesado' ? 2.2 : 1.6); for (const x of bs) x.setAttribute('aria-pressed', x.dataset.g === g); leves?.[0](sim ? 1 : 0, sim); };

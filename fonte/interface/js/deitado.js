@@ -1,6 +1,9 @@
 // O jogo é sempre deitado. Com o celular em pé (ou com a rotação travada) a página inteira gira 90 graus: é só virar o aparelho.
 // Tela muito baixinha (Safari deitado com as abas em cima): a página inteira encolhe junto para caber (t.e), como se a tela tivesse ALTURA de altura.
 // No computador, janela estreita vira uma faixa deitada no meio. O resto do jogo não precisa saber: as medidas da tela e do toque já saem viradas.
+// aparelho antigo: o que o jogo usa e o navegador ainda não tem (iPhone que parou no iOS 15, Android com Chrome de 2021)
+Object.hasOwn ||= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+for (const C of [Array, String]) if (!C.prototype.at) Object.defineProperty(C.prototype, 'at', { configurable: true, writable: true, value(i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; } });
 (() => {
   const ALTURA = 340, raiz = document.documentElement, acha = (o, k) => { for (; o; o = Object.getPrototypeOf(o)) { const d = Object.getOwnPropertyDescriptor(o, k); if (d) return d; } }, le = k => { const d = acha(window, k); return d.get ? () => d.get.call(window) : () => raiz[k === 'innerWidth' ? 'clientWidth' : 'clientHeight']; };
   const W = le('innerWidth'), H = le('innerHeight'), dedo = matchMedia('(pointer:coarse)'), t = { gira: false, outro: false, w: 1, h: 1, y: 0, r: 1, e: 1 }; let antes = '';
@@ -8,7 +11,7 @@
     const w = W(), h = H(); if (!w || !h) return; if (/^(input|textarea)$/i.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && w === t.r) return; // teclado aberto não vira a tela
     t.r = w; t.gira = dedo.matches && h > w; t.w = t.gira ? h : w; t.h = t.gira ? w : Math.min(h, h > w ? Math.round(w * .6) : h); t.y = t.gira ? 0 : Math.round((h - t.h) / 2);
     const lr = t.w; t.e = Math.max(.6, Math.min(1, t.h / ALTURA)); t.w = Math.round(t.w / t.e); t.h = Math.round(t.h / t.e);
-    const s = [t.w, t.h, t.y, t.r, t.gira, t.outro].join(); if (s === antes) return; antes = s; raiz.classList.toggle('gira', t.gira); raiz.classList.toggle('outro', t.gira && t.outro); for (const [k, v] of [['w', t.w], ['h', t.h], ['y', t.y], ['r', t.r], ['l', lr]]) raiz.style.setProperty('--p-' + k, v + 'px'); raiz.style.setProperty('--p-e', t.e);
+    for (const [k, x, n] of [['w900', t.w, 900], ['w700', t.w, 700], ['h480', t.h, 480]]) raiz.classList.toggle(k, x <= n); const s = [t.w, t.h, t.y, t.r, t.gira, t.outro].join(); if (s === antes) return; antes = s; raiz.classList.toggle('gira', t.gira); raiz.classList.toggle('outro', t.gira && t.outro); for (const [k, v] of [['w', t.w], ['h', t.h], ['y', t.y], ['r', t.r], ['l', lr]]) raiz.style.setProperty('--p-' + k, v + 'px'); raiz.style.setProperty('--p-e', t.e);
   };
   const troca = (o, k, get) => { try { Object.defineProperty(o, k, { configurable: true, enumerable: true, get }); } catch { /* fica a medida do navegador */ } };
   troca(window, 'innerWidth', () => t.w); troca(window, 'innerHeight', () => t.h);

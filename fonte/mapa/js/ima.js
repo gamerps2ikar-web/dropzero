@@ -45,7 +45,7 @@ export function criarIma({ cena, jogador, bot, cmd }) {
   };
   ima.passo = dt => {
     vx += ((abs(sx) > abs(sy) * 1.3 ? abs(sx) : 0) / max(dt, .004) - vx) * (1 - exp(-dt / .05)); vs += (sx / max(dt, .004) - vs) * (1 - exp(-dt / .05)); sx = sy = 0; subindo += dt; tenta -= dt; solta -= dt;
-    const O = bot.b.O, cam = cena.cam; if (cena.livre || !jogador.atual || dt <= 0) { larga(0); ima.sobre = false; ay = null; return; }
+    const O = bot.b.O, cam = cena.cam; if (cena.livre || !jogador.atual || jogador.atual === 'gelo' || dt <= 0) { larga(0); ima.sobre = false; ay = null; return; }
     const atira = cmd.tiro && !jogador.recarga; // recarregando não está atirando
     if (atira && !antesTiro && !ima.grudada) { tenta = 0; voltou = true; } antesTiro = atira; semTiro = atira ? 0 : semTiro + dt; const firme = atira || ima.grudada && semTiro < .2;
     // quanto ele está passando de lado para mim (vale o meu andar também)

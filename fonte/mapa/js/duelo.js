@@ -29,6 +29,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
   const letra = $('abate'); let tAbate = 0; const abate = (capa, nome = '') => { if (!letra) return; letra.hidden = false; letra.className = capa ? 'capa' : ''; letra.firstElementChild.textContent = capa ? 'HEADSHOT' : 'ABATE'; letra.lastElementChild.textContent = nome; letra.style.animation = 'none'; void letra.offsetWidth; letra.style.animation = ''; tAbate = 1.7; eu.aoAbater?.(capa); };
   const golpeia = F => { let m = null, n = 1e9; const cam = cena.cam; cam.getWorldDirection(d); d.y = 0; d.normalize(); for (const q of alvos()) { if (q.morto) continue; u.subVectors(q.B.pos, B.pos); const y = abs(u.y); u.y = 0; const l = u.length(); if (l > F.alcance + .3 || y > 1.4 || l > .5 && u.dot(d) / l < .55 || l >= n) continue; a.copy(B.pos); a.y += 1.1; u.divideScalar(l || 1); if (ve(l) < l - .3) continue; n = l; m = q; } if (m) return conta(m, F.dano, 'corpo'); a.copy(B.pos); a.y += 1.1; u.copy(d); if (ve(F.alcance + .3) < F.alcance + .3 && cena.mundo.pego?.gelo) gelo?.leva(cena.mundo.pego.gelo, F.dano); }; // corpo a corpo: pega quem está na frente e perto
   const atira = arma => {
+    if (arma === 'gelo') return remedios?.joga();
     if (!eu.treino && (!eu.ativo || eu.morto)) return; const F = B.ficha[arma], cam = cena.cam; cam.updateMatrixWorld(); if (arma === 'faca') return golpeia(F);
     const lista = alvos().filter(q => !q.morto), soma = new Map(), n = F.balas || 1, solta = (F.balas ? F.abre : F.semMira && cena.perto < .5 ? F.semMira : 0) || 0; for (const q of lista) q.b.raiz.updateMatrixWorld(true);
     for (let i = 0; i < n; i++) {
@@ -42,7 +43,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
     for (const [q, [x, parte]] of soma) conta(q, x, parte);
   };
   const antes = B.aoAtirar; B.aoAtirar = q => { atira(q); antes?.(q); };
-  amigos.aoAtirar = (q, arma) => { if (eu.ativo && arma !== 'faca') { a.copy(q.B.pos); a.y += 1.35; u.subVectors(q.cmd.alvo, a).normalize(); fim.copy(a).addScaledVector(u, cena.mundo.raio(a, u, 60, .01)); risca(q.B, fim); } };
+  amigos.aoAtirar = (q, arma) => { if (eu.ativo && arma !== 'faca' && arma !== 'gelo') { a.copy(q.B.pos); a.y += 1.35; u.subVectors(q.cmd.alvo, a).normalize(); fim.copy(a).addScaledVector(u, cena.mundo.raio(a, u, 60, .01)); risca(q.B, fim); } };
 
   // caído: não anda, não atira, não pula
   const anda = B.atualizar.bind(B), pula = B.pular; B.pular = () => { if (!eu.morto) pula(); };
