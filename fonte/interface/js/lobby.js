@@ -123,7 +123,10 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, nascer, arruma, corpo: 
   for (const r of todos('[data-v]')) r.oninput = () => { muda(r.dataset.v, +r.value); if (r.dataset.v === 'vMenu' || r.dataset.v === 'vGeral') sons.clique(); else if (r.dataset.v === 'vTiros') sons.tiro(ARMAS[conf.a_fuzil]); else if (r.dataset.v === 'vPassos') sons.passo(); };
   for (const b of todos('[data-op]')) b.onclick = () => muda(b.dataset.op, +b.dataset.x); for (const b of todos('[data-cor]')) { b.style.setProperty('--c', b.dataset.cor); b.onclick = () => muda('cor', b.dataset.cor); }
   for (const b of todos('[data-graf]')) b.onclick = () => { $('grafico').querySelector(`[data-g=${b.dataset.graf}]`).click(); mostra(); };
-  const gira = cena.girar; cena.girar = (x, y) => { const k = (cena.perto > .5 ? conf.sensMira : conf.sens) / 100 * (window.deitado?.e || 1); gira(x * k, y * k); }; // 100% é a sensibilidade de sempre
+  const gira = cena.girar; cena.girar = (x, y) => { const k = (cena.perto > .5 ? conf.sensMira : conf.sens) / 100 * (window.deitado?.e || 1); x *= k; y *= k;
+    if (corpo.classList.contains('pc') || cena.livre) return gira(x, y); const j = cena.perto > .5 ? .45 : .65; restoX += x * (1 - j); restoY += y * (1 - j); gira(x * j, y * j); }; // 100% é a sensibilidade de sempre
+  let restoX = 0, restoY = 0; const escorre = dt => { // no dedo, o resto do movimento sai nos quadros seguintes: a mira desliza em vez de andar aos trancos. A distância total é a mesma
+    if (!restoX && !restoY) return; const j = 1 - Math.exp(-dt / (cena.perto > .5 ? .040 : .022)), x = Math.abs(restoX) < .05 ? restoX : restoX * j, y = Math.abs(restoY) < .05 ? restoY : restoY * j; restoX -= x; restoY -= y; gira(x, y); };
   $('bArruma').onclick = () => { jogo.controles.editar(true); eu.arrumando = true; };
   const voltaJogo = () => { sobre = false; corpo.classList.remove('sobre'); abre('fPausa'); }; $('bVoltaJogo').onclick = voltaJogo;
 
@@ -192,7 +195,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, nascer, arruma, corpo: 
 
   duelo.aoAcertar = (x, parte) => { if (conf.modo !== 'treino' || onde !== 'partida') return; acertos++; if (parte === 'cabeca') capas++; };
   let rede = 9; amigos.abrir(false); mostra(); mostraSala(); B.comecarCom(conf.arma); volta(); window.lobby = eu; Object.defineProperty(eu, 'onde', { get: () => onde }); Object.assign(eu, { vai, sons, ITENS, ROLETA, ARMAS, IDS, ouvidos });
-  eu.passo = (dt, real) => {
+  eu.passo = (dt, real) => { escorre(real);
     cena.primeira = !!conf.camera && onde !== 'lobby' && !duelo.morto; if (onde === 'lobby') cena.p1 = 0; // eliminado, a câmera sai dos olhos para ele ver a queda
     if (eu.arrumando && !corpo.classList.contains('editando')) eu.arrumando = false;
     if ((rede += real) > .5) { rede = 0; const n = pessoas.length, k = ['pele', 'fuzil', 'pistola'].map(t => ITENS.indexOf(item(conf[t]))), w = L3.map(l => IDS.indexOf(conf['a_' + l])), s = duelo.nome + k + w + amigos.estado; $('rede').textContent = amigos.estado === 'dentro' ? n ? '' : (SALA ? 'Ninguém além de você nesta sala.' : 'Ninguém além de você agora. Para chamar alguém, convide pelo e-mail no botão Compartilhar do Claude.') : amigos.estado === 'fora' ? 'Sem conexão. Para ver os amigos, entre na sua conta do Claude e abra pelo convite.' : SALA?.cheia ? 'Essa sala está cheia. Crie outra ou entre com outro código.' : 'Conectando…'; if (amigos.estado === 'dentro' && s !== mandei) { mandei = s; amigos.manda({ n: duelo.nome || '', k, w, ...(minhas.length ? { c: minhas } : {}) }); } }
