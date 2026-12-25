@@ -114,9 +114,9 @@ body:not(.pc) .sopc{display:none}.pc:not(.editando) :is(#zona,#bAuto,#tiros>butt
 
 /* kit médico e inalador: só aparecem quando ele tem algum */
 #tiros #bKit{--t:48;--x:192;--y:106}#tiros #bInala{--t:48;--x:192;--y:160}#tiros .remedio svg{background:#12904be0;padding:22%;stroke-width:2.1}#tiros #bInala svg{background:#1f6fe0e0}
-#tiros .remedio em{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:var(--tinta);font:800 14px/21px "Baloo 2",sans-serif;text-align:center}#tiros .remedio i{display:none}
+#tiros #bGelo{--t:58;--x:106;--y:196}#tiros #bGelo svg{background:#2aa9e0e6;stroke-width:1.9;padding:21%}#tiros .remedio em{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:var(--tinta);font:800 14px/21px "Baloo 2",sans-serif;text-align:center}#tiros .remedio i{display:none}
 body:not(.editando) .remedio[data-n="0"]{display:none!important}.editando .remedio em{visibility:hidden}
-.pc #tiros #bInala{--x:34;--y:32}.pc #tiros #bKit{--x:94;--y:32}.pc #tiros .remedio i{display:block;position:absolute;left:-3px;bottom:-3px;width:20px;height:20px;border-radius:6px;background:var(--tinta);color:#fff;font:400 14px/21px var(--t);text-align:center}
+.pc #tiros #bInala{--x:34;--y:32}.pc #tiros #bKit{--x:94;--y:32}.pc #tiros #bGelo{--t:48;--x:154;--y:32}.pc #tiros .remedio i{display:block;position:absolute;left:-3px;bottom:-3px;width:20px;height:20px;border-radius:6px;background:var(--tinta);color:#fff;font:400 14px/21px var(--t);text-align:center}
 #enche.cura i{background:#4fe08a}
 #pegou{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--chao) + 88*var(--u));margin:0;padding:3px 13px;border-radius:9px;background:var(--vidro);color:#fff;font:600 15px/1.45 "Baloo 2",sans-serif;white-space:nowrap;pointer-events:none}#pegou:empty{display:none}
 /* letreiro de quem derrubou */
@@ -124,3 +124,8 @@ body:not(.editando) .remedio[data-n="0"]{display:none!important}.editando .remed
 #abate span{display:inline-block;padding:1px 12px;border-radius:8px;background:var(--vidro);font:600 15px/1.45 "Baloo 2",sans-serif}#abate span:empty{display:none}#abate[hidden]{display:none}
 @keyframes abate{0%{opacity:0;scale:1.9}9%{opacity:1;scale:.94}15%{scale:1}80%{opacity:1;scale:1}100%{opacity:0;scale:.96}}
 .calmo #abate{animation:none}:is(.lobby,.sobre,.editando) :is(#abate,#pegou){display:none}
+/* sala de espera dos times */
+#fEspera{width:min(540px,calc(100% - 28px));padding:10px 16px;gap:8px}#fEspera .cheio,#fEspera .fila button{min-height:44px;height:44px}#fEspera .tit{display:flex;align-items:baseline;gap:14px}#fEspera .tit p{font-size:1rem}#times{display:grid;grid-template-columns:1fr 1fr;gap:8px}#times>div{border-radius:12px;padding:6px 10px 8px;background:#1457db;box-shadow:inset 0 0 0 2px #ffffff40}#times .outro{background:#cf2740}
+#times b{font-size:.9375rem;line-height:1.3}#times ol{list-style:none;margin:3px 0 0;padding:0;display:grid;gap:4px}#times li{padding:1px 9px;border-radius:7px;background:#0a144073;font-size:1rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#times .eu{background:#fff;color:var(--tinta)}#times .vaga{background:none;box-shadow:inset 0 0 0 1.5px #ffffff59;color:#e3eaff}
+.fila.tres{grid-template-columns:1.2fr 1.2fr .8fr}#fEspera button:disabled{opacity:.5}
+#tag.ali b{background:linear-gradient(90deg,#7ff0a0 calc(var(--v,1)*100%),#0006 0) bottom/100% 3px no-repeat,#1457dbcc}.dalt #tag.ali b{background-color:#0b4fa8e6}.dalt #tag.mau:not(.ali) b{background-color:#b85c00e6}

@@ -73,7 +73,7 @@ async function iniciar(salvo) {
   zona.onpointerdown = e => { if (jId !== null || pega(e, zona)) return; jId = e.pointerId; zona.setPointerCapture(jId); cx = e.clientX; cy = e.clientY; poe(); usou = true; $('dica').classList.add('some'); mexe(e); };
   zona.onpointermove = e => { if (arrasta(e)) return; if (e.pointerId === jId) mexe(e); };
   zona.onpointerup = zona.onpointercancel = e => { if (larga(e) || e.pointerId !== jId) return; jId = null; jx = jz = 0; pino.style.transform = ''; base.style.left = base.style.bottom = ''; base.classList.remove('corre'); };
-  if (!toque && $('lobby')) $('dica').textContent = 'WASD anda, mouse olha, botão esquerdo atira, direito mira. Espaço pula, C agacha (segure atirando para a agachadinha), R recarrega, 1, 2 e 3 trocam a arma, 4 e 5 curam, T corre sozinho, V troca a câmera, Esc pausa.'; else if (!toque) $('dica').textContent = 'WASD move, Shift anda devagar, espaço pula, C agacha, 1 fuzil, 2 pistola, Q mira, F atira, R corre sozinho, V câmera ADM. Arraste para girar, roda do mouse aproxima.';
+  if (!toque && $('lobby')) $('dica').textContent = 'WASD anda, mouse olha, botão esquerdo atira, direito mira. Espaço pula, C agacha (segure atirando para a agachadinha), R recarrega, 1, 2 e 3 trocam a arma, 4 e 5 curam, G sobe a parede de gelo, T corre sozinho, V troca a câmera, Esc pausa.'; else if (!toque) $('dica').textContent = 'WASD move, Shift anda devagar, espaço pula, C agacha, 1 fuzil, 2 pistola, Q mira, F atira, R corre sozinho, V câmera ADM. Arraste para girar, roda do mouse aproxima.';
 
   // ---------- câmera ----------
   const dedos = new Map(), tela = $('tela'); let pinca = 0;

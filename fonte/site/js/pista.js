@@ -23,9 +23,13 @@ export const PISTA = [
 
 export class Mundo {
   constructor(solidos = PISTA) {
-    this.S = solidos; this.gx = this.gz = 0; this.vazio = []; this.Q = new Map(); // quadrados de 4 m: só confere o que está perto
-    for (const s of solidos) for (let i = floor((s.x0 - .8) / 4); i <= floor((s.x1 + .8) / 4); i++) for (let j = floor((s.z0 - .8) / 4); j <= floor((s.z1 + .8) / 4); j++) { const k = i * 1000 + j; if (!this.Q.has(k)) this.Q.set(k, []); this.Q.get(k).push(s); }
+    this.S = solidos; this.gx = this.gz = 0; this.vazio = []; this.Q = new Map(); this.pego = null; // quadrados de 4 m: só confere o que está perto
+    for (const s of solidos) this._quadros(s, l => l.push(s));
   }
+  _quadros(s, f) { for (let i = floor((s.x0 - .8) / 4); i <= floor((s.x1 + .8) / 4); i++) for (let j = floor((s.z0 - .8) / 4); j <= floor((s.z1 + .8) / 4); j++) { const k = i * 1000 + j; if (!this.Q.has(k)) this.Q.set(k, []); f(this.Q.get(k)); } }
+  // coisas que aparecem e somem no meio do jogo (parede de gelo)
+  poe(s) { this.S.push(s); this._quadros(s, l => l.push(s)); }
+  tira(s) { const t = l => { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }; t(this.S); this._quadros(s, t); }
   perto(x, z) { return this.Q.get(floor(x / 4) * 1000 + floor(z / 4)) || this.vazio; }
   // altura do topo neste ponto; pe = degrau de verdade, senão a linha média da escada (o corpo sobe liso, o pé pisa no degrau)
   topo(s, x, z, pe) {
@@ -77,13 +81,13 @@ export class Mundo {
   }
   // até onde dá para ir de "o" na direção "d" sem entrar em nada (para a câmera não atravessar)
   raio(o, d, longe, gordo = .14) {
-    let m = longe;
+    let m = longe; this.pego = null; // pego: em que peça o raio parou
     const ax = min(o.x, o.x + d.x * longe) - gordo, bx = max(o.x, o.x + d.x * longe) + gordo, ay = min(o.y, o.y + d.y * longe) - gordo, by = max(o.y, o.y + d.y * longe) + gordo, az = min(o.z, o.z + d.z * longe) - gordo, bz = max(o.z, o.z + d.z * longe) + gordo;
     for (const s of this.S) if (s.x1 >= ax && s.x0 <= bx && s.z1 >= az && s.z0 <= bz && s.y1 >= ay && s.y0 <= by) for (const e of [gordo, .02]) {
       const planos = [[1, 0, 0, s.x1], [-1, 0, 0, -s.x0], [0, 1, 0, s.y1], [0, -1, 0, -s.y0], [0, 0, 1, s.z1], [0, 0, -1, -s.z0]];
       if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; planos.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); }
       let a = -1e9, b = 1e9; for (const [x, y, z, w] of planos) { const dist = w + e - (x * o.x + y * o.y + z * o.z), v = x * d.x + y * d.y + z * d.z; if (abs(v) < 1e-9) { if (dist < 0) b = -1e9; } else if (v < 0) a = max(a, dist / v); else b = min(b, dist / v); }
-      if (a > b || b < 0) break; if (a < 0) continue; if (a < m) m = a; break; // se já começa encostado, testa de novo sem a folga
+      if (a > b || b < 0) break; if (a < 0) continue; if (a < m) { m = a; this.pego = s; } break; // se já começa encostado, testa de novo sem a folga
     }
     return m;
   }

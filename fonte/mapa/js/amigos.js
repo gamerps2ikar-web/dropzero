@@ -6,7 +6,7 @@ import { Boneco, COLDRE } from './movimento.js';
 import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
 import { LADO } from './mapa.js';
 import { tomba, CAIDO } from './duelo.js';
-const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS = ['', 'fuzil', 'pistola', 'faca'], MAX = 3, L = LADO - .85;
+const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS = ['', 'fuzil', 'pistola', 'faca'], L = LADO - .85;
 const n2 = v => round(v * 100) / 100, n3 = v => round(v * 1000) / 1000, lim = (v, a, b) => min(b, max(a, v)), preso = (v, a, b) => typeof v === 'number' && isFinite(v) ? lim(v, a, b) : null;
 
 function criarCorpo(dados, cena) {
@@ -17,7 +17,7 @@ function criarCorpo(dados, cena) {
 
 export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSair }) {
   // aoAtirar(quem), extra() e meu: usados pelo contra (duelo.js)
-  const eu = { lista: [], estado: 'entrando', meu: null, gente: 1, motivo: '', aberto: true }, livres = [], porPeer = new Map(), chegada = Date.now(); let jaTiros = 0, sala = null, pulos = 0, conta = 0, tempo = 0, parado = 0, antes = '', escolheu = false;
+  const eu = { lista: [], estado: 'entrando', meu: null, gente: 1, motivo: '', aberto: true, max: 3, passa: null, meuTime: null }, livres = [], porPeer = new Map(), chegada = Date.now(); let jaTiros = 0, sala = null, pulos = 0, conta = 0, tempo = 0, parado = 0, antes = '', escolheu = false, antesX = {}, cheio = 0; // passa(presença): quem entra no meu mapa; meuTime: 0 ou 1 nos modos de time
   const pula = jogador.pular.bind(jogador); jogador.pular = () => { pulos++; pula(); };
 
   const le = j => { // confere o que chegou
@@ -30,13 +30,13 @@ export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSa
   const sai = a => { a.b.raiz.visible = false; porPeer.delete(a.peer); eu.lista.splice(eu.lista.indexOf(a), 1); livres.push({ b: a.b, B: a.B, luzes: a.luzes }); aoSair?.(a); };
   const poe = (a, r) => { const B = a.B; B.pos.set(r.x, r.y, r.z); B.solo = r.y; B.resto = 0; B.pulo = null; B.vel.set(r.vx, 0, r.vz); B.vira = r.vira; B._plantar(); };
   const recebe = p => {
-    const r = le(p.presence?.j); if (!r) return; let a = porPeer.get(p.peer), novo = !a; if (novo) { if (eu.lista.length >= MAX) return; a = entra(p); } const v = p.presence.v; a.dados = p.presence; if (Array.isArray(v)) { const m = v[1] === 1; if (a.morto && !m) poe(a, r); a.morto = m; a.escudo = v[2] === 1; a.vida = preso(v[0], 0, 200) ?? 200; } a.nome = typeof p.presence.n === 'string' ? p.presence.n.slice(0, 12) : ''; if (a.rede && a.rede.n === r.n) return;
+    const r = le(p.presence?.j); if (!r) return; let a = porPeer.get(p.peer), novo = !a; if (novo) { if (eu.lista.length >= eu.max) return; a = entra(p); } const v = p.presence.v; a.dados = p.presence; a.time = p.presence.e === 1 ? 1 : 0; a.aliado = eu.meuTime !== null && a.time === eu.meuTime; if (Array.isArray(v)) { const m = v[1] === 1; if (a.morto && !m) poe(a, r); a.morto = m; a.escudo = v[2] === 1; a.vida = preso(v[0], 0, 200) ?? 200; } a.nome = typeof p.presence.n === 'string' ? p.presence.n.slice(0, 12) : ''; if (a.rede && a.rede.n === r.n) return;
     if (novo) { poe(a, r); if (r.arma) a.B.comecarCom(r.arma); else a.B.usar(''); a.cmd.olha = r.olha; a.pulos = r.pulos; }
     a.rede = r; a.quando = performance.now(); if (novo) aoEntrar?.(a);
   };
   const olhaSala = ps => {
     const fora = new Set(porPeer.keys()); let cheguei = 0, vi = false; eu.gente = max(1, ps.filter(p => p.kind !== 'agent').length); eu.aoSala?.(ps); if (!eu.aberto) return;
-    for (const p of ps) { if (p.sameTab) eu.meu = p.peer; if (p.sameTab || p.kind === 'agent') continue; const t = p.presence?.t; if (!p.presence?.j) continue; vi = true; if (typeof t === 'number' && t < chegada) cheguei++; fora.delete(p.peer); recebe(p); }
+    for (const p of ps) { if (p.sameTab) eu.meu = p.peer; if (p.sameTab || p.kind === 'agent') continue; const t = p.presence?.t; if (!p.presence?.j || eu.passa && !eu.passa(p.presence)) continue; vi = true; if (typeof t === 'number' && t < chegada) cheguei++; fora.delete(p.peer); recebe(p); }
     for (const k of fora) sai(porPeer.get(k)); if (vi && !escolheu) { escolheu = true; if (cheguei) lugares(cheguei); } // quem chega depois começa do outro lado
   };
 
@@ -47,12 +47,12 @@ export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSa
 
   eu.manda = x => { sala?.presence(x)?.catch?.(() => {}); }; // recado da tela inicial (nome, skin e conversa); aoSala(pessoas) avisa quem está com o jogo aberto
   // na tela inicial a sala fica fechada: ninguém me vê e não vejo ninguém
-  eu.abrir = sim => { if (sim === eu.aberto) return; eu.aberto = sim; antes = ''; escolheu = true; if (!sim) { for (const a of [...eu.lista]) sai(a); sala?.presence({ j: null })?.catch?.(() => {}); } else if (sala?.peers) olhaSala(sala.peers()); };
+  eu.abrir = sim => { if (sim === eu.aberto) return; eu.aberto = sim; antes = ''; antesX = {}; cheio = 0; escolheu = true; if (!sim) { for (const a of [...eu.lista]) sai(a); sala?.presence({ j: null })?.catch?.(() => {}); } else if (sala?.peers) olhaSala(sala.peers()); };
 
   eu.passo = dt => {
     if (!eu.aberto) return;
     // ---- manda o meu: 20 vezes por segundo, ou uma vez por segundo se nada mudou ----
-    tempo -= dt; parado += dt; if (sala && tempo <= 0) { tempo = .045; const p = jogador.pos, m = cena.mirado, j = [n2(p.x), n2(p.y), n2(p.z), n2(jogador.vel.x), n2(jogador.vel.z), n3(cmd.x), n3(cmd.z), n2(cmd.v), n3(cmd.olha % (2 * PI)), (cmd.agachado ? 1 : 0) | (cmd.mira ? 2 : 0) | (cmd.tiro || jogador.tiros !== jaTiros ? 4 : 0) | (jogador.recarga ? 16 : 0) | (jogador.naJanela ? 32 : 0) | (jogador.voando ? 8 : 0), max(0, ARMAS.indexOf(jogador.alvo)), pulos, n2(m.x), n2(m.y), n2(m.z), n2(jogador.vira % (2 * PI))], x = eu.extra?.() || {}; j.push(jogador.tiros % 1000); jaTiros = jogador.tiros; const s = j.join() + JSON.stringify(x); if (s !== antes || parado > 1) { antes = s; parado = 0; sala.presence({ j: [++conta, ...j], t: chegada, ...x })?.catch?.(() => {}); } }
+    tempo -= dt; parado += dt; if (sala && tempo <= 0) { tempo = eu.lista.length > 3 ? .066 : .045; const p = jogador.pos, m = cena.mirado, j = [n2(p.x), n2(p.y), n2(p.z), n2(jogador.vel.x), n2(jogador.vel.z), n3(cmd.x), n3(cmd.z), n2(cmd.v), n3(cmd.olha % (2 * PI)), (cmd.agachado ? 1 : 0) | (cmd.mira ? 2 : 0) | (cmd.tiro || jogador.tiros !== jaTiros ? 4 : 0) | (jogador.recarga ? 16 : 0) | (jogador.naJanela ? 32 : 0) | (jogador.voando ? 8 : 0), max(0, ARMAS.indexOf(jogador.alvo)), pulos, n2(m.x), n2(m.y), n2(m.z), n2(jogador.vira % (2 * PI))], x = eu.extra?.() || {}; j.push(jogador.tiros % 1000); jaTiros = jogador.tiros; let y = {}; for (const k in x) { const s = JSON.stringify(x[k]); if (s !== undefined && antesX[k] !== s) { antesX[k] = s; y[k] = x[k]; } } const s = j.join(); if (s !== antes || parado > 1 || Object.keys(y).length) { if ((cheio -= 1) <= 0) { cheio = 40; y = x; } antes = s; parado = 0; sala.presence({ j: [++conta, ...j], t: chegada, ...y })?.catch?.(() => {}); } } // o que não mudou não vai de novo; tudo vai de tempos em tempos
     // ---- move os outros ----
     const agora = performance.now(); for (const a of [...eu.lista]) {
       const r = a.rede, B = a.B, c = a.cmd, idade = (agora - a.quando) / 1000; if (idade > 8) { sai(a); continue; } const vivo = idade < 1.2;

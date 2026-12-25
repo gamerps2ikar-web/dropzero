@@ -1,7 +1,7 @@
 // Personalizar os controles: arrastar para mudar de lugar, mudar tamanho e transparência. Fica guardado neste navegador, separado para o celular em pé e deitado.
 const $ = i => document.getElementById(i), NOVO = !!$('lobby'), CHAVE = NOVO ? 'controles-v2' : 'controles-v1', // o jogo com tela inicial tem outro desenho de botões, então guarda separado
   lim = (v, a, b) => Math.min(b, Math.max(a, v));
-const LISTA = [['zona', 'Andar e correr'], ['bAuto', 'Auto correr'], ['bPula', 'Pular'], ['bMira', 'Mirar'], ['bTiro', 'Atirar'], ['bArma', NOVO ? 'Arma principal' : 'Fuzil'], ['bPistola', NOVO ? 'Arma secundária' : 'Pistola'], ['bAgacha', 'Agachar'], ['bRecarrega', 'Recarregar'], ['bFaca', 'Corpo a corpo'], ['bKit', 'Kit médico'], ['bInala', 'Inalador']].filter(([id]) => $(id));
+const LISTA = [['zona', 'Andar e correr'], ['bAuto', 'Auto correr'], ['bPula', 'Pular'], ['bMira', 'Mirar'], ['bTiro', 'Atirar'], ['bArma', NOVO ? 'Arma principal' : 'Fuzil'], ['bPistola', NOVO ? 'Arma secundária' : 'Pistola'], ['bAgacha', 'Agachar'], ['bRecarrega', 'Recarregar'], ['bFaca', 'Corpo a corpo'], ['bKit', 'Kit médico'], ['bInala', 'Inalador'], ['bGelo', 'Parede de gelo']].filter(([id]) => $(id));
 
 export function criarControles(aoMudar) {
   let conf = { pe: {}, deitado: {}, some: 0 }, sel = null, dedo = null, px = 0, py = 0, editando = false;

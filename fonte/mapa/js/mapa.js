@@ -209,7 +209,7 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
     foto = new T.MeshBasicMaterial({ map: rt.texture }); foto.onBeforeCompile = x => { x.uniforms.grao = { value: grao }; x.fragmentShader = 'uniform sampler2D grao;\n' + x.fragmentShader.replace('#include <map_fragment>', 'vec3 q=texture2D(map,vMapUv).rgb;diffuseColor.rgb*=q*q*(.72+.56*texture2D(grao,vMapUv*14.).r);'); };
   };
   const manchas = []; { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, '#000'); d.addColorStop(.45, '#000a'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T.PlaneGeometry(.95, 1.25).rotateX(-PI / 2);
-    for (let i = 0; i < 5; i++) { const o = new T.Mesh(q, m); o.visible = false; o.rotation.y = Math.atan2(DIR.x, DIR.z); s.add(o); manchas.push(o); } }
+    for (let i = 0; i < 8; i++) { const o = new T.Mesh(q, m); o.visible = false; o.rotation.y = Math.atan2(DIR.x, DIR.z); s.add(o); manchas.push(o); } }
   const usaLeve = () => { if (leve && !foto) fotografar(); chao.material = leve ? foto : chaoCheio; perto.visible = !leve; for (const o of manchas) o.visible = leve; };
   let n = 0; const meio = new T.Vector3(), semSombra = [];
   const cheia = grama.count, api = { DIR, bonecos: [], corpos: [], grama, leve(sim) { leve = sim; grama.count = sim ? 2200 : cheia; if (n > 2) usaLeve(); }, aliviar(n) { if (api.grama) api.grama.count = n < 2 ? api.grama.count : n < 4 ? Math.min(api.grama.count, 1500) : 0; }, passo(p, c, dt = 0) {
@@ -217,7 +217,7 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
     if (n === 1) { s.traverse(o => { if (o !== mapa && o.castShadow && o.isMesh) { semSombra.push(o); o.castShadow = false; } }); return; } // 1º quadro: só o mapa entra na sombra fixa
     if (n === 2) { sol.shadow.autoUpdate = false; mapa.castShadow = false; for (const o of semSombra) o.castShadow = !o.userData.leve; }
     if (n === 3) usaLeve();
-    if (leve) { for (let i = 0; i < 5; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b; if (b) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
+    if (leve) { for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b; if (b) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
     // a sombra que se mexe cobre ele e, se couber, o outro boneco
     let q = 5; meio.copy(p); for (const b of api.bonecos) { const d = b.distanceTo(p); if (d < 34) { meio.lerp(b, .5); q = d < 6 ? 6 : d < 16 ? 11 : 20; } } const k = perto.shadow.camera; if (k.right !== q) { k.left = k.bottom = -q; k.right = k.top = q; k.updateProjectionMatrix(); }
     perto.target.position.copy(meio); perto.position.copy(meio).addScaledVector(DIR, 28);

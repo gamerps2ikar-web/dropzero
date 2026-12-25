@@ -1,10 +1,10 @@
-// Kit médico e inalador no chão: passou por cima, pegou; tocou no botão, cura aos poucos. Atirar ou recarregar interrompe.
+// Kit médico, inalador e parede de gelo no chão: passou por cima, pegou; tocou no botão, cura aos poucos. Atirar ou recarregar interrompe.
 // Os lugares são os mesmos em todos os celulares. Cada item tem um contador de quantas vezes já foi pego; quem pega avisa, e vale sempre o maior contador.
 const T = window.THREE, { min, max, hypot, abs, floor, PI } = Math, $ = id => document.getElementById(id);
 // ---- o que mexer: vida que devolve (de 200), segundos para usar, quantos cabem na mochila ----
-export const REMEDIOS = { kit: { nome: 'Kit médico', cura: 75, tempo: 4, cabe: 3, bot: 'bKit' }, inala: { nome: 'Inalador', cura: 35, tempo: 1.5, cabe: 4, bot: 'bInala' } };
+export const REMEDIOS = { kit: { nome: 'Kit médico', cura: 75, tempo: 4, cabe: 3, bot: 'bKit' }, inala: { nome: 'Inalador', cura: 35, tempo: 1.5, cabe: 4, bot: 'bInala' }, gelo: { nome: 'Parede de gelo', comeca: 3, cabe: 5, bot: 'bGelo' } };
 const REPOE = 25, ANDA = 2.2; // segundos para o item voltar ao chão; velocidade máxima enquanto se cura
-const LUGARES = [['inala', 3, -20], ['kit', -9, -17], ['inala', 12, -14], ['kit', 0, 0], ['inala', -14, -3], ['inala', 14, 4], ['kit', 22, -8], ['kit', -22, 8], ['inala', -3, 18], ['kit', 9, 17], ['inala', -13, 14], ['inala', 25, 20], ['inala', -25, -22]];
+const LUGARES = [['inala', 3, -20], ['kit', -9, -17], ['inala', 12, -14], ['kit', 0, 0], ['inala', -14, -3], ['inala', 14, 4], ['kit', 22, -8], ['kit', -22, 8], ['inala', -3, 18], ['kit', 9, 17], ['inala', -13, 14], ['inala', 25, 20], ['inala', -25, -22], ['gelo', -6, -11], ['gelo', 18, -18], ['gelo', 6, 10], ['gelo', -19, 17], ['gelo', -24, -6], ['gelo', 24, 8]];
 
 const pecas = l => { // junta caixas e tubos coloridos numa geometria só
   const pos = [], nor = [], cor = [], c = new T.Color(); for (const [g0, hex] of l) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(hex); for (let i = 0; i < g.attributes.position.count; i++) cor.push(c.r, c.g, c.b); }
@@ -13,18 +13,20 @@ const cx = (x, y, z, w, h, d) => new T.BoxGeometry(w, h, d).translate(x, y, z), 
 const FORMA = {
   kit: () => pecas([[cx(0, .15, 0, .50, .27, .34), '#f4f6f8'], [cx(0, .15, 0, .515, .05, .355), '#c9ced6'], [cx(0, .287, 0, .24, .012, .075), '#1fae5b'], [cx(0, .287, 0, .075, .012, .24), '#1fae5b'], [cx(0, .15, -.182, .17, .055, .012), '#1fae5b'], [cx(0, .15, -.182, .055, .17, .012), '#1fae5b'], [cx(0, .15, .182, .17, .055, .012), '#1fae5b'], [cx(0, .15, .182, .055, .17, .012), '#1fae5b'], [cx(-.09, .31, .115, .03, .06, .03), '#4a5260'], [cx(.09, .31, .115, .03, .06, .03), '#4a5260'], [cx(0, .345, .115, .21, .03, .035), '#4a5260']]),
   inala: () => pecas([[tubo(.075, .30, 0, .085, 0, PI / 2), '#2f8fff'], [tubo(.056, .12, 0, .085, -.20, PI / 2), '#e8edf3'], [tubo(.062, .03, 0, .085, -.265, PI / 2), '#ff8a1f'], [cx(.115, .075, .10, .17, .115, .12), '#2f8fff'], [cx(.21, .075, .10, .035, .10, .10), '#ffffff']]),
+  gelo: () => pecas([[new T.IcosahedronGeometry(.15, 0).translate(0, .15, 0), '#7fd4fa'], [new T.OctahedronGeometry(.10).translate(.10, .24, .03), '#d9f5ff'], [new T.OctahedronGeometry(.09).translate(-.10, .25, -.04), '#b4e8fd'], [new T.OctahedronGeometry(.11).translate(0, .30, 0), '#ffffff'], [tubo(.165, .035, 0, .13, 0), '#2b4a78']]),
 };
 
-export function criarRemedios({ cena, b, jogador: B, cmd, trilha }) {
-  const eu = { tem: { kit: 0, inala: 0 }, usando: null, ger: LUGARES.map(() => 0) }, tipos = Object.keys(REMEDIOS), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), aviso = $('pegou'); let tAviso = 0, dito = '';
+export function criarRemedios({ cena, b, jogador: B, cmd, trilha, gelo }) {
+  const eu = { tem: { kit: 0, inala: 0, gelo: 0 }, usando: null, ger: LUGARES.map(() => 0) }, tipos = Object.keys(REMEDIOS), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), aviso = $('pegou'); let tAviso = 0, dito = '';
   const itens = LUGARES.map(([tipo, x, z], i) => { const [a, c] = trilha.ponto(trilha.perto(x, z)); return { tipo, x: a, z: c, y: cena.mundo.chao(a, c, .4), vira: i * 1.9, some: 0 }; }), malhas = {}; eu.itens = itens;
   for (const t of tipos) { const l = itens.filter(i => i.tipo === t), m = malhas[t] = new T.InstancedMesh(FORMA[t](), new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: .10 }), l.length); m.frustumCulled = false; m.visible = false; l.forEach((i, k) => { i.k = k; i.m = m; }); cena.s.add(m); }
-  const poe = i => { const e = i.some > 0 ? 0 : i.tipo === 'kit' ? 1.15 : 1.5; i.m.setMatrixAt(i.k, M.compose(P.set(i.x, i.y, i.z), Q.setFromAxisAngle(Y, i.vira), E.set(e, e, e))); i.m.instanceMatrix.needsUpdate = true; }; itens.forEach(poe);
+  const poe = i => { const e = i.some > 0 ? 0 : { kit: 1.15, inala: 1.5, gelo: 1.3 }[i.tipo]; i.m.setMatrixAt(i.k, M.compose(P.set(i.x, i.y, i.z), Q.setFromAxisAngle(Y, i.vira), E.set(e, e, e))); i.m.instanceMatrix.needsUpdate = true; }; itens.forEach(poe);
   const conta = () => { for (const t of tipos) { const e = $(REMEDIOS[t].bot), n = eu.tem[t]; if (!e) continue; e.dataset.n = n; e.querySelector('em').textContent = n; e.setAttribute('aria-label', `${REMEDIOS[t].nome}: ${n}`); } };
   const fala = t => { if (!aviso) return; aviso.textContent = dito = t; tAviso = 1.4; };
   eu.fala = fala; eu.para = () => { if (!eu.usando) return; $(REMEDIOS[eu.usando.tipo].bot)?.setAttribute('aria-pressed', false); eu.usando = null; };
-  eu.zera = () => { eu.para(); for (const t of tipos) eu.tem[t] = 0; for (const i of itens) if (i.some > 0) { i.some = 0; poe(i); } fala(''); conta(); };
-  eu.usar = t => { const r = REMEDIOS[t], d = eu.duelo; if (!d || d.morto || !eu.pode) return; if (eu.usando) { const era = eu.usando.tipo; eu.para(); if (era === t) return; } if (!eu.tem[t]) return; if (d.vida >= d.cheia) return fala('Sua vida está cheia'); if (B.recarga || cmd.tiro) return; eu.usando = { tipo: t, t: 0 }; $(r.bot)?.setAttribute('aria-pressed', true); eu.aoUsar?.(t); };
+  eu.zera = () => { eu.para(); for (const t of tipos) eu.tem[t] = REMEDIOS[t].comeca || 0; for (const i of itens) if (i.some > 0) { i.some = 0; poe(i); } fala(''); conta(); };
+  eu.renasce = () => { for (const t of tipos) eu.tem[t] = max(eu.tem[t], REMEDIOS[t].comeca || 0); conta(); };
+  eu.usar = t => { const r = REMEDIOS[t], d = eu.duelo; if (!d || d.morto || !eu.pode) return; if (t === 'gelo') { if (!eu.tem.gelo) return; if (gelo.usar()) { eu.tem.gelo--; conta(); } else if (gelo.sem()) fala('Sem espaço para a parede'); return; } if (eu.usando) { const era = eu.usando.tipo; eu.para(); if (era === t) return; } if (!eu.tem[t]) return; if (d.vida >= d.cheia) return fala('Sua vida está cheia'); if (B.recarga || cmd.tiro) return; eu.usando = { tipo: t, t: 0 }; $(r.bot)?.setAttribute('aria-pressed', true); eu.aoUsar?.(t); };
   for (const t of tipos) { const e = $(REMEDIOS[t].bot); if (!e) continue; let foi = false; e.addEventListener('pointerdown', a => { if (a.button > 0) return; foi = true; eu.usar(t); }); e.addEventListener('click', () => { if (foi) { foi = false; return; } eu.usar(t); }); }
   // o que os outros já pegaram; na primeira vez que vejo alguém só copio a conta, sem sumir com os itens
   eu.ouve = (l, novo) => { if (!Array.isArray(l)) return; itens.forEach((i, k) => { const g = l[k]; if (!Number.isInteger(g) || g <= eu.ger[k] || g > 1e6) return; eu.ger[k] = g; if (!novo) { i.some = REPOE; poe(i); } }); };

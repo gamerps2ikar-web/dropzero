@@ -1,0 +1,44 @@
+// Parede de gelo: sobe na frente de quem usa, segura tiro e gente, racha com o dano e quebra.
+// Cada um manda a lista das suas paredes e o total de dano que já deu em cada uma. Todos somam do mesmo jeito, então ela quebra igual para todo mundo.
+const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
+// ---- o que mexer ----
+export const GELO = { vida: 300, dura: 30, espera: .45, longe: 1.7 }; // vida; segundos até derreter; tempo entre uma e outra; metros na frente
+const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 6, n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);
+
+const forma = () => { // cinco blocos de gelo em pé, cada um de um tamanho, com as quinas cortadas
+  const pos = [], cor = [], c = new T.Color(), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0); [[-1.12, 1.80, .10], [-.57, 2.04, -.05], [0, 2.16, .03], [.56, 1.96, .06], [1.12, 1.74, -.09]].forEach(([x, h, g], i) => {
+    const b = new T.CylinderGeometry(.27, .40, h, 6, 2).toNonIndexed(), p = b.attributes.position; for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k); const alto = v.y / h + .5; v.z *= .62; v.x *= 1.06; if (alto > .95) v.y += v.x * .42 * (i % 2 ? 1 : -1); v.applyAxisAngle(Y, g); pos.push(v.x + x, v.y + h / 2 - .06, v.z - CURVA * (x / LARGO) ** 2); if (k % 3 === 0) c.set(['#a9e2fb', '#d9f5ff', '#8fd3f5', '#c4edfd'][(k / 3 * 7 + i * 3) % 4]).lerp(new T.Color('#ffffff'), alto * .35); cor.push(c.r, c.g, c.b); } });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); g.computeVertexNormals(); return g; };
+
+export function criarGelo({ cena, jogador: B, amigos }) {
+  const { mundo } = cena, eu = { lista: new Map() }, { lista } = eu, geo = forma(), livres = [], dei = new Map(), quebradas = new Set(), o = new T.Vector3(), d = new T.Vector3(); let conta = 0, espera = 0;
+  const CACOS = 48, cacos = Array.from({ length: CACOS }, () => ({ p: new T.Vector3(), v: new T.Vector3(), g: 0, t: 0, s: 1 })), M = new T.Matrix4(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler(), pedras = new T.InstancedMesh(new T.OctahedronGeometry(.13), new T.MeshLambertMaterial({ color: '#c9f0ff', emissive: '#6fc4ea', emissiveIntensity: .3 }), CACOS); let ci = 0; pedras.frustumCulled = false; pedras.visible = false; cena.s.add(pedras);
+  const meu = () => amigos.meu || 'eu', solta = w => { for (const s of w.solidos) mundo.tira(s); w.m.visible = false; livres.push(w.m); lista.delete(w.id); };
+  const poe = (dono, n, x, y, z, vira) => {
+    const id = dono + ':' + n, m = livres.pop() || new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, emissive: '#4fb4e6', emissiveIntensity: .22, transparent: true, opacity: .93 })); if (!m.parent) cena.s.add(m); m.visible = true; m.position.set(x, y, z); m.rotation.y = vira; m.scale.set(1, .05, 1); m.material.opacity = .93; m.material.emissiveIntensity = .22;
+    const w = { id, dono, n, x, y, z, vira, m, idade: 0, levou: 0, pisca: 0, solidos: [] }; for (let i = -4; i <= 4; i++) { const u = i / 4, a = u * LARGO, f = -CURVA * u * u, px = x + cos(vira) * a + sin(vira) * f, pz = z - sin(vira) * a + cos(vira) * f, s = { x0: px - .19, x1: px + .19, z0: pz - .19, z1: pz + .19, y0: y - .4, y1: y + ALTO, gelo: w }; w.solidos.push(s); mundo.poe(s); }
+    lista.set(id, w); eu.aoSubir?.(x, z); return w; };
+  const quebra = w => { quebradas.add(w.id); if (quebradas.size > 80) quebradas.delete(quebradas.values().next().value); solta(w); for (let i = 0; i < 16; i++) { const c = cacos[ci = (ci + 1) % CACOS], a = (random() * 2 - 1) * LARGO; c.p.set(w.x + cos(w.vira) * a, w.y + random() * 1.8, w.z - sin(w.vira) * a); c.v.set((random() - .5) * 4, 1 + random() * 3, (random() - .5) * 4); c.g = random() * 6; c.s = .6 + random() * 1.3; c.t = .8; } pedras.visible = true; eu.aoQuebrar?.(w.x, w.z); };
+
+  // coloca uma na frente dele, virada para onde a câmera olha. Devolve se deu
+  eu.sem = () => espera <= 0; eu.usar = () => { if (espera > 0) return false; const g = cena.giroY + PI, fx = sin(g), fz = cos(g); o.set(B.pos.x, B.pos.y + .9, B.pos.z); d.set(fx, 0, fz); const l = min(GELO.longe, mundo.raio(o, d, GELO.longe + .5, .05) - .25); if (l < .75) return false; espera = GELO.espera;
+    const x = B.pos.x + fx * l, z = B.pos.z + fz * l, y = mundo.chao(x, z, B.pos.y + .6); const minhas = [...lista.values()].filter(w => w.dono === 'eu' || w.dono === amigos.meu); if (minhas.length >= MAX) solta(minhas[0]); poe(meu(), ++conta, n2(x), n2(y), n2(z), n2(g % (2 * PI))); return true; };
+  eu.leva = (w, x) => { if (!lista.has(w.id) || !(x > 0)) return; dei.set(w.id, (dei.get(w.id) || 0) + Math.round(x)); w.pisca = 1; eu.aoBater?.(w.x, w.z); };
+  // o que vai para os outros: g = minhas paredes, h = dano que dei em cada uma
+  eu.manda = () => ({ g: [...lista.values()].filter(w => w.dono === amigos.meu).map(w => [w.n, w.x, w.y, w.z, w.vira]), h: [...dei].slice(-10) });
+  eu.zera = () => { for (const w of [...lista.values()]) solta(w); dei.clear(); espera = 0; };
+  eu.passo = dt => {
+    espera -= dt; const soma = new Map(dei);
+    for (const a of amigos.lista) {
+      const { g, h } = a.dados || {}; if (Array.isArray(h)) for (const e of h.slice(-10)) if (Array.isArray(e) && typeof e[0] === 'string' && num(e[1])) soma.set(e[0], (soma.get(e[0]) || 0) + max(0, e[1]));
+      a.gelo = new Set(); if (Array.isArray(g)) for (const e of g.slice(0, MAX)) { if (!Array.isArray(e) || e.length < 5 || !e.slice(0, 5).every(num)) continue; const id = a.peer + ':' + e[0]; a.gelo.add(id); if (!lista.has(id) && !quebradas.has(id)) poe(a.peer, e[0], min(33, max(-33, e[1])), min(9, max(-1, e[2])), min(33, max(-33, e[3])), e[4]); }
+    }
+    for (const w of [...lista.values()]) {
+      w.idade += dt; const minha = w.dono === 'eu' || w.dono === amigos.meu, a = minha ? null : amigos.lista.find(q => q.peer === w.dono); w.levou = soma.get(w.id) || 0;
+      if (w.levou >= GELO.vida) { quebra(w); continue; } if (minha ? w.idade > GELO.dura : !a || !a.gelo.has(w.id)) { solta(w); continue; }
+      const u = min(1, w.idade / .16), falta = GELO.dura - w.idade, dano = w.levou / GELO.vida; w.m.scale.y = (u < 1 ? u * (1.25 - .25 * u) : 1) * (falta < 1 ? max(.05, falta) : 1); w.pisca = max(0, w.pisca - dt * 6); w.m.material.opacity = .93 - dano * .38; w.m.material.emissiveIntensity = .22 + w.pisca * .5 + dano * .12;
+    }
+    if (pedras.visible) { let vivo = false; cacos.forEach((c, i) => { if (c.t > 0) { c.t -= dt; vivo = true; c.v.y -= 12 * dt; c.p.addScaledVector(c.v, dt); if (c.p.y < .05) { c.p.y = .05; c.v.set(0, 0, 0); } } const s = c.t > 0 ? c.s * min(1, c.t * 4) : 0; pedras.setMatrixAt(i, M.compose(c.p, Q.setFromEuler(E.set(c.g + c.t * 5, c.g, 0)), S.set(s, s, s))); }); pedras.instanceMatrix.needsUpdate = true; pedras.visible = vivo; }
+  };
+  return eu;
+}
