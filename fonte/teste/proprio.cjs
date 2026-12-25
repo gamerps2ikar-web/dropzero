@@ -3,7 +3,7 @@ const {abrir}=require('./foto.cjs'),{spawn}=require('child_process'),path=requir
 const d=ms=>new Promise(k=>setTimeout(k,ms)),ok=(n,c,x='')=>console.log(c?'ok  ':'ERRADO',n,x);
 (async()=>{const w=spawn('node',[D+'/node_modules/wrangler/bin/wrangler.js','dev','--port','8799','--ip','127.0.0.1'],{cwd:D,env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'1'},stdio:['ignore','pipe','pipe']});let log='';w.stdout.on('data',x=>log+=x);w.stderr.on('data',x=>log+=x);
 try{for(let i=0;i<50;i++){try{if((await fetch(U)).ok)break}catch{}await d(400)}
-const cab=await fetch(U+'/'),pg=await cab.text(),js=pg.match(/\/v\/\w+\/jogo\.js/)[0],c2=await fetch(U+js);ok('página e código',cab.ok&&c2.ok,JSON.stringify({pagina:cab.headers.get('cache-control'),codigo:c2.headers.get('cache-control')}));
+const cab=await fetch(U+'/'),pg=await cab.text(),js='/'+pg.match(/v\/\w+\/jogo\.js/)[0],c2=await fetch(U+js);ok('página e código',cab.ok&&c2.ok,JSON.stringify({pagina:cab.headers.get('cache-control'),codigo:c2.headers.get('cache-control')}));
 ok('sala sem ser o jogo é recusada',(await fetch(U+'/sala/ABCDE')).status===426);
 const a=await abrir(740,360,{hasTouch:true,isMobile:true}),q=await a.b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true}).then(c=>c.newPage());q.on('pageerror',e=>console.log('ERRO2',e.message));const p=a.p,ruins=[];p.on('response',r=>{if(r.status()>=400)ruins.push(r.url())});const fora=new Set();p.on('request',r=>{if(!r.url().startsWith(U)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))fora.add(r.url())});
 const t0=Date.now();await p.goto(U);await p.waitForFunction(()=>window.lobby&&window.mapa,null,{timeout:40000});console.log('abriu em',Date.now()-t0,'ms');const link=await p.evaluate(()=>dzSala.link);
