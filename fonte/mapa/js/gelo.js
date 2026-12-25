@@ -2,7 +2,7 @@
 // Cada um manda a lista das suas paredes e o total de dano que já deu em cada uma. Todos somam do mesmo jeito, então ela quebra igual para todo mundo.
 const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
 // ---- o que mexer ----
-export const GELO = { vida: 300, dura: 30, espera: .45, // vida; segundos até derreter; tempo entre uma e outra
+export const GELO = { vida: 300, dura: 30, espera: .12, // vida; segundos até derreter; tempo entre uma e outra
   alcance: [[.60, .95], [.25, 1.5], [.08, 2.2], [0, 3.2], [-.14, 7]], limite: -.26 }; // [inclinação da câmera, metros na frente]: olhando para baixo sobe colada, levantando a mira vai para longe; acima do limite fica vermelha e não sai
 const metros = i => { const l = GELO.alcance; if (i >= l[0][0]) return l[0][1]; for (let k = 1; k < l.length; k++) if (i >= l[k][0]) { const [a, m] = l[k - 1], [b, n] = l[k]; return m + (n - m) * (a - i) / (a - b); } return l[l.length - 1][1]; };
 const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 6, n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);

@@ -37,7 +37,7 @@ export const COLDRE = { p: V(-.119, -.112, .006), dir: V(-.03, -.995, .08), q: n
 export const SACAR = { dur: .84, pega: .28 };
 // parede de gelo na mão, como uma granada: sai da cintura, fica na frente do peito e é arremessada
 // cada linha: onde vai o pulso (em relação ao peito), para onde apontam os dedos, a palma e o cotovelo
-export const LEVAR = { dur: .56, pega: .24, joga: .38, solta: .46 }; const ml = (p, d, n, c) => ({ p: V(...p), d: V(...d).normalize(), n: V(...n).normalize(), c: V(...c) });
+export const LEVAR = { dur: .56, pega: .24, joga: .22, solta: .46 }; const ml = (p, d, n, c) => ({ p: V(...p), d: V(...d).normalize(), n: V(...n).normalize(), c: V(...c) });
 const GELO_CINTO = ml([-.235, -.390, -.040], [.10, -.95, .25], [.92, .10, -.05], [-.55, .05, -.85]), GELO_SEGURA = ml([-.175, -.130, .285], [.30, .42, .86], [.42, .72, -.52], [-.55, -.82, -.10]), GELO_FECHA = [40, 46, 48, 52, 30];
 const GELO_JOGA = [[0, GELO_SEGURA, 0], [.26, ml([-.330, .190, -.030], [.10, .90, -.42], [.15, .40, .90], [-.88, -.20, -.42]), -27], [.46, ml([-.130, .100, .490], [.10, .42, .90], [.10, -.90, .42], [-.72, -.68, .05]), 14], [.68, ml([.030, -.230, .390], [.35, -.62, .70], [.45, -.62, -.64], [-.70, -.70, .10]), 24], [1, null, 0]];
 const sacaCorpo = curva([[0, 0, 0, 0, 0, 0, 0, 0], [.15, 3, -4, 4, 6, -7, -3, -.012], [.28, 4, -6, 6, 9, -9, -5, -.020], [.50, 2, -3, 2, 4, -3, -1, -.008], [.84, 0, 0, 0, 0, 0, 0, 0]]);
@@ -70,7 +70,7 @@ const puloBraco = curva([[0, 0, 9, 16, 16, 26, 4], [.55, -40, 13, 22, 14, 24, 8]
 const puloCorpo = curva([[0, 0, 0, 0], [.5, 12, 19, 2], [1, -2, 1, -7], [1.3, -7, 3, -2], [1.7, 1, 9, 9], [2, 4, 6, 9], [2.3, 5, 7, 3], [3, 0, 0, 0]]);
 
 // quantas vezes mais rápido que o gesto desenhado acima: o fuzil sai em 0,46 s e a pistola em 0,34 s; trocando de uma para a outra, guardar é mais rápido ainda
-export const PRESSA = { fuzil: 2.5, pistola: 2.5, faca: 2.4, gelo: 2.8, troca: 1.5, gelo2: 1.9 }; // gelo2: guardar a arma para pegar o gelo, que é na pressa
+export const PRESSA = { fuzil: 2.5, pistola: 2.5, faca: 2.4, gelo: 6, troca: 1.5, gelo2: 5, volta: 1.6 }; // gelo2: guardar a arma para pegar o gelo; volta: puxar a arma depois de jogar. Tudo na pressa: é no meio do tiro
 // cad: segundos entre um tiro e outro; tranco: quanto ele balança; sobe: quanto a câmera sobe a cada tiro
 export const FICHA = { fuzil: { cad: .115, tranco: 52, sobe: .0035 }, pistola: { cad: .21, tranco: 74, sobe: .007 }, faca: { cad: .6, tranco: 0, sobe: 0 }, gelo: { cad: .4, tranco: 0, sobe: 0, classe: 'corpo' } };
 
@@ -87,7 +87,7 @@ const _cai = { E: { x: 0, z: 0 }, D: { x: 0, z: 0 } }, _pp = { x: 0, z: 0 }, _pn
 export class Boneco {
   constructor(b, arma, pistola, mundo = new Mundo([])) {
     this.mundo = mundo; this.solo = 0; this.resto = 0; this.ladeira = 0; this.parede = false; this.baixo = false; this.bate = { nx: 0, nz: 0 }; // solo: altura do chão embaixo dele
-    this.b = b; this.pistola = pistola; this.raiz = b.raiz; this.corpo = new Corpo(b); this.arma = arma; this.faca = null; this.gelo = null; this.antes = 'fuzil'; this.jogou = 0; this.geloFica = null; this.ficha = { ...FICHA }; this.pega = PEGA; this.golpe = null; this.folgaF = 0; this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.primeira = null; this.olho = V(); this.encosta = 0; /* câmera em primeira pessoa */
+    this.b = b; this.pistola = pistola; this.raiz = b.raiz; this.corpo = new Corpo(b); this.arma = arma; this.faca = null; this.gelo = null; this.antes = 'fuzil'; this.jogou = 0; this.gTiros = 0; this.gMais = 0; /* toques guardados: quantos gelos jogar e quantos pegar de novo */ this.tGelo = 0; this.voltando = false; this.geloFica = null; this.ficha = { ...FICHA }; this.pega = PEGA; this.golpe = null; this.folgaF = 0; this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.primeira = null; this.olho = V(); this.encosta = 0; /* câmera em primeira pessoa */
     this.p = novaPose(); this.pa = novaPose(); this.pb = novaPose(); this.pc = novaPose(); this.pulo = null; this.puloFila = false;
     this.pos = V(); this.vel = V(); this.vira = 0; this.t = 0; this.fase = 0;
     this.agacha = 0; this.agachaV = new Mola(0, 6.6, .95); this.agachaL = 0; this.quer = { x: 0, z: 0, v: 0 }; this.marcha = 0; this.andando = false; this.rapidez = 0; this.rumo = 0; this.sentido = 1; this.eixo = 0;
@@ -309,7 +309,7 @@ export class Boneco {
   // ---------- mira e tiro ----------
   // cmd.mira: botão de mirar ligado; cmd.tiro: dedo no gatilho; cmd.alvo: ponto do mundo no meio da mira; cmd.olhaMira: para onde a câmera olha
   _gatilho(dt, cmd) {
-    if (cmd.tiro && !this.dedo) { this.fila = true; if (!this.alvo) this.usar('fuzil'); } this.dedo = !!cmd.tiro; if (!this.alvo) this.fila = false;
+    if (this.alvo !== 'gelo') this.gTiros = this.gMais = 0; if (cmd.tiro && !this.dedo) { if (this.alvo === 'gelo' && !this.remoto) this.gTiros = min(4, this.gTiros + 1); else { this.fila = true; if (!this.alvo) this.usar('fuzil'); } } this.dedo = !!cmd.tiro; if (!this.alvo) this.fila = false;
     const pode = !!this.atual && !this.gesto && this.alvo === this.atual && !this.naJanela, corta = this.atual === 'faca', gelo = this.atual === 'gelo', F = this.ficha[this.atual]; this.tiroT += dt; if (this.jogou > 0) this.jogou -= dt;
     if (this.recarga) { const r = this.recarga, a = r.t; if (!pode || r.qual !== this.atual) this.recarga = null; else { r.t += dt / r.dur; this.fila = false; if (a < .28 && r.t >= .28) this.aoRecarregar?.(1); if (a < .76 && r.t >= .76) { this.aoRecarregar?.(2); this.carga[r.qual] = F.pente; } if (r.t >= 1) this.recarga = null; } }
     const tem = !F?.pente || this.remoto || (this.carga[this.atual] ?? F.pente) > 0; if (pode && !tem && !this.recarga && ((this.vazia += dt) > .28 || this.fila)) { this.vazia = 0; this.recarregar(); } if (tem) this.vazia = 0;
@@ -321,9 +321,9 @@ export class Boneco {
     const um = F?.modo === 'um', tres = F?.modo === 'tres'; if (tres && this.rajada <= 0 && (cmd.tiro || this.fila) && this.tiroT >= F.pausa) { this.rajada = 3; this.fila = false; } if (!pode) this.rajada = 0;
     if (this.querMira && tem && this.mira > .96 && (tres ? this.rajada > 0 : um ? this.fila : cmd.tiro || this.fila) && this.tiroT >= F.cad) { this.tiroT = this.tiroT - F.cad < dt ? this.tiroT - F.cad : 0; /* o que sobrou conta para o próximo: a mesma rapidez em tela de 60 ou de 240 Hz */ this.fila = false; this.tiros++; if (tres) this.rajada--; if (F.pente && !this.remoto) this.carga[this.atual] = (this.carga[this.atual] ?? F.pente) - 1; this.coice.empurra(F.tranco); this.aoAtirar?.(this.atual); }
     if (pode && corta && (cmd.tiro || this.fila) && this.tiroT >= F.cad) { this.tiroT = 0; this.fila = false; this.tiros++; this.golpe = { t: 0, dur: min(.55, F.cad * .92), foi: false }; }
-    if (pode && gelo && this.fila && !this.golpe && !this.remoto && this.naoDa?.()) this.fila = false; // longe demais: continua na mão
-    if (pode && gelo && this.fila && !this.golpe) { this.tiroT = 0; this.fila = false; this.tiros++; this.golpe = { t: 0, dur: LEVAR.joga, foi: false, gelo: true }; } // um toque no atirar joga
-    if (this.golpe?.gelo) { const g = this.golpe; g.t += dt / g.dur; if (!g.foi && g.t > LEVAR.solta) { g.foi = true; this.aoAtirar?.('gelo'); } if (g.t >= 1) { this.golpe = null; this.atual = ''; if (this.remoto) this.jogou = .14; if (this.alvo === 'gelo') this.alvo = this.remoto ? '' : this.geloFica?.() ? 'gelo' : this.antes; } } // geloFica(): continua com outro gelo na mão em vez de voltar para a arma // mão vazia: já puxa a arma
+    if (pode && gelo && (this.fila || this.gTiros) && !this.golpe && !this.remoto && this.naoDa?.()) { this.fila = false; this.gTiros = 0; } // longe demais: continua na mão
+    if (pode && gelo && (this.fila || this.gTiros) && !this.golpe) { this.tiroT = 0; this.fila = false; this.gTiros = max(0, this.gTiros - 1); this.tiros++; this.golpe = { t: 0, dur: LEVAR.joga, foi: false, gelo: true }; } // um toque no atirar joga
+    if (this.golpe?.gelo) { const g = this.golpe; g.t += dt / g.dur; if (!g.foi && g.t > LEVAR.solta) { g.foi = true; this.tGelo = performance.now(); this.aoAtirar?.('gelo'); } if (g.t >= 1) { this.golpe = null; this.atual = ''; if (this.remoto) this.jogou = .14; if (this.alvo === 'gelo') { const mais = !this.remoto && (this.geloFica?.() || this.gMais > 0 && this.temGelo?.() && this.gMais--); this.alvo = this.remoto ? '' : mais ? 'gelo' : this.antes; if (!mais) { this.voltando = true; if (this.gTiros) this.fila = true; } } } } // geloFica(): continua com outro gelo na mão em vez de voltar para a arma // mão vazia: já puxa a arma
     else if (this.golpe) { const g = this.golpe; g.t += dt / g.dur; if (!g.foi && g.t > .38) { g.foi = true; if (corta) this.aoAtirar?.('faca'); } if (g.t >= 1 || !corta || this.gesto) this.golpe = null; } // acerta no meio do movimento, não quando aperta
     this.tranco = clamp(this.coice.passo(0, dt), -.5, 1.7);
   }
@@ -468,10 +468,10 @@ export class Boneco {
     const { corpo } = this; if (!this.gesto && this.atual !== this.alvo && !this.golpe?.gelo) /* o arremesso termina antes de trocar */ this.gesto = this.atual ? { tipo: 'guardar', qual: this.atual, t: 0 } : { tipo: 'puxar', qual: this.alvo, t: 0 };
     const g = this.gesto, qual = g ? g.qual : this.atual, fuzil = qual === 'fuzil', corta = qual === 'faca', gelo = qual === 'gelo', M = fuzil ? PUXAR : corta ? PEGAR : gelo ? LEVAR : SACAR; let gt = 0, naMao = !!qual;
     if (g) {
-      g.t += dt * PRESSA[qual] * (g.tipo === 'guardar' && this.alvo ? this.alvo === 'gelo' ? PRESSA.gelo2 : PRESSA.troca : 1); const u = clamp(g.t / (M.dur * (g.tipo === 'puxar' ? 1 : 1.05))); gt = (g.tipo === 'puxar' ? u : 1 - u) * M.dur; naMao = gt > M.pega;
+      g.t += dt * PRESSA[qual] * (g.tipo === 'guardar' && this.alvo ? this.alvo === 'gelo' ? PRESSA.gelo2 : PRESSA.troca : this.voltando && qual !== 'gelo' ? PRESSA.volta : 1); const u = clamp(g.t / (M.dur * (g.tipo === 'puxar' ? 1 : 1.05))); gt = (g.tipo === 'puxar' ? u : 1 - u) * M.dur; naMao = gt > M.pega;
       const o = corta ? puxaCorpo(gt * PUXAR.dur / PEGAR.dur) : (fuzil ? puxaCorpo : sacaCorpo)(gelo ? gt * SACAR.dur / LEVAR.dur : gt), forca = corta ? .6 : fuzil ? .80 - .25 * gm : .85 + .4 * gm; // mais rápido, o corpo balança um pouco menos
       p.peitoR.multiply(giro(o[0] * forca, o[1] * forca, o[2] * forca, _q)); p.cabR.multiply(giro(o[3], o[4], o[5], _q)); p.quadP.y += o[6];
-      if (u >= 1) { this.atual = g.tipo === 'puxar' ? qual : ''; this.gesto = null; }
+      if (u >= 1) { this.atual = g.tipo === 'puxar' ? qual : ''; this.gesto = null; if (this.atual) this.voltando = false; }
     }
     this.pesoArma += ((fuzil && (!g || g.tipo === 'puxar') ? 1 : 0) - this.pesoArma) * exp(dt, .16); this.naMao = naMao ? qual : '';
     const golpe = corta && !g && this.golpe ? this.golpe.t : -1; if (golpe >= 0) { const q = entreGolpe(golpe); p.peitoR.multiply(giro(4 * q.k, q.vira, 0, _q)); p.cabR.multiply(giro(0, -q.vira * .55, 0, _q)); }

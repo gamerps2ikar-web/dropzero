@@ -29,7 +29,7 @@ async function iniciar(salvo) {
 
   // ---------- botões ----------
   let auto = false; const correSo = sim => { if (sim === auto) return; auto = sim; if (sim) agacha = false; $('bAuto').setAttribute('aria-pressed', sim); }; toca($('bAuto'), () => correSo(!auto)); // corre sozinho para onde a câmera olha; mexer no analógico desliga
-  toca($('bAgacha'), () => { agacha = !agacha; });
+  let tAgacha = 0, tCorre = 0; toca($('bAgacha'), () => { agacha = !agacha; tAgacha = performance.now(); });
   // agachadinha: atirando com o botão de agachar segurado, ele fica abaixando e levantando sozinho; soltou, fica em pé
   let segura = 0, dedoAg = null, danca = 0, camAg = 0; const pegaAg = d => { segura = performance.now(); dedoAg = d; danca = 0; }, largaAg = d => { if (!segura || d !== dedoAg) return; if (danca) agacha = false; segura = 0; };
   $('bAgacha').addEventListener('pointerdown', e => { if (!(e.button > 0)) pegaAg(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => largaAg(e.pointerId));
@@ -74,14 +74,14 @@ async function iniciar(salvo) {
     const l = hypot(dx, dy) || 1, m = min(1, l / R()); dx = dx / l * m; dy = dy / l * m; jx = m < .14 ? 0 : dx; jz = m < .14 ? 0 : dy; if (m >= .14 && !(cena.livre && voa)) correSo(false); pino.style.transform = `translate(${dx * R()}px,${dy * R()}px)`; base.classList.toggle('corre', m > CORRE); };
   zona.onpointerdown = e => { if (jId !== null || pega(e, zona)) return; jId = e.pointerId; zona.setPointerCapture(jId); cx = e.clientX; cy = e.clientY; poe(); usou = true; $('dica').classList.add('some'); mexe(e); };
   zona.onpointermove = e => { if (arrasta(e)) return; if (e.pointerId === jId) mexe(e); };
-  zona.onpointerup = zona.onpointercancel = e => { if (larga(e) || e.pointerId !== jId) return; jId = null; jx = jz = 0; pino.style.transform = ''; base.style.left = base.style.bottom = ''; base.classList.remove('corre'); };
+  zona.onpointerup = zona.onpointercancel = e => { if (larga(e) || e.pointerId !== jId) return; jId = null; jx = jz = 0; pino.style.transform = ''; base.style.left = base.style.bottom = ''; base.classList.remove('corre'); }; zona.onlostpointercapture = zona.onpointerup; // se o celular perder o toque, o analógico não fica preso
   if (!toque && $('lobby')) $('dica').textContent = 'WASD anda, mouse olha, botão esquerdo atira, direito mira. Espaço pula, C agacha (segure atirando para a agachadinha), R recarrega, 1, 2 e 3 trocam a arma, 4 e 5 curam, G sobe a parede de gelo, T corre sozinho, V troca a câmera, Esc pausa.'; else if (!toque) $('dica').textContent = 'WASD move, Shift anda devagar, espaço pula, C agacha, 1 fuzil, 2 pistola, Q mira, F atira, R corre sozinho, V câmera ADM. Arraste para girar, roda do mouse aproxima.';
 
   // ---------- câmera ----------
   const dedos = new Map(), tela = $('tela'); let pinca = 0;
   tela.onpointerdown = e => { if (e.pointerType === 'mouse' && document.body.classList.contains('pc') && !cena.livre || pega(e, tela)) return; tela.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); pinca = 0; };
   tela.onpointermove = e => { if (arrasta(e)) return; const a = dedos.get(e.pointerId); if (!a) return; if (dedos.size === 1) cena.girar(e.clientX - a[0], e.clientY - a[1]); a[0] = e.clientX; a[1] = e.clientY; if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = hypot(p[0] - q[0], p[1] - q[1]); if (pinca) cena.zoom(pinca / d); pinca = d; } };
-  tela.onpointerup = tela.onpointercancel = e => { if (larga(e)) return; dedos.delete(e.pointerId); pinca = 0; };
+  tela.onpointerup = tela.onpointercancel = e => { if (larga(e)) return; dedos.delete(e.pointerId); pinca = 0; }; tela.onlostpointercapture = e => { dedos.delete(e.pointerId); pinca = 0; };
   addEventListener('wheel', e => { e.preventDefault(); cena.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
 
@@ -110,13 +110,13 @@ async function iniciar(salvo) {
   const quadro = agora => {
     requestAnimationFrame(quadro); if (agora - antes < 1) return; if (cena.limite) { const passo = 1000 / cena.limite; if (agora < prox - 1) return; prox = Math.max(agora - passo, prox) + passo; } /* sem limite ele acompanha a tela: 60, 120, 144, 240… */ const t0 = performance.now(), real = min(.1, (agora - antes) / 1000); antes = agora; const dt = min(.05, real) * escala; cena.medir(); cena.medirFps(real);
     {
-      let x = jx, z = jz; const kx = (tecla.d ? 1 : 0) - (tecla.e ? 1 : 0), kz = (tecla.b ? 1 : 0) - (tecla.c ? 1 : 0), kl = hypot(kx, kz); let f = hypot(x, z); if (kl) { x = kx / kl; z = kz / kl; f = tecla.devagar ? .2 : 1; } if (kl) correSo(false); if (cena.livre && voa) x = z = f = 0; if (auto) { x = 0; z = -1; f = 1; } // com a câmera ADM o analógico leva a câmera ou o boneco, como ele escolher
+      let x = jx, z = jz; const kx = (tecla.d ? 1 : 0) - (tecla.e ? 1 : 0), kz = (tecla.b ? 1 : 0) - (tecla.c ? 1 : 0), kl = hypot(kx, kz); let f = hypot(x, z); if (kl) { x = kx / kl; z = kz / kl; f = tecla.devagar ? .2 : 1; } if (kl) correSo(false); if (cena.livre && voa) x = z = f = 0; if (auto) { x = 0; z = -1; f = 1; } if (f <= CORRE) tCorre = 0; else tCorre ||= agora; if (agacha && tCorre > tAgacha && B.tGelo > tAgacha && agora - B.tGelo < 1500) agacha = false; /* agachou, pôs o gelo e mandou correr: levanta e corre */ // com a câmera ADM o analógico leva a câmera ou o boneco, como ele escolher
       const olha = cena.olhaCorpo() - Math.PI, s = sin(olha), c = cos(olha), l = hypot(x, z) || 1; x /= l; z /= l; cmd.x = f ? x * c + z * s : 0; cmd.z = f ? -x * s + z * c : 0; cmd.agachado = agacha;
       const an = agacha ? MARCHAS.andarAgachado.v : MARCHAS.andar.v, co = agacha ? 2.8 : 6.4; cmd.olha = cena.olhaCorpo(); // o corpo olha para onde a câmera olha: para o lado ele anda de lado
       cmd.v = f > CORRE ? co : f ? an * .75 + (co * .62 - an * .75) * max(0, (f - .14) / (CORRE - .14)) : 0;
     }
     cmd.mira = mirar; cena.beirada?.(real); cmd.tiro = tiro !== null || tiro2 !== null || mouseTiro || toquinho || !!tecla.tiro; if (toquinho) B.dedo = false; /* cada toque é um tiro nas armas de um em um */ toquinho = false; /* toque rápido demais, entre dois quadros, também vale */ cmd.olhaMira = cena.olhaCorpo(); cmd.alvo = cena.mirado;
-    if (segura && cmd.tiro && agora - segura > 210 && !B.voando) { danca ||= agora; cmd.agachado = Math.floor((agora - danca) / 165) % 2 ? agacha : !agacha; }
+    if (segura && cmd.tiro && B.alvo !== 'gelo' && agora - segura > 210 && !B.voando) { danca ||= agora; cmd.agachado = Math.floor((agora - danca) / 165) % 2 ? agacha : !agacha; }
     { const q = cena.primeira && !cena.livre ? 1 : 0; cena.p1 = q > cena.p1 ? min(1, cena.p1 + real / .20) : max(0, cena.p1 - real / .20 * (1 - q)); if (cena.p1) { const o = B.primeira ||= {}; o.k = cena.p1 * cena.p1 * (3 - 2 * cena.p1); o.giroX = cena.giroX; o.giroY = cena.giroY; o.perto = cena.perto; o.calmo = !!cena.calmo; o.lado = innerWidth < innerHeight ? B.atual === 'faca' ? .42 : .72 : 1; cena.olho1 = B.olho; } else B.primeira = null; }
     if (dt > 0) { B.atualizar(dt, cmd); luzes.fuzil.passo(dt); luzes.pistola.passo(dt); } else if (pontos.pego || pontos.mudou || soltouAj) B.repor(); soltouAj = pontos.mudou;
     if (op.limite) op.limite(B.pos); else { const l = hypot(B.pos.x, B.pos.z); if (l > 80) { B.pos.x *= 80 / l; B.pos.z *= 80 / l; } } // fim do chão
