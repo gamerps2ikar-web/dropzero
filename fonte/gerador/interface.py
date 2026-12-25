@@ -20,8 +20,11 @@ s=s.replace('<div id="zona"','<div id="luneta" hidden aria-hidden="true"></div><
 s=s.replace('<div id="tiros">','<button id="bFaca" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.500 3.500 9.500 14.500M20.500 3.500v5L12 17l-2.500-2.500M7 13l4.500 4.500M8.500 16 4 20.500"/></svg><span>Katana</span></button>\n  <div id="tiros">',1)
 tira=lambda i:re.search(r'\n? *<button id="'+i+r'".*?</button>',s,re.S).group(0)
 aga,faca=tira('bAgacha'),tira('bFaca'); s=s.replace(aga,'',1).replace(faca,'',1)
+REM='''\n    <button id="bKit" class="remedio" data-n="0" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8.500 7V5.500A1.500 1.500 0 0 1 10 4h4a1.500 1.500 0 0 1 1.500 1.500V7"/><rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M12 10v7M8.500 13.500h7"/></svg><i aria-hidden="true">4</i><em>0</em><span>Kit médico</span></button>\n    <button id="bInala" class="remedio" data-n="0" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3h5.500v9H20v7H10.500A2.500 2.500 0 0 1 8 16.500z"/><path d="M8 7h5.500M17 12v7"/></svg><i aria-hidden="true">5</i><em>0</em><span>Inalador</span></button>'''
+s=s.replace('<p id="recado"','<p id="pegou" role="status"></p><div id="abate" hidden role="status"><b></b><span></span></div><p id="recado"',1)
+assert s.count('id="abate"')==1
 rec='\n    <button id="bRecarrega"><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.800 3.200v4.300h-4.300"/><path d="M10 15.500v-5c0-1.200.8-2.200 2-3 1.200.8 2 1.800 2 3v5z"/></svg><span>Recarregar</span></button>'
-s=re.sub(r'(<div id="tiros">.*?)(\n  </div>)',lambda m:m.group(1)+aga+rec+m.group(2),s,count=1,flags=re.S); s=re.sub(r'(<div id="acoes">)(.*?)(\n  </div>)',lambda m:'<div id="acoes" role="group" aria-label="Suas armas">'+m.group(2)+'\n    '+faca.strip()+m.group(3),s,count=1,flags=re.S)
+s=re.sub(r'(<div id="tiros">.*?)(\n  </div>)',lambda m:m.group(1)+aga+rec+REM+m.group(2),s,count=1,flags=re.S); s=re.sub(r'(<div id="acoes">)(.*?)(\n  </div>)',lambda m:'<div id="acoes" role="group" aria-label="Suas armas">'+m.group(2)+'\n    '+faca.strip()+m.group(3),s,count=1,flags=re.S)
 for i,n in (('bArma',1),('bPistola',2),('bFaca',3)): s=re.sub(r'<button id="'+i+r'" aria-pressed="false"><svg.*?</svg>',f'<button id="{i}" class="carta" aria-pressed="false"><img alt=""><i aria-hidden="true">{n}</i>',s,count=1,flags=re.S)
 assert s.count('class="carta"')==3
 assert s.count('id="bFaca"')==1 and s.count('id="luneta"')==1

@@ -1,0 +1,40 @@
+// Kit médico e inalador no chão: passou por cima, pegou; tocou no botão, cura aos poucos. Atirar ou recarregar interrompe.
+// Os lugares são os mesmos em todos os celulares. Cada item tem um contador de quantas vezes já foi pego; quem pega avisa, e vale sempre o maior contador.
+const T = window.THREE, { min, max, hypot, abs, floor, PI } = Math, $ = id => document.getElementById(id);
+// ---- o que mexer: vida que devolve (de 200), segundos para usar, quantos cabem na mochila ----
+export const REMEDIOS = { kit: { nome: 'Kit médico', cura: 75, tempo: 4, cabe: 3, bot: 'bKit' }, inala: { nome: 'Inalador', cura: 35, tempo: 1.5, cabe: 4, bot: 'bInala' } };
+const REPOE = 25, ANDA = 2.2; // segundos para o item voltar ao chão; velocidade máxima enquanto se cura
+const LUGARES = [['inala', 3, -20], ['kit', -9, -17], ['inala', 12, -14], ['kit', 0, 0], ['inala', -14, -3], ['inala', 14, 4], ['kit', 22, -8], ['kit', -22, 8], ['inala', -3, 18], ['kit', 9, 17], ['inala', -13, 14], ['inala', 25, 20], ['inala', -25, -22]];
+
+const pecas = l => { // junta caixas e tubos coloridos numa geometria só
+  const pos = [], nor = [], cor = [], c = new T.Color(); for (const [g0, hex] of l) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(hex); for (let i = 0; i < g.attributes.position.count; i++) cor.push(c.r, c.g, c.b); }
+  const g = new T.BufferGeometry(); for (const [n, a] of [['position', pos], ['normal', nor], ['color', cor]]) g.setAttribute(n, new T.Float32BufferAttribute(a, 3)); return g; };
+const cx = (x, y, z, w, h, d) => new T.BoxGeometry(w, h, d).translate(x, y, z), tubo = (r, h, x, y, z, deita = 0, tomba = 0) => new T.CylinderGeometry(r, r, h, 14).rotateX(deita).rotateZ(tomba).translate(x, y, z);
+const FORMA = {
+  kit: () => pecas([[cx(0, .15, 0, .50, .27, .34), '#f4f6f8'], [cx(0, .15, 0, .515, .05, .355), '#c9ced6'], [cx(0, .287, 0, .24, .012, .075), '#1fae5b'], [cx(0, .287, 0, .075, .012, .24), '#1fae5b'], [cx(0, .15, -.182, .17, .055, .012), '#1fae5b'], [cx(0, .15, -.182, .055, .17, .012), '#1fae5b'], [cx(0, .15, .182, .17, .055, .012), '#1fae5b'], [cx(0, .15, .182, .055, .17, .012), '#1fae5b'], [cx(-.09, .31, .115, .03, .06, .03), '#4a5260'], [cx(.09, .31, .115, .03, .06, .03), '#4a5260'], [cx(0, .345, .115, .21, .03, .035), '#4a5260']]),
+  inala: () => pecas([[tubo(.075, .30, 0, .085, 0, PI / 2), '#2f8fff'], [tubo(.056, .12, 0, .085, -.20, PI / 2), '#e8edf3'], [tubo(.062, .03, 0, .085, -.265, PI / 2), '#ff8a1f'], [cx(.115, .075, .10, .17, .115, .12), '#2f8fff'], [cx(.21, .075, .10, .035, .10, .10), '#ffffff']]),
+};
+
+export function criarRemedios({ cena, b, jogador: B, cmd, trilha }) {
+  const eu = { tem: { kit: 0, inala: 0 }, usando: null, ger: LUGARES.map(() => 0) }, tipos = Object.keys(REMEDIOS), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), aviso = $('pegou'); let tAviso = 0, dito = '';
+  const itens = LUGARES.map(([tipo, x, z], i) => { const [a, c] = trilha.ponto(trilha.perto(x, z)); return { tipo, x: a, z: c, y: cena.mundo.chao(a, c, .4), vira: i * 1.9, some: 0 }; }), malhas = {}; eu.itens = itens;
+  for (const t of tipos) { const l = itens.filter(i => i.tipo === t), m = malhas[t] = new T.InstancedMesh(FORMA[t](), new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: .10 }), l.length); m.frustumCulled = false; m.visible = false; l.forEach((i, k) => { i.k = k; i.m = m; }); cena.s.add(m); }
+  const poe = i => { const e = i.some > 0 ? 0 : i.tipo === 'kit' ? 1.15 : 1.5; i.m.setMatrixAt(i.k, M.compose(P.set(i.x, i.y, i.z), Q.setFromAxisAngle(Y, i.vira), E.set(e, e, e))); i.m.instanceMatrix.needsUpdate = true; }; itens.forEach(poe);
+  const conta = () => { for (const t of tipos) { const e = $(REMEDIOS[t].bot), n = eu.tem[t]; if (!e) continue; e.dataset.n = n; e.querySelector('em').textContent = n; e.setAttribute('aria-label', `${REMEDIOS[t].nome}: ${n}`); } };
+  const fala = t => { if (!aviso) return; aviso.textContent = dito = t; tAviso = 1.4; };
+  eu.fala = fala; eu.para = () => { if (!eu.usando) return; $(REMEDIOS[eu.usando.tipo].bot)?.setAttribute('aria-pressed', false); eu.usando = null; };
+  eu.zera = () => { eu.para(); for (const t of tipos) eu.tem[t] = 0; for (const i of itens) if (i.some > 0) { i.some = 0; poe(i); } fala(''); conta(); };
+  eu.usar = t => { const r = REMEDIOS[t], d = eu.duelo; if (!d || d.morto || !eu.pode) return; if (eu.usando) { const era = eu.usando.tipo; eu.para(); if (era === t) return; } if (!eu.tem[t]) return; if (d.vida >= d.cheia) return fala('Sua vida está cheia'); if (B.recarga || cmd.tiro) return; eu.usando = { tipo: t, t: 0 }; $(r.bot)?.setAttribute('aria-pressed', true); eu.aoUsar?.(t); };
+  for (const t of tipos) { const e = $(REMEDIOS[t].bot); if (!e) continue; let foi = false; e.addEventListener('pointerdown', a => { if (a.button > 0) return; foi = true; eu.usar(t); }); e.addEventListener('click', () => { if (foi) { foi = false; return; } eu.usar(t); }); }
+  // o que os outros já pegaram; na primeira vez que vejo alguém só copio a conta, sem sumir com os itens
+  eu.ouve = (l, novo) => { if (!Array.isArray(l)) return; itens.forEach((i, k) => { const g = l[k]; if (!Number.isInteger(g) || g <= eu.ger[k] || g > 1e6) return; eu.ger[k] = g; if (!novo) { i.some = REPOE; poe(i); } }); };
+  eu.passo = (dt, vale) => { // vale: tem partida acontecendo
+    eu.pode = vale; for (const t of tipos) if (malhas[t].visible !== vale) malhas[t].visible = vale; tAviso -= dt; if (tAviso <= 0 && dito) aviso.textContent = dito = ''; if (!vale) { eu.para(); return; } const d = eu.duelo;
+    itens.forEach((i, k) => {
+      if (i.some > 0) { if ((i.some -= dt) <= 0) { i.some = 0; poe(i); } return; } if (d.morto || hypot(i.x - B.pos.x, i.z - B.pos.z) > .95 || abs(i.y - B.pos.y) > 1.2) return;
+      const r = REMEDIOS[i.tipo]; if (eu.tem[i.tipo] >= r.cabe) { if (dito === '') fala(`${r.nome}: não cabe mais`); return; } eu.tem[i.tipo]++; eu.ger[k]++; i.some = REPOE; poe(i); conta(); fala(`Pegou ${r.nome.toLowerCase()}`); eu.aoPegar?.(i.tipo); });
+    const u = eu.usando; if (!u) return; const r = REMEDIOS[u.tipo]; if (d.morto || cmd.tiro || B.recarga) return eu.para();
+    u.t += dt / r.tempo; if (u.t < 1) return; eu.tem[u.tipo]--; d.vida = min(d.cheia, d.vida + r.cura); eu.para(); conta(); fala(`+${r.cura} de vida`); eu.aoCurar?.();
+  };
+  eu.freia = c => eu.usando && c.v > ANDA ? { ...c, v: ANDA } : c; conta(); return eu;
+}

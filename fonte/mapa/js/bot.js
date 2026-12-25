@@ -3,6 +3,7 @@ import { montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
 import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
 import { LADO } from './mapa.js';
+import { tomba, CAIDO } from './duelo.js';
 const T = window.THREE, { sin, cos, atan2, min, max, abs, hypot, floor, PI } = Math, ale = (a = 0, b = 1) => a + (b - a) * Math.random(), volta = a => atan2(sin(a), cos(a));
 
 // ---------- caminhos: quadradinhos de 80 cm por onde dá para andar no chão ----------
@@ -37,7 +38,13 @@ export function criarBot({ dados, cena, jogador }) {
   const muda = faz => { eu.faz = faz; rota = []; refaz = 0; destino = null; t = { vem: ale(5, 9), foge: ale(4, 7), lado: ale(2.5, 5), agacha: ale(1.6, 3), passeia: ale(4, 7), parado: 1e9 }[faz]; };
   const escolhe = () => { if (eu.ordem === 'parado') return muda('parado'); if (eu.ordem === 'foge') return muda('foge'); if (eu.ordem === 'vem') return muda(eu.dist < 7 && eu.ve ? 'lado' : 'vem'); const r = Math.random(), q = eu.dist; muda(q > 24 ? (r < .7 ? 'vem' : 'passeia') : q < 7 ? (r < .5 ? 'foge' : r < .85 ? 'lado' : 'agacha') : r < .3 ? 'vem' : r < .6 ? 'lado' : r < .8 ? 'foge' : r < .92 ? 'agacha' : 'passeia'); };
   eu.mandar = m => { eu.ordem = m; escolhe(); };
+  // no treino ele tem vida: leva(x) devolve true quando esse tiro derruba; depois de um tempo levanta longe de mim
+  const VIDA = 200, LEVANTA = 2.2; let cai = 0, tMorto = 0; eu.peer = 'treino';
+  eu.revive = () => { eu.vida = VIDA; eu.morto = false; cai = 0; b.raiz.rotation.x = 0; }; eu.revive();
+  eu.leva = x => { if (eu.morto) return false; eu.vida -= x; if (eu.vida > 0) return false; eu.vida = 0; eu.morto = true; tMorto = LEVANTA; return true; };
+  const levanta = () => { let m = null, n = -1; for (const [x, z] of [[0, -24], [0, 22], [-27, 0], [27, 0]]) { const q = hypot(x - jogador.pos.x, z - jogador.pos.z) + ale(0, 8); if (q > n) { n = q; m = [x, z]; } } const [x, z] = trilha.ponto(trilha.perto(...m)); eu.revive(); B.colocar(x, z, atan2(jogador.pos.x - x, jogador.pos.z - z)); B.encher(); cmd.olha = B.vira; ax = x; az = z; preso = 0; escolhe(); };
   eu.passo = dt => {
+    if (eu.morto) { if ((tMorto -= dt) <= 0) levanta(); else { B.atualizar(dt, CAIDO(cmd)); luz.passo(dt); cai = min(1, cai + dt / .55); tomba(b, cai); return; } }
     const P = jogador.pos, p = B.pos, dx = P.x - p.x, dz = P.z - p.z, dist = eu.dist = hypot(dx, dz), para = atan2(dx, dz);
     o.set(p.x, p.y + 1.5 - .5 * B.agacha, p.z); d.set(P.x, P.y + 1.15 - .35 * jogador.agacha, P.z).sub(o); const l = d.length(); d.divideScalar(l || 1); eu.ve = l < 45 && mundo.raio(o, d, l, .02) >= l - .05;
     if ((t -= dt) < 0) escolhe(); let f = eu.faz; if (f === 'vem' && dist < 4.5 && eu.ve && abs(dy(P, p)) < 1.5) { muda('lado'); f = 'lado'; } if (f === 'lado' && !eu.ve && t > .4) { muda('vem'); f = 'vem'; }
