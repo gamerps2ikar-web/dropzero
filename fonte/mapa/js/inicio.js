@@ -6,6 +6,7 @@ import { criarBot } from './bot.js';
 import { criarIma } from './ima.js';
 import { criarRemedios, criarGranada } from './remedios.js';
 import { criarGelo } from './gelo.js';
+import { criarBots } from './bots.js';
 import { criarAmigos } from './amigos.js';
 import { criarDuelo } from './duelo.js';
 const T = window.THREE, $ = i => document.getElementById(i), L = LADO - .85; let cenario;
@@ -28,7 +29,7 @@ comecar({
     // nos times cada um nasce do seu lado (vaga: o lugar na fila do time, no começo da partida)
     const BASE = [[[0, -24], [-9, -25], [9, -25], [-17, -24], [-27, -10], [27, -11]], [[0, 22], [-9, 24], [9, 24], [17, 23], [27, 11], [-27, 12]]];
     const VOLTA = [[0, -24], [0, 22], [-27, 0], [27, 0]], nascer = vaga => { let m = null, n = -1e9; const E = duelo.equipe, L = E ? vaga >= 0 ? [BASE[duelo.time][vaga % 4]] : BASE[duelo.time] : VOLTA; for (const [x, z] of L) { const de = l => Math.min(99, ...l.map(a => Math.hypot(a.B.pos.x - x, a.B.pos.z - z))), q = Math.min(E ? 34 : 99, de(amigos.lista.filter(a => !a.aliado))) + Math.random() * 6 - (E && de(amigos.lista) < 2 ? 50 : 0); if (q > n) { n = q; m = [x, z]; } } const [a, b] = bot.trilha.ponto(bot.trilha.perto(...m)), vira = Math.atan2(-a, -b); B.colocar(a, b, vira); cena.giroY = vira - Math.PI; cena.giroX = .09; };
-    const amigos = criarAmigos({ dados, cena, jogador: B, cmd, aoEntrar: a => { arruma(a); if (!duelo.equipe && amigos.meu > a.peer && Math.hypot(a.B.pos.x - B.pos.x, a.B.pos.z - B.pos.z) < 3) nascer(); }, aoSair: arruma, lugares: () => nascer() }), gelo = criarGelo({ cena, jogador: B, amigos }), remedios = criarRemedios({ cena, b: B.b, jogador: B, cmd, trilha: bot.trilha, gelo }), duelo = criarDuelo({ cena, b: B.b, jogador: B, amigos, nascer, remedios, gelo }); arruma(); window.mapa = { bot, ima, cenario, amigos, duelo, remedios, gelo }; window.CMD = cmd;
+    const amigos = criarAmigos({ dados, cena, jogador: B, cmd, aoEntrar: a => { arruma(a); if (!duelo.equipe && amigos.meu > a.peer && Math.hypot(a.B.pos.x - B.pos.x, a.B.pos.z - B.pos.z) < 3) nascer(); }, aoSair: arruma, lugares: () => nascer() }), gelo = criarGelo({ cena, jogador: B, amigos }), remedios = criarRemedios({ cena, b: B.b, jogador: B, cmd, trilha: bot.trilha, gelo }), duelo = criarDuelo({ cena, b: B.b, jogador: B, amigos, nascer, remedios, gelo }), bots = criarBots({ cena, jogador: B, amigos, duelo, gelo, trilha: bot.trilha, BASE }); { const x = amigos.extra; amigos.extra = () => ({ ...x(), ...bots.manda() }); } arruma(); window.mapa = { bot, bots, ima, cenario, amigos, duelo, remedios, gelo }; window.CMD = cmd;
     B.usar('fuzil'); B.b.raiz.add(B.gelo = criarGranada()); cena.aoAliviar = n => cenario.aliviar(n);
     // gráfico: leve ou normal, lembrado no aparelho; e o contador de quadros por segundo
     let leve = true, nivel = 'leve'; try { const g = localStorage.getItem('grafico'); if (g === 'normal' || g === 'pesado') nivel = g; } catch {}
@@ -38,10 +39,10 @@ comecar({
     let leves = null; fetch('dados/leve.json').then(r => r.json()).then(j => { const m = new Map(); leves = [aliviar(j, B.b, dados.geo, cena), b => m.get(b) || (m.set(b, aliviar(j, b, dados.geo, cena)), m.get(b))]; leves[0](leve ? 1 : 0, leve); }).catch(() => {}); // sem esse arquivo ele só fica mais pesado
     poe(bs.some(x => x.dataset.g === nivel) ? nivel : 'normal'); let qual = 0; const e = $('bBot'); let foi = false; const troca = () => { qual = (qual + 1) % ORDENS.length; bot.mandar(ORDENS[qual][0]); e.textContent = 'Boneco: ' + ORDENS[qual][1]; }; e.addEventListener('pointerdown', a => { if (a.button > 0) return; foi = true; troca(); }); e.addEventListener('click', () => { if (foi) { foi = false; return; } troca(); });
     const v = new T.Vector3(), d = new T.Vector3(), o = new T.Vector3(), tags = [$('tag')], grudou = $('grudou'), mira = $('mira'); let ultimo = ''; while (tags.length < 7) tags.push(tags[0].parentNode.insertBefore(tags[0].cloneNode(true), tags[0]));
-    const lobby = window.criarLobby?.({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, nascer, arruma, corpo: n => leves?.[0](n ?? (leve ? 1 : 0), leve) }); // tela inicial, só no link da interface
+    const lobby = window.criarLobby?.({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, bots, nascer, arruma, corpo: n => leves?.[0](n ?? (leve ? 1 : 0), leve) }); // tela inicial, só no link da interface
     return (dt, real) => {
       if (lobby?.passo(dt, real)) return;
-      if (dt > 0 && outros[0] === bot && !bot.aliado) bot.passo(dt); amigos.passo(real); duelo.passo(real);
+      if (dt > 0 && outros[0] === bot && !bot.aliado) bot.passo(dt); bots.passo(real); amigos.passo(real); duelo.passo(real);
       let perto = 1e9, novo = foco; cena.cam.getWorldDirection(o); let vivos = 0; for (const q of outros) { d.copy(q.B.pos).sub(cena.cam.position); d.y += 1.1; const l = d.length(), z = l * (cena.perto > .5 ? .45 : 1); if (leves) leves[1](q.b)(leve ? z > 16 ? 2 : 1 : z > 12 ? 1 : 0, leve); const a = d.angleTo(o); if (q.morto || q.aliado) continue; vivos++; if (a < perto) { perto = a; novo = q; } }
       if ((!ima.grudada || !vivos || outros.some(q => q.B === foco.B && q.morto)) && novo.B !== foco.B) { foco.b = novo.b; foco.B = novo.B; } ima.passo(dt > 0 && vivos && !duelo.morto ? real : 0); mira.classList.toggle('alvo', ima.sobre);
       const g = ima.ponto && cmd.tiro ? ima.ponto.nome : ''; if (g !== ultimo) { ultimo = g; grudou.textContent = g; } grudou.style.top = cena.meio + 'px';

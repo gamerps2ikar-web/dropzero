@@ -54,6 +54,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
   const nasce = () => { eu.vida = DUELO.vida; eu.morto = false; eu.escudo = DUELO.escudo; sem = 99; B.encher(); remedios?.renasce(); nascer(); };
   amigos.extra = () => ({ v: [Math.ceil(eu.vida), eu.morto ? 1 : 0, eu.escudo > 0 ? 1 : 0], d: [...dano].slice(-12), m: [...quem].slice(-12).map(([p, [n, d]]) => [p, n, d]), i: remedios?.ger, ...gelo?.manda(), f: eu.fiz, ...(eu.equipe ? { s: eu.pontos } : {}), n: eu.nome || '' });
 
+  eu.saida = () => ({ d: [...dano], m: [...quem].map(([p, [n, d]]) => [p, n, d]) }); // inteiro, para os bots comandados daqui
   eu.passo = real => {
     const l = amigos.lista, on = !!eu.equipe || l.length > 0; if (on !== eu.ativo) { eu.ativo = on; caixa.hidden = !on; if (on) { eu.vida = DUELO.vida; eu.escudo = DUELO.escudo; fala('Valendo!', 2.2); } else { if (eu.morto) nasce(); eu.fiz = eu.levei = 0; eu.escudo = 0; fala('Seu inimigo saiu', 2.2); } }
     if (eu.equipe) { // placar dos times: soma o que cada um fez (quem saiu continua contando) e fica com o maior que alguém já viu
@@ -70,5 +71,5 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
     tDano -= real; const f = eu.morto ? .8 : max(0, tDano) * 1.6; if (sangue.f !== f) { sangue.f = f; sangue.style.opacity = f.toFixed(2); } for (const r of riscos) if (r.visible && (r.t -= real) <= 0) r.visible = false;
   };
   // começo de partida. No treino ele começa machucado, para dar para experimentar o kit e o inalador
-  eu.zera = treino => { eu.vida = treino ? DUELO.vida / 2 : DUELO.vida; eu.abates = 0; eu.pontos = [0, 0]; tabela.clear(); tAbate = 0; if (letra) letra.hidden = true; remedios?.zera(); gelo?.zera(); placar = ''; }; if (remedios) remedios.duelo = eu; return eu;
+  eu.zera = treino => { eu.vida = treino ? DUELO.vida / 2 : DUELO.vida; eu.abates = 0; eu.pontos = [0, 0]; tabela.clear(); for (const M of [dano, quem, lido, golpes]) for (const k of [...M.keys()]) if (String(k).includes(':')) M.delete(k); /* bots são novos em cada partida */ tAbate = 0; if (letra) letra.hidden = true; remedios?.zera(); gelo?.zera(); placar = ''; }; if (remedios) remedios.duelo = eu; return eu;
 }
