@@ -22,12 +22,12 @@ export const AJUSTE = {
   tenta: .30,      // segundos até tentar de novo (parado é .8)
   junto: .97,      // parte do andar dele que a mira acompanha
   // ---- com a mira aberta (botão Mirar) gruda menos: estes números multiplicam os de cima ----
-  mGruda: .70,     // chance de grudar
-  mRaio: .72,      // distância em que tenta grudar
-  mForca: .62,     // velocidade com que a mira encosta nele
-  mSegue: .80,     // quanto acompanha ele andando
-  mSolta: .78,     // força do dedo para arrancar
-  mDedo: .45,      // quanto o dedo fica livre enquanto está grudada (0 = pesado como sem mirar, 1 = solto)
+  mGruda: .45,     // chance de grudar
+  mRaio: .62,      // distância em que tenta grudar
+  mForca: .38,     // velocidade com que a mira encosta nele
+  mSegue: .45,     // quanto acompanha ele andando
+  mSolta: .60,     // força do dedo para arrancar
+  mDedo: .70,      // quanto o dedo fica livre enquanto está grudada (0 = pesado como sem mirar, 1 = solto)
   chega: .22,      // segundos para o grude ganhar força: a mira encosta macia, sem tranco
 };
 
@@ -71,7 +71,7 @@ export function criarIma({ cena, jogador, bot, cmd }) {
     desde += dt; const macio = min(1, .25 + .75 * desde / A.chega), forca = m.forca * M('mForca') * macio * (1 + 1.2 * mov) * (puxando && m !== cabeca && ima.capa ? .55 : 1), k = 1 - exp(-dt * forca), lim = 2 * dt; let vy = max(-lim, min(lim, m.ey * k)), folga = (m === cabeca ? .05 : .11) / m.d, volta1 = subindo < .7 && m !== cabeca, vz = puxando || volta1 ? max(-lim, min(lim, m.ex * (volta1 && !puxando ? 1 - exp(-dt * 14) : k))) : // a cabeça não segurou: volta para o peito
       abs(m.ex) < folga ? 0 : max(-lim, min(lim, (m.ex - Math.sign(m.ex) * folga) * k * .6)); // na altura tem uma folga, para a câmera não ficar subindo e descendo
     if (ay !== null) { const a = volta(by - ay); if (abs(a) < .2) vy += a * (A.segue + (A.junto - A.segue) * mov) * M('mSegue'); } ay = by; // acompanha o corpo andando, e não a perna, senão a mira balançaria com a passada
-    const q = jogador.tiros - tiros; tiros = jogador.tiros; if (q > 0 && q < 4) vz -= q * (jogador.ficha[jogador.atual]?.sobe || 0) * .8; // grudada, a mira quase não sobe com o coice
+    const q = jogador.tiros - tiros; tiros = jogador.tiros; if (q > 0 && q < 4) vz -= q * (jogador.ficha[jogador.atual]?.sobe || 0) * .8 * M('mSegue'); // grudada, a mira quase não sobe com o coice
     cena.giroY += vy; cena.giroX = max(cena.gxMin(), min(1.25, cena.giroX - vz));
   };
   const ve = p => { d.copy(p.v).sub(cena.cam.position).divideScalar(p.d); return cena.mundo.raio(cena.cam.position, d, p.d, .01) > p.d - .15; };
