@@ -82,7 +82,7 @@ async function iniciar(salvo) {
   // ---------- câmera ----------
   const dedos = new Map(), tela = $('tela'); let pinca = 0;
   tela.onpointerdown = e => { if (e.pointerType === 'mouse' && document.body.classList.contains('pc') && !cena.livre || pega(e, tela)) return; tela.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); pinca = 0; };
-  tela.onpointermove = e => { if (arrasta(e)) return; const a = dedos.get(e.pointerId); if (!a) return; if (dedos.size === 1) cena.girar(e.clientX - a[0], e.clientY - a[1]); a[0] = e.clientX; a[1] = e.clientY; if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = hypot(p[0] - q[0], p[1] - q[1]); if (pinca) cena.zoom(pinca / d); pinca = d; } };
+  tela.onpointermove = e => { if (arrasta(e)) return; const a = dedos.get(e.pointerId); if (!a) return; if (dedos.size === 1 || !cena.livre) cena.girar(e.clientX - a[0], e.clientY - a[1]); a[0] = e.clientX; a[1] = e.clientY; if (dedos.size === 2 && cena.livre) { const [p, q] = [...dedos.values()], d = hypot(p[0] - q[0], p[1] - q[1]); if (pinca) cena.zoom(pinca / d); pinca = d; } };
   tela.onpointerup = tela.onpointercancel = e => { if (larga(e)) return; dedos.delete(e.pointerId); pinca = 0; }; tela.onlostpointercapture = e => { dedos.delete(e.pointerId); pinca = 0; };
   addEventListener('wheel', e => { e.preventDefault(); cena.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());

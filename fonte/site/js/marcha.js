@@ -28,13 +28,13 @@ export const MARCHAS = {
     peito: { pende: 2, inc: 4, osc: 1.8, vira: 12, tomba: 1.8, ombro: 8, avanca: .008, surto: .008, atraso: .03 }, cab: { inc: 1 },
     braco: { a: -3, A: 21, b: 9, e: 17, E: 11, r: 14, pr: 24, atraso: .02 }, dedos: [24, 32, 38, 42, 16],
   },
-  correr: { // passo curto e saltado: joelho alto na frente, calcanhar quase no quadril atrás, tronco girando bem
-    v: 5.0, T: .575, apoio: .29, f0: .238, larg: .072, fora: 6,
+  correr: { // corrida de atleta: joelho alto na frente, calcanhar subindo atrás, quadril nivelado e o peito firme para onde ele vai
+    v: 5.0, T: .575, apoio: .29, f0: .238, larg: .072, fora: 3,
     pisada: curva([[0, 5], [.10, 0], [.20, 0], [.44, 0], [.58, -10], [.73, -30], [.87, -53], [1, -74]]),
     ar: porAngulo([[0, -24, 27, -76], [.11, -19, 58, -86], [.25, -5, 98, -92], [.40, 19, 121, -86], [.55, 42, 116, -58], [.69, 56, 95, -30], [.81, 55, 63, -10], [.91, 43, 34, 2], [1, 29, 18, 5]]),
-    quad: espelhar([[0, -.058, .012, -17, 0, 10], [.06, -.098, .028, -10, 9.5, 13], [.13, -.126, .042, 0, 13, 15], [.22, -.086, .036, 13, 7, 12], [.30, -.026, .022, 20, .5, 8], [.40, .024, .002, 23, -3, 6]]),
-    peito: { pende: 13, inc: 17, osc: 7, vira: 28, tomba: 6, ombro: 19, avanca: .040, surto: .014, atraso: .02 }, cab: { inc: 4 },
-    braco: { a: -4, A: 47, b: 27, e: 98, E: 15, r: 16, R: 15, pr: 8, atraso: .015 }, dedos: [48, 56, 62, 66, 30],
+    quad: espelhar([[0, -.050, .004, -8, 0, 9], [.06, -.080, .010, -5, 2.6, 11], [.13, -.100, .014, 0, 3.8, 12], [.22, -.070, .012, 6, 2.2, 11], [.30, -.022, .007, 9, .2, 9], [.40, .024, .001, 10, -.8, 8]]),
+    peito: { pende: 13, inc: 20, osc: 2.5, vira: 12, tomba: 1.4, ombro: 11, avanca: .040, surto: .010, atraso: .02 }, cab: { inc: 4 },
+    braco: { a: -2, A: 46, b: 15, e: 94, E: 14, r: 12, R: 11, pr: 8, atraso: .015 }, dedos: [48, 56, 62, 66, 30],
   },
   andarAgachado: {
     v: 1.35, T: .98, apoio: .64, f0: .44, larg: .105, fora: 10,

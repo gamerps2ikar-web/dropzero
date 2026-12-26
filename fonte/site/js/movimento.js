@@ -544,6 +544,7 @@ export class Boneco {
   _maosFaca(p, t, corre, golpe) { // só a mão direita; a esquerda fica solta
     const { corpo } = this, mD = p.mao.D, uma = corre * .6; // correndo, meio no balanço do braço, para a lâmina não passar na frente do rosto
     maoNaArma(corpo, 'D', _ap, _aq, _m1); _pd.normalize(); if (this.pulo || uma > 0) { const k = this.voando ? .6 : uma; _m1.p.lerp(mD.p, k); _m1.r.slerp(mD.r, k); _pd.lerp(mD.polo, k); }
+    if (corre > 0) { _m1.r.premultiply(giro(26 * corre, 0, 36 * corre, _q3)); _m1.p.x -= .035 * corre; } // correndo, a lâmina (ou a frigideira) aponta para fora e para a frente, longe do rosto
     if (t < PEGAR.dur) { // vai buscar o cabo atrás da nuca e traz por cima do ombro
       _cp.copy(COSTAS_F.p); _cp.z -= .045 * this.folgaF; maoNaArma(corpo, 'D', _cp, COSTAS_F.q, _m2); const vai = t <= PEGAR.pega, k = vai ? suave(0, PEGAR.pega, t) : 1 - suave(PEGAR.pega + .02, PEGAR.dur, t), a = sin(PI * k);
       if (!vai) { mD.p.copy(_m1.p); mD.r.copy(_m1.r); mD.polo.copy(_pd); } mD.p.lerp(_m2.p, k); mD.p.x -= a * .13; mD.p.y += a * .13; mD.p.z += a * .12; mD.r.slerp(_m2.r, suave(.15, .95, k)); mD.polo.normalize().lerp(_v.set(-.80, .35, .30), suave(0, .8, k)); _dedos(p.dedos.D, ABERTA, vai ? suave(0, .5, k) * (1 - suave(.8, 1, k)) : 0); _dedos(p.dedos.D, PEGA.D.fecha, vai ? suave(.85, 1, k) : 1); return;
