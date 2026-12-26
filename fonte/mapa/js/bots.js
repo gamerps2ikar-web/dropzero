@@ -6,7 +6,7 @@ const T = window.THREE, { sin, cos, atan2, min, max, abs, hypot, PI, round, rand
 // ---- o que mexer: quão bons eles são ----
 export const BOTS = {
   reage: [.40, .85], // segundos entre ver alguém e começar a atirar
-  acerta: .46, cai: .011, minimo: .10, // chance de acertar cada tiro de perto, quanto cai por metro, e o mínimo
+  acerta: .20, cai: .0048, minimo: .045, // chance de acertar cada tiro de perto, quanto cai por metro, e o mínimo
   correndo: .62, // vezes isso se o alvo está correndo
   capa: .07, forca: .62, // chance de ser na cabeça; quanto do dano da arma eles tiram
   rajada: [.35, 1.0], pausa: [.5, 1.2], ve: 42,

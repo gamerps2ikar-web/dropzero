@@ -62,7 +62,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, r
     abas('abasArmas', CLASSES, classe, k => { classe = k; mostraArmas(); $('gradeA').scrollTop = 0; }); const l = IDS.filter(i => ARMAS[i].classe === classe), minha = i => conf['a_' + ARMAS[i].lugar] === i;
     $('gradeA').replaceChildren(...l.map(i => { const a = ARMAS[i], b = cria('button', 'item arma'), m = cria('img'), p = cria('span', 'pe'); m.src = a.foto; m.alt = ''; p.append(cria('b', '', a.nome)); if (minha(i)) p.append(cria('small', '', 'Com você')); b.append(m, p); b.setAttribute('aria-pressed', minha(i)); b.onclick = () => { conf['a_' + a.lugar] = i; conf.arma = a.lugar; guarda(); mostra(); veste(); mostraArmas(); if (a.lugar !== 'faca' && !diTreino) { diTreino = true; avisa('Esta fica com você no treino. Nas partidas você compra as armas na lojinha.', 4.5); } }; return b; }));
     const id = l.find(minha) || conf['a_' + ARMAS[l[0]].lugar], a = ARMAS[id]; if (onde === 'lobby') B.usar(a.lugar); $('arNome').textContent = a.nome; $('arTipo').textContent = TITULO[a.lugar] + (a.pente ? ` · ${a.pente} balas, ${JEITO[a.modo]}` : '');
-    $('medidas').replaceChildren(barra('Dano', (a.dano * (a.balas || 1) / 160) ** .6), barra('Rapidez', (.075 / a.cad) ** .55), barra('Alcance', a.alcance ? a.alcance / 14 : (a.longe[1] / 90) ** .8));
+    $('medidas').replaceChildren(barra('Dano', (a.dano * (a.balas || 1) / 150) ** .6), barra('Rapidez', (.075 / a.cad) ** .55), barra('Alcance', a.alcance ? a.alcance / 14 : (a.longe[1] / 90) ** .8));
   };
 
   // ---------- loja ----------

@@ -8,7 +8,7 @@ export const PONTOS = [{ nome: 'cabeça', osso: 'cabeca', y: .09, forca: 11, rai
 for (const s of ['E', 'D']) PONTOS.push({ nome: 'cotovelo', osso: 'ante' + s, y: 0, forca: 6, raio: .20, peso: .72, corpo: .08 }, { nome: 'joelho', osso: 'canela' + s, y: 0, forca: 6.5, raio: .28, peso: .85, corpo: .10 }, { nome: 'pé', osso: 'pe' + s, y: -.03, forca: 6, raio: .26, peso: .80, corpo: .10 });
 // ---- o que mexer para deixar mais fácil ou mais difícil ----
 export const AJUSTE = {
-  gruda: .80,      // chance de grudar em cada tentativa
+  gruda: .87,      // chance de grudar em cada tentativa, sem mirar
   direto: .03,     // chance de grudar direto na cabeça, sem puxar, quando ela é o ponto mais perto (senão vai para o peito)
   peito: .50,      // até quantos metros do peito ele ganha dos outros pontos
   capa: .38,       // chance de a cabeça segurar uma puxada do tamanho certo
@@ -22,7 +22,7 @@ export const AJUSTE = {
   tenta: .30,      // segundos até tentar de novo (parado é .8)
   junto: .97,      // parte do andar dele que a mira acompanha
   // ---- com a mira aberta (botão Mirar) gruda menos: estes números multiplicam os de cima ----
-  mGruda: .45,     // chance de grudar
+  mGruda: .45 / .87, // chance de grudar: mirando fica em 45%
   mRaio: .62,      // distância em que tenta grudar
   mForca: .38,     // velocidade com que a mira encosta nele
   mSegue: .45,     // quanto acompanha ele andando

@@ -9,9 +9,9 @@
 <style>html.falta body{visibility:hidden}html.falta{background:#1c68e4}html.falta:after{content:"Atualizando o jogo...";position:fixed;left:0;right:0;top:45%;text-align:center;color:#fff;font:700 20px system-ui,sans-serif}</style>
 <script>function faltou(){var d=document.documentElement;if(d.className.indexOf('falta')>=0)return;d.className+=' falta';var n=[],a=Date.now();try{n=JSON.parse(sessionStorage.dzFalta||'[]').filter(function(t){return a-t<60000})}catch(e){}var v=function(){location.reload()};var vai=function(){try{n.push(Date.now());sessionStorage.dzFalta=JSON.stringify(n)}catch(e){}try{fetch(location.href,{cache:'reload'}).then(v,function(){setTimeout(vai,4000)})}catch(e){v()}};setTimeout(vai,n.length<3?300+n.length*1500:20000)}</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
-<meta name="dz-versao" content="26/12 02:24"><meta name="dz-par" content="g/011062e015/js/par.js"><meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="v/c873cc8ef3/jogo.css" onerror="faltou()"><link rel="preload" href="g/011062e015/js/three.min.js" as="script"><link rel="modulepreload" href="v/c873cc8ef3/jogo.js"><link rel="preload" href="g/011062e015/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="g/011062e015/dados/leve.json" as="fetch" crossorigin><link rel="preload" href="g/011062e015/dados/roupa_noob.json" as="fetch" crossorigin>
-<script src="v/c873cc8ef3/antes.js" onerror="faltou()"></script>
+<meta name="dz-versao" content="26/12 03:15"><meta name="dz-par" content="g/011062e015/js/par.js"><meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="v/dbe92ac2aa/jogo.css" onerror="faltou()"><link rel="preload" href="g/011062e015/js/three.min.js" as="script"><link rel="modulepreload" href="v/dbe92ac2aa/jogo.js"><link rel="preload" href="g/011062e015/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="g/011062e015/dados/leve.json" as="fetch" crossorigin><link rel="preload" href="g/011062e015/dados/roupa_noob.json" as="fetch" crossorigin>
+<script src="v/dbe92ac2aa/antes.js" onerror="faltou()"></script>
 </head>
 <body class="lobby">
 <canvas id="tela" aria-label="Boneco em 3D. Arraste para girar a câmera."></canvas>
@@ -150,6 +150,6 @@
 <div id="carga" role="status"><div class="marca" role="img" aria-label="Drop Zero"><b>DROP</b><b>ZER<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.500"/><path d="M20 1v11M20 28v11M1 20h11M28 20h11"/><circle class="ponto" cx="20" cy="20" r="2.800"/></svg></b></div><h2>Preparando o jogo</h2><div class="barra"><i id="barra"></i></div><p id="cargaTxt">Baixando…</p></div>
 
 <script src="g/011062e015/js/three.min.js" onerror="faltou()"></script>
-<script type="module" src="v/c873cc8ef3/jogo.js" onerror="faltou()"></script>
+<script type="module" src="v/dbe92ac2aa/jogo.js" onerror="faltou()"></script>
 </body>
 </html>

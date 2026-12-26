@@ -78,11 +78,11 @@ export const FICHA = { fuzil: { cad: .115, tranco: 52, sobe: .0035 }, pistola: {
 
 // quão solto ele se move
 export const SOLTO = {
-  arranca: 48, freia: 46,      // aceleração no chão (m/s²)
-  ar: .13, arParado: .60,      // controle no pulo: com embalo quase nada (segue para onde pulou); quase parado, dá para ir para a frente e subir nas coisas
-  giro: .038, giroMax: 22,     // tempo para o corpo virar para a visão (s) e velocidade máxima (rad/s)
-  lado: .92, tras: .80,        // correndo de lado e de costas, em relação a correr para a frente
-  mirando: 4.2, atirando: 5.4, agachado: 2.8, // máximo com a mira aberta, atirando sem abrir a mira, e agachado (m/s)
+  arranca: 85, freia: 75,      // aceleração no chão (m/s²)
+  ar: .11, arParado: .34,      // controle no pulo: com embalo quase nada (segue para onde pulou); quase parado, dá para ir para a frente e subir nas coisas
+  giro: .030, giroMax: 28,     // tempo para o corpo virar para a visão (s) e velocidade máxima (rad/s)
+  lado: 1, tras: .90,        // correndo de lado e de costas, em relação a correr para a frente
+  mirando: 5.0, atirando: 6.6, agachado: 3.4, // máximo com a mira aberta, atirando sem abrir a mira, e agachado (m/s)
 };
 const macio = s => s * (1 + s * (1 - s) * 1.1) * .45 + s * s * (3 - 2 * s) * .55; // sai rápido mas sem soco
 const _cai = { E: { x: 0, z: 0 }, D: { x: 0, z: 0 } }, _pp = { x: 0, z: 0 }, _pn = { nx: 0, nz: 0 }, _fp = { x: 0, z: 0 };
@@ -114,7 +114,7 @@ export class Boneco {
   encher() { this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.fila = false; }
   balas(qual) { const F = this.ficha[qual]; return F?.pente ? this.carga[qual] ?? F.pente : null; }
   comecarCom(qual) { qual = this._tem(qual); this.recarga = null; this.rajada = 0; this.atual = this.alvo = qual; this.gesto = null; this.pesoArma = qual === 'fuzil' ? 1 : 0; }
-  pular() { if (this.baixo) return; const q = this.pulo; if (q?.janela) return; if ((!q || q.fase === 'cai') && this._janela(true)) return; if (!q || q.fase === 'cai' && q.t > .06) this.pulo = { fase: 'dobra', t: 0 }; else if (q.fase === 'ar' && q.u > .5 || q.fase === 'cai') this.puloFila = true; }
+  pular() { if (this.baixo) return; const q = this.pulo; if (q?.janela) return; if ((!q || q.fase === 'cai') && this._janela(true)) return; if (!q || q.fase === 'cai' && q.t > .06) this.pulo = { fase: 'dobra', t: 0 }; else if (q.fase === 'ar' && q.u > .35 || q.fase === 'cai') this.puloFila = true; }
   get naJanela() { return !!this.pulo?.janela; }
   // tem janela (ou mureta fina) na frente? Então ele passa por ela em vez de só pular. firme: veio do botão, vale de mais longe
   _janela(firme, longe = 0) {
@@ -158,12 +158,12 @@ export class Boneco {
     this._gatilho(dt, cmd); const mirando = this.mira > .02 || this.querMira, olha = mirando ? cmd.olhaMira ?? cmd.olha : cmd.olha;
     // ---- velocidade e direção ----
     let freio = 1; // de lado e de costas ele é mais lento, como nos jogos
-    if (olha !== undefined && cmd.v) { const co = cos(volta(atan2(cmd.x, cmd.z) - olha)), rapido = suave(1.6, 3, cmd.v), lado = mix(.95, SOLTO.lado, rapido), tras = mix(.88, SOLTO.tras, rapido); freio = co > 0 ? mix(lado, 1, co) : mix(lado, tras, -co); }
+    if (olha !== undefined && cmd.v) { const co = cos(volta(atan2(cmd.x, cmd.z) - olha)), rapido = suave(1.6, 3, cmd.v), lado = mix(1, SOLTO.lado, rapido), tras = mix(.94, SOLTO.tras, rapido); freio = co > 0 ? mix(lado, 1, co) : mix(lado, tras, -co); }
     if (this.agachaL > .02) freio = min(freio, mix(max(cmd.v, SOLTO.agachado), SOLTO.agachado, suave(0, .9, this.agachaL)) / max(cmd.v, .01)); // agachado ele só anda, não corre
     if (mirando) freio = min(freio, (cmd.mira ? SOLTO.mirando : SOLTO.atirando) / max(cmd.v, .01)); // mirando ninguém corre no máximo
-    if (cmd.v && !ar) { const sobe = M.S.length ? (this.gx || 0) * cmd.x + (this.gz || 0) * cmd.z : 0; freio *= 1 - clamp(sobe, 0, .7) * .30 - clamp(-sobe, 0, .7) * .12; } // ladeira e escada seguram um pouco
+    if (cmd.v && !ar) { const sobe = M.S.length ? (this.gx || 0) * cmd.x + (this.gz || 0) * cmd.z : 0; freio *= 1 - clamp(sobe, 0, .7) * .14 - clamp(-sobe, 0, .7) * .05; } // ladeira e escada seguram um pouco
     const vx = cmd.x * cmd.v * freio, vz = cmd.z * cmd.v * freio, quer = hypot(vx, vz), v0 = hypot(this.vel.x, this.vel.z), ax0 = this.vel.x, az0 = this.vel.z;
-    const lim = (quer > v0 + .1 ? SOLTO.arranca : SOLTO.freia) * (ar ? quer > .05 ? mix(SOLTO.arParado, SOLTO.ar, suave(.6, 1.6, v0)) : .18 : 1) * dt, dx = vx - this.vel.x, dz = vz - this.vel.z, dl = hypot(dx, dz), f = dl > lim ? lim / dl : 1;
+    const lim = (quer > v0 + .1 ? SOLTO.arranca : SOLTO.freia) * (ar ? quer > .05 ? mix(SOLTO.arParado, SOLTO.ar, suave(.6, 1.6, v0)) : .11 : 1) * dt, dx = vx - this.vel.x, dz = vz - this.vel.z, dl = hypot(dx, dz), f = dl > lim ? lim / dl : 1;
     this.vel.x += dx * f; this.vel.z += dz * f; if (jan) this._passaAnda(this.pulo, dt); const vv = hypot(this.vel.x, this.vel.z), v = jan ? this.rapidez + (clamp(vv, 0, 6) - this.rapidez) * exp(dt, .16) : vv; this.rapidez = v;
     let giroV = 0; this.noChao = ar ? 0 : (this.noChao ?? 1) + dt;
     if (ar) { // no ar ninguém gira: o corpo fica virado para onde pulou, só a cabeça olha; atirando, o tronco vira até onde dá e o corpo só completa o resto
@@ -171,7 +171,7 @@ export class Boneco {
     } else if (quer <= .05 && mirando && olha !== undefined) { // parado e mirando: os pés ficam, a cabeça e o tronco viram; passou do limite (ou ficou torto um tempo), ele ajeita os pés
       const d = volta(olha - this.vira), a = abs(d); this.torto = a > .21 ? (this.torto || 0) + dt : 0; if (a > .56 || this.torto > .9 || this.mira < .5 || this.p1) this.vez = true; if (this.vez && a < .04) this.vez = false;
       let pas = this.vez ? clamp(d * exp(dt, .13), -8 * dt, 8 * dt) : 0; const sobra = abs(d - pas) - .66; if (sobra > 0) pas += sign(d) * sobra; this.vira += pas; giroV = pas / dt; this.miraH = clamp(this.miraH - pas / G, -45, 45); this.olhaH = (this.olhaH || 0) - pas / G; // a cabeça e o cano não sentem o pé se ajeitar
-    } else if (quer > .05 || (mirando && olha !== undefined)) { this.vez = false; const rum = quer > .05 ? atan2(vx, vz) : olha, re = olha === undefined ? 0 : volta(rum - olha), alvo = olha === undefined ? rum : olha + re * (1 - suave(.75, 1.45, abs(re))) * suave(2, 3.2, quer) * (1 - this.miraS), d = volta(alvo - this.vira), pas = clamp(d * exp(dt, SOLTO.giro + .030 * (1 - suave(0, .20, this.noChao))), -SOLTO.giroMax * dt, SOLTO.giroMax * dt); this.vira += pas; giroV = pas / dt; }
+    } else if (quer > .05 || (mirando && olha !== undefined)) { this.vez = false; const rum = quer > .05 ? atan2(vx, vz) : olha, re = olha === undefined ? 0 : volta(rum - olha), alvo = olha === undefined ? rum : olha + re * (1 - suave(.75, 1.45, abs(re))) * suave(2, 3.2, quer) * (1 - this.miraS), d = volta(alvo - this.vira), pas = clamp(d * exp(dt, SOLTO.giro + .014 * (1 - suave(0, .20, this.noChao))), -SOLTO.giroMax * dt, SOLTO.giroMax * dt); this.vira += pas; giroV = pas / dt; }
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this._chao(dt, c, ar);
     const sF = sin(this.vira), cF = cos(this.vira), acF = ((this.vel.x - ax0) * sF + (this.vel.z - az0) * cF) / max(dt, 1e-4), acL = ((this.vel.x - ax0) * cF - (this.vel.z - az0) * sF) / max(dt, 1e-4);
     const inc = this.inclina.passo(ar ? 0 : clamp(acF * .42, -11, 12) + this.ladeira * 13, dt), tom = this.tomba.passo(ar ? 0 : clamp(-acL * .38, -13, 13), dt);
