@@ -1,5 +1,5 @@
 // O "cérebro" do boneco: junta parado, andar, correr, agachar e puxar a arma numa pose só, a cada quadro.
-import { V, Q, G, clamp, mix, suave, giro, novaPose, misturar, curva, Mola, Corpo } from './corpo.js';
+import { NM, V, Q, G, clamp, mix, suave, giro, novaPose, misturar, curva, Mola, Corpo } from './corpo.js';
 import { MARCHAS, NOMES, ALT_QUADRIL, TORN, periodo, pePasso, rolar } from './marcha.js';
 import { Mundo } from './pista.js';
 import { maoNaArma, armaNaMao, giroCano, PEGA, PEGA_P } from './arma.js';
@@ -88,6 +88,9 @@ export const SOLTO = {
 };
 const macio = s => s * (1 + s * (1 - s) * 1.1) * .45 + s * s * (3 - 2 * s) * .55; // sai rápido mas sem soco
 const _cai = { E: { x: 0, z: 0 }, D: { x: 0, z: 0 } }, _pp = { x: 0, z: 0 }, _pn = { nx: 0, nz: 0 }, _fp = { x: 0, z: 0 };
+const _bAnda = { E: [0, 0, 0, 0, 0, 0, 0], D: [0, 0, 0, 0, 0, 0, 0] }, _dAnda = [0, 0, 0, 0, 0]; // reaproveitados a cada quadro
+// queda do Battle Royale: metros por segundo para baixo e para os lados, sem e com o paraquedas, e a que altura ele abre sozinho
+export const CEU = { cai: 27, mergulha: 15, desce: 7.5, anda: 11, abre: 42 };
 export class Boneco {
   constructor(b, arma, pistola, mundo = new Mundo([])) {
     this.mundo = mundo; this.solo = 0; this.resto = 0; this.ladeira = 0; this.parede = false; this.baixo = false; this.bate = { nx: 0, nz: 0 }; // solo: altura do chão embaixo dele
@@ -135,7 +138,7 @@ export class Boneco {
     const d = volta(atan2(j.X ? j.n : 0, j.X ? 0 : j.n) - this.vira); q.torto = d; if (this.p1 < .5) this.vira += clamp(d * exp(dt, .032), -30 * dt, 30 * dt); // (em primeira pessoa quem vê é ele: o corpo segue o olhar, só os outros o veem virar) sempre de frente para onde atravessa: se vinha de costas ou de lado, vira ligeiro enquanto sobe
   }
   get voando() { return this.pulo?.fase === 'ar'; }
-  colocar(x, z, vira) { this.caido = this.deita = 0; this.caidoQ = this.deitaQ = false; this.solo = this.mundo.chao(x, z, 99); this.resto = 0; this.pulo = null; this.pos.set(x, this.solo, z); for (const s of LADOS) { const e = this.pe[s]; e.g = this.solo; e.fixo = false; e.gv = 0; } this.vira = vira; this.vel.set(0, 0, 0); this._plantar(); }
+  colocar(x, z, vira, y = 99) { this.caido = this.deita = 0; this.caidoQ = this.deitaQ = false; this.solo = this.mundo.chao(x, z, y); this.resto = 0; this.pulo = null; this.pos.set(x, this.solo, z); for (const s of LADOS) { const e = this.pe[s]; e.g = this.solo; e.fixo = false; e.gv = 0; } this.vira = vira; this.vel.set(0, 0, 0); this._plantar(); }
 
   recentrar(x, z) { this.pos.x -= x; this.pos.z -= z; for (const s of LADOS) { const p = this.pe[s]; p.x -= x; p.z -= z; p.px -= x; p.pz -= z; if (p.sx !== undefined) { p.sx -= x; p.sz -= z; } if (p.passo) { p.passo.x -= x; p.passo.z -= z; } } }
 
@@ -153,7 +156,7 @@ export class Boneco {
 
   // cmd: { x, z } direção no mundo com força 0..1 vezes velocidade desejada em cmd.v; agachado: bool
   atualizar(dt, cmd) {
-    dt = min(dt, .05); this.t += dt; const Q = this.quer; Q.x = cmd.x; Q.z = cmd.z; Q.v = cmd.v;
+    dt = min(dt, .05); this.t += dt; const Q = this.quer; Q.x = cmd.x; Q.z = cmd.z; Q.v = cmd.v; if (this.ceu) return this._noCeu(dt, cmd);
     const J = this.Jt = this._puloTempo(dt), ar = this.voando, M = this.mundo, jan = this.naJanela; // J: tempo do pulo (0 a 3)
     this.baixo = M.teto(this.pos.x, this.pos.z, this.pos.y + .9) - this.pos.y < 1.84; if (this.baixo && !cmd.agachado) cmd = { ...cmd, agachado: true }; // embaixo de coisa baixa ele não consegue levantar
     const c = clamp(this.agachaV.passo(jan || cmd.agachado && !(this.pulo && this.pulo.fase !== 'cai') ? 1 : 0, dt), 0, 1); this.agacha = c; this.agachaL += ((cmd.agachado ? 1 : 0) - this.agachaL) * exp(dt, .11); // agachaL: bem mais lento, para a velocidade não dar soco na agachadinha
@@ -208,6 +211,26 @@ export class Boneco {
     this.caido += clamp((this.caidoQ ? 1 : 0) - this.caido, -dt / .50, dt / .38); this.deita += clamp((this.deitaQ ? 1 : 0) - this.deita, -dt / .3, dt / .45); if (this.caido > 0) this._engatinha(p, v, dt);
     this.corpo.resolver(p); this.raiz.position.copy(this.pos); this.raiz.rotation.y = this.vira;
     this._arma();
+  }
+
+  // ---------- no céu: cai de barriga para baixo e depois desce pendurado no paraquedas. ceu = { fase: 'cai' ou 'paraquedas', vy }; rede: a posição vem de outro celular ----------
+  salta(x, y, z, vira) { this.pulo = null; this.golpe = null; this.comecarCom(''); this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.solo = y; this.resto = 0; this.vira = vira; this.agacha = 0; this.ceu = { fase: 'cai', vy: -4, t: 0, k: 0 }; }
+  _noCeu(dt, cmd) {
+    const C = this.ceu, p = this.pos, M = this.mundo; let aberto = C.fase === 'paraquedas'; C.t += dt; this.mira = this.miraS = 0; this.querMira = false; this.recarga = null; this.andando = false; this.rapidez = 0;
+    if (!C.rede) {
+      const q = cmd.v > .3 ? aberto ? CEU.anda : CEU.mergulha : 0, k = exp(dt, .45); this.vel.x += (cmd.x * q - this.vel.x) * k; this.vel.z += (cmd.z * q - this.vel.z) * k; C.vy += ((aberto ? -CEU.desce : -CEU.cai) - C.vy) * exp(dt, aberto ? .30 : .55); p.x += this.vel.x * dt; p.z += this.vel.z * dt; p.y += C.vy * dt;
+      let h = M.chao(p.x, p.z, p.y + .5, .25); if (p.y - h < 9) { M.bater(p, p.y + .35, p.y + 1.7, .30, this.bate); h = M.chao(p.x, p.z, p.y + .5, .25); } C.alto = p.y - h; if (!aberto && C.alto < CEU.abre) { C.fase = 'paraquedas'; aberto = true; this.aoAbrir?.(); }
+      if (p.y <= h + .02) { p.y = h + .02; this.ceu = null; this.solo = h; this.resto = 0; this.vel.multiplyScalar(.45); this._plantar(); const q = this.pulo = { fase: 'ar', t: 0, vy: -4.5, queda: true, corre: suave(1, 3.6, hypot(this.vel.x, this.vel.z)) }; this._decola(q); this.aoPousar?.(); return this.atualizar(dt * .5, cmd); }
+    }
+    this.solo = p.y; if (cmd.olha !== undefined) this.vira += clamp(volta(cmd.olha - this.vira) * exp(dt, .16), -5 * dt, 5 * dt); C.k += ((aberto ? 1 : 0) - C.k) * exp(dt, .17); const sF = sin(this.vira), cF = cos(this.vira), L = this.ceuL ||= { f: 0, l: 0 }, kl = exp(dt, .22), u = aberto ? CEU.anda : CEU.mergulha; L.f += ((this.vel.x * sF + this.vel.z * cF) / u - L.f) * kl; L.l += ((this.vel.x * cF - this.vel.z * sF) / u - L.l) * kl;
+    const a = this.pq ||= novaPose(), b = this.pc ||= novaPose(), t = this.t, v1 = sin(t * 9) * .012, v2 = sin(t * 7.3 + 1) * .014, b1 = sin(t * 1.35), b2 = sin(t * 1.05 + .7);
+    a.quadP.set(0, .95 + v1, -.10); giro(72 + 12 * L.f, 0, L.l * -16, a.quadR); giro(66 + 12 * L.f, 0, L.l * -20, a.peitoR); giro(30 + 8 * L.f, 0, L.l * -8, a.cabR);
+    b.quadP.set(L.l * -.05 + b1 * .012, .93, L.f * -.06); giro(4 - 10 * L.f + b2 * 3, b1 * 3, L.l * 7 + b1 * 2, b.quadR); giro(-2 + 5 * L.f + b2 * 2, b1 * 2, L.l * 5, b.peitoR); giro(20, 0, 0, b.cabR);
+    for (const s of LADOS) { const k = s === 'E' ? 1 : -1, A = a.mao[s], E = a.pe[s], H = b.mao[s], F = b.pe[s];
+      A.p.set(k * (.60 + v2), .98 + k * L.l * .10 + v1 * 2, .52 - .55 * clamp(L.f)); A.polo.set(k, .35, -.5); this.corpo.maoGiro(s, _v.set(k * .55, .12, 1).normalize(), _w.set(0, -1, .1).normalize(), A.r); E.p.set(k * (.27 + v2 * .6), 1.12 + v1 * k * 2 - .10 * clamp(L.f), -.74 - .06 * clamp(L.f)); E.polo.set(k * .35, -1, .2); giro(122, k * 12, 0, E.r); E.ponta = -.3;
+      H.p.set(k * (.25 + .03 * L.l * k), 1.80 + L.l * k * .08 - .05 * L.f + b2 * .01, .10 + .04 * L.f); H.polo.set(k, -.2, .25); this.corpo.maoGiro(s, _v.set(k * -.15, 1, .1).normalize(), _w.set(0, -.1, 1).normalize(), H.r); F.p.set(k * .105 + b1 * .02, .115 + (k > 0 ? .05 : 0), -.05 + L.f * -.14 + sin(t * 1.9 + k) * .06); F.polo.set(k * .12, .1, 1); giro(26, k * 8, 0, F.r); F.ponta = -.2;
+      for (const [q, n] of [[a, 10], [b, 62]]) { q.ombro[s].sobe = q === b ? 14 : 0; q.ombro[s].frente = 0; const D = q.dedos[s]; for (let i = 0; i < 5; i++) D[i] = n; } }
+    misturar(a, b, suave(0, 1, C.k), this.p); this.corpo.resolver(this.p); this.raiz.position.copy(p); this.raiz.rotation.y = this.vira; this._arma();
   }
 
   // ---------- caído: de quatro, engatinhando devagar; se morrer, deita de bruços ----------
@@ -412,7 +435,7 @@ export class Boneco {
 
   // ---------- andando ----------
   _andando(p, w, trav) {
-    let y = 0, x = 0, qi = 0, qv = 0, qt = 0, pi = 0, pv = 0, ptb = 0, ci = 0, pende = 0, zq = 0; const f = this.fase, pv0 = this.perna / G * gmLado(this.perna), b = { E: [0, 0, 0, 0, 0, 0, 0], D: [0, 0, 0, 0, 0, 0, 0] }, D = [0, 0, 0, 0, 0];
+    let y = 0, x = 0, qi = 0, qv = 0, qt = 0, pi = 0, pv = 0, ptb = 0, ci = 0, pende = 0, zq = 0; const f = this.fase, pv0 = this.perna / G * gmLado(this.perna), b = _bAnda, D = _dAnda; b.E.fill(0); b.D.fill(0); D.fill(0);
     for (const n of NOMES) {
       const k = w[n]; if (k <= .0001) continue; const m = MARCHAS[n], q = m.quad(f), r = min(1, trav / m.passada), meio = m.quad(m.apoio * .5)[0], P = m.peito, B = m.braco;
       const c1 = cos(DOISPI * (f - P.atraso)), c2 = cos(DOISPI * 2 * (f - m.apoio * .45)); const base = n === 'andar' ? -.018 : n === 'correr' ? -.045 : m.quad(.31)[0];
@@ -461,7 +484,7 @@ export class Boneco {
         e.cai = null; if (!chao && this.mundo.S.length) { const f = (this.fase + (s === 'E' ? 0 : .5)) % 1, u = (f - apoio) / (1 - apoio), falta = (1 - (e.u = this.sentido > 0 ? u : 1 - u)) / max(.1, this.noAr), i = this._ideal(s, (this.sentido > 0 ? 0 : apoio - 1e-4) + (s === 'E' ? 0 : .5), w, trav, apoio, c, v); e.cai = _cai[s]; this._mundo(i.X, i.Z, e.cai); e.cai.x += this.vel.x * falta; e.cai.z += this.vel.z * falta; const cv = cos(this.vira + i.vi), sv = sin(this.vira + i.vi); e.ax = e.az = 0; if (e.u < .3) e.meta = null; else { if (e.meta == null) e.meta = this.mundo.degrau(e.cai.x + sv * .035, e.cai.z + cv * .035, this.solo) || null; const m = e.meta; if (m && abs(m.x ? sv : cv) > .7) { if (m.x) e.ax = clamp(m.m - sv * .035 - e.cai.x, -.16, .16); else e.az = clamp(m.m - cv * .035 - e.cai.z, -.16, .16); } } e.cai.x += e.ax; e.cai.z += e.az; } // onde este pé vai pisar
         if (chao && !e.solto) { // o desvio entre o passo ideal e onde o pé pisou de verdade fica congelado no chão
           this._mundo(X, Z, _a); if (!e.chao) { e.chao = true; e.px = _a.x + e.dx; e.pz = _a.z + e.dz; e.pv = hv + e.dv; this.aoPisar?.(s, v, c); }
-          e.dx = e.px - _a.x; e.dz = e.pz - _a.z; e.dv = volta(e.pv - hv); if (hypot(e.dx, e.dz) > .18 || abs(e.dv) > .75 || this.corpo.P['coxa' + s].distanceTo(_d.set(this._local(e.px, e.pz, _b).x, .09 + e.g - this.pos.y, _b.z)) > this.corpo.pernaMax * 1.10) { e.solto = true; e.chao = false; }
+          e.dx = e.px - _a.x; e.dz = e.pz - _a.z; e.dv = volta(e.pv - hv); if (hypot(e.dx, e.dz) > .18 || abs(e.dv) > .75 || this.corpo.P[NM[s].coxa].distanceTo(_d.set(this._local(e.px, e.pz, _b).x, .09 + e.g - this.pos.y, _b.z)) > this.corpo.pernaMax * 1.10) { e.solto = true; e.chao = false; }
           e.d0x = e.dx; e.d0z = e.dz; e.d0v = e.dv; e.salto = 0;
         } else if (chao) { // ficou longe demais (curva fechada): em vez de arrastar, levanta e pisa de novo no lugar certo
           const q = Math.exp(-dt / .050); e.dx *= q; e.dz *= q; e.dv *= q; const l = hypot(e.dx, e.dz); e.salto += (min(.075, l * .55) - e.salto) * exp(dt, .025); y += e.salto; a = mix(a, min(a, -14), min(1, l / .1)); if (l < .012 && abs(e.dv) < .08) e.solto = false; e.d0x = e.dx; e.d0z = e.dz; e.d0v = e.dv;
@@ -521,7 +544,7 @@ export class Boneco {
     bola(p.quadP, p.quadR, 0, .018, -.004, .152, .104, .110); bola(p.quadP, p.quadR, 0, -.040, -.040, .148, .086, .088); // quadril
     bola(this.peitoP, p.peitoR, 0, .035, .004, .158, .170, .112); bola(this.peitoP, p.peitoR, 0, -.150, .010, .122, .150, .092); // peito e cintura
     for (const s of LADOS) {
-      const k = s === 'E' ? 1 : -1, c = corpo._filho('coxa' + s); corpo._dois(corpo.perna[s], c, p.pe[s].p, p.pe[s].polo, W['coxa' + s], W['canela' + s], P['canela' + s]); const q = W['coxa' + s];
+      const k = s === 'E' ? 1 : -1, c = corpo._filho(NM[s].coxa); corpo._dois(corpo.perna[s], c, p.pe[s].p, p.pe[s].polo, W[NM[s].coxa], W[NM[s].canela], P[NM[s].canela]); const q = W[NM[s].coxa];
       bola(c, q, .004 * k, -.150, .004, .080, .235, .086); bola(c, q, .010 * k, -.400, .012, .057, .110, .062);
       if (k < 0) bola(c, q, -.126, -.150, .004, .049, .130, .078); // coldre com a pistola
     }

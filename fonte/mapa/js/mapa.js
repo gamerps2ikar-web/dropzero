@@ -5,8 +5,11 @@ const T = window.THREE, { sin, cos, min, max, abs, PI, hypot, floor } = Math;
 export const LADO = 32;
 let semente = 7; const sorte = (a = 0, b = 1) => { semente = (semente * 16807) % 2147483647; return a + (b - a) * semente / 2147483647; };
 const LISO = 0, TABUA = 1, TABUA_EM_PE = 2, TIJOLO = 3, ONDA = 4, TELHA = 5, CIMENTO = 6, PEDRA = 7, FOLHA = 8;
-const pos = [], nor = [], cor = [], tipo = [], K = new T.Color();
-export const SOLIDOS = [], TUFOS_FORA = [];
+let pos = [], nor = [], cor = [], tipo = []; const K = new T.Color();
+export const SOLIDOS = [], TUFOS_FORA = []; let SOL = SOLIDOS;
+// desenha em outro lugar com as mesmas peças (a ilha do Battle Royale): alvo = { pos, nor, cor, tipo, sol }
+export const desenhaEm = (alvo, f, sem = 0) => { const g = [pos, nor, cor, tipo, SOL, semente]; ({ pos, nor, cor, tipo } = alvo); SOL = alvo.sol; if (sem) semente = sem; try { f(); } finally { [pos, nor, cor, tipo, SOL, semente] = g; } return alvo; };
+export const novoAlvo = () => ({ pos: [], nor: [], cor: [], tipo: [], sol: [] });
 
 // ---------- peças ----------
 const quad = (a, b, c, d, hex, t, som = [1, 1, 1, 1]) => {
@@ -20,13 +23,13 @@ const corpo = (x0, x1, z0, z1, y0, h, hex, t, tt = t, topo = hex) => {
   const s = [e, 1, 1, e]; quad([x0, y0, z0], [x0, a, z0], [x1, d, z0], [x1, y0, z0], hex, t, s); quad([x1, y0, z1], [x1, c, z1], [x0, b, z1], [x0, y0, z1], hex, t, s); quad([x0, y0, z1], [x0, b, z1], [x0, a, z0], [x0, y0, z0], hex, t, s); quad([x1, y0, z0], [x1, d, z0], [x1, c, z1], [x1, y0, z1], hex, t, s);
 };
 const ve = (x0, x1, z0, z1, y0, y1, hex, t = LISO, tt = t, topo = hex) => corpo(x0, x1, z0, z1, y0, [y1, y1, y1, y1], hex, t, tt, topo); // só desenho
-const solido = (x0, x1, z0, z1, y0, y1) => { SOLIDOS.push({ x0, x1, z0, z1, y0, y1 }); };
+const solido = (x0, x1, z0, z1, y0, y1) => { SOL.push({ x0, x1, z0, z1, y0, y1 }); };
 const bloco = (x0, x1, z0, z1, y0, y1, hex, t = LISO, tt = t, topo = hex) => { ve(x0, x1, z0, z1, y0, y1, hex, t, tt, topo); solido(x0, x1, z0, z1, y0, y1); };
-const rampa = (x0, x1, z0, z1, y0, de, ate, eixo, hex, t, topo = hex, tt = t) => { corpo(x0, x1, z0, z1, y0, eixo === 'x' ? [de, de, ate, ate] : [de, ate, ate, de], hex, t, tt, topo); SOLIDOS.push({ x0, x1, z0, z1, y0, y1: max(de, ate), de, ate, degraus: 0, eixo }); };
+const rampa = (x0, x1, z0, z1, y0, de, ate, eixo, hex, t, topo = hex, tt = t) => { corpo(x0, x1, z0, z1, y0, eixo === 'x' ? [de, de, ate, ate] : [de, ate, ate, de], hex, t, tt, topo); SOL.push({ x0, x1, z0, z1, y0, y1: max(de, ate), de, ate, degraus: 0, eixo }); };
 const escada = (x0, x1, z0, z1, de, ate, n, eixo, hex, topo) => {
   const X = eixo === 'x', a = X ? x0 : z0, c = ((X ? x1 : z1) - a) / n, H = max(de, ate);
   for (let i = 0; i < n; i++) { const h = H * (ate > de ? i + 1 : n - i) / n, p = a + i * c, q = p + c; if (X) ve(p, q, z0, z1, max(0, h - .55), h, hex, TABUA, LISO, topo); else ve(x0, x1, p, q, max(0, h - .55), h, hex, TABUA, LISO, topo); }
-  SOLIDOS.push({ x0, x1, z0, z1, y0: 0, y1: H, de, ate, degraus: n, eixo });
+  SOL.push({ x0, x1, z0, z1, y0: 0, y1: H, de, ate, degraus: n, eixo });
 };
 // parede reta com portas e janelas; eixo 'x' = comprida em x. vaos: [meio, largura, de, ate]
 const parede = (eixo, p, a, b, y0, y1, vaos, hex, t, moldura = '#fbf4e2', esp = .2) => {
@@ -50,7 +53,7 @@ const tambor = (x, z, hex) => { malhaSolta(cilindro, hex, LISO, x, .48, z, .31, 
 const arvore = (x, z, e = 1, hex = '#5fae3a') => { const h = 3.0 * e; malhaSolta(tora, '#8a5a35', TABUA_EM_PE, x, h / 2, z, .30 * e, h / 2, .30 * e, sorte(0, 3)); solido(x - .24 * e, x + .24 * e, z - .24 * e, z + .24 * e, 0, h);
   for (const [a, b, c, r] of [[0, .95, 0, 1.75], [1.05, .35, .5, 1.15], [-.9, .30, .7, 1.2], [.1, .4, -1.1, 1.2], [.2, 2.0, .1, 1.15]]) malhaSolta(bola, hex, FOLHA, x + a * e, h + b * e, z + c * e, r * e, r * .82 * e, r * e, sorte(0, 6), .10, .5); };
 const pinheiro = (x, z, e = 1) => { malhaSolta(tora, '#7a4e30', TABUA_EM_PE, x, 1.3 * e, z, .22 * e, 1.3 * e, .22 * e); solido(x - .2 * e, x + .2 * e, z - .2 * e, z + .2 * e, 0, 2.6 * e); for (let i = 0; i < 4; i++) malhaSolta(new T.ConeGeometry(1, 2, 8), ['#2f7d4f', '#358a55', '#3d985c', '#49a866'][i], FOLHA, x, (2.9 + i * 1.05) * e, z, (1.75 - i * .38) * e, .95 * e, (1.75 - i * .38) * e, i, .05, .45); };
-const pedra = (x, z, a, h, b = a) => { const n = pos.length; malhaSolta(bola, '#a3a8ad', PEDRA, x, h * .38, z, a, h * .66, b, sorte(0, .4), .12, .4); SOLIDOS.push(rocha(pos.slice(n))); };
+const pedra = (x, z, a, h, b = a) => { const n = pos.length; malhaSolta(bola, '#a3a8ad', PEDRA, x, h * .38, z, a, h * .66, b, sorte(0, .4), .12, .4); SOL.push(rocha(pos.slice(n))); };
 const sacos = (x0, x1, z0, z1, n = 4) => { const X = x1 - x0 > z1 - z0, L = X ? x1 - x0 : z1 - z0, q = Math.round(L / .62); for (let j = 0; j < n; j++) for (let i = 0; i < q; i++) { const u = (i + .5 + (j % 2 ? .22 : -.22)) * L / q, g = X ? 0 : PI / 2; malhaSolta(bola, ['#d8bf8a', '#ceb27a', '#dcc795'][(i + j) % 3], LISO, X ? x0 + u : (x0 + x1) / 2, .13 + j * .235, X ? (z0 + z1) / 2 : z0 + u, .37, .15, (X ? z1 - z0 : x1 - x0) * .56, g, .03, .35); } solido(x0, x1, z0, z1, 0, n * .235 + .02); };
 const barreira = (x, z, X) => { const l = 1.1, f = X ? (a, b, c, d, e, g, h, t) => bloco(a, b, c, d, e, g, h, t) : (a, b, c, d, e, g, h, t) => bloco(x + c - z, x + d - z, z + a - x, z + b - x, e, g, h, t); f(x - l, x + l, z - .30, z + .30, 0, .26, '#c9ccd0', CIMENTO); f(x - l, x + l, z - .16, z + .16, .26, 1.0, '#dfe1e3', CIMENTO); const d = X ? ve : (a, b, c, e, y, w, h) => ve(x + c - z, x + e - z, z + a - x, z + b - x, y, w, h); for (const o of [-.78, -.12, .54]) d(x + o, x + o + .3, z - .168, z + .168, .55, .80, '#e8542c'); };
 const conteiner = (x0, x1, z0, z1, hex, oco = false) => { const X = x1 - x0 > z1 - z0, h = 2.6, q = new T.Color(hex).multiplyScalar(.72).getStyle();
@@ -58,6 +61,8 @@ const conteiner = (x0, x1, z0, z1, hex, oco = false) => { const X = x1 - x0 > z1
   const w = .13, e = .03; for (const x of [x0, x1 - w]) for (const z of [z0, z1 - w]) ve(x - e, x + w + e, z - e, z + w + e, 0, h + .01, q); for (const y of [.0, h - w]) { if (oco && !y) continue; for (const z of [z0, z1 - w]) ve(x0, x1, z - e, z + w + e, y, y + w, q); for (const x of [x0, x1 - w]) ve(x - e, x + w + e, z0, z1, y, y + w, q); } };
 const telhado = (x0, x1, z0, z1, y, h, hex, t, forro = '#f4ead2') => { const m = (z0 + z1) / 2, e = .16; // duas águas, cumeeira em x
   rampa(x0, x1, z0, m, y, y + e, y + h, 'z', forro, TABUA, hex, t); rampa(x0, x1, m, z1, y, y + h, y + e, 'z', forro, TABUA, hex, t); ve(x0 - .05, x1 + .05, m - .16, m + .16, y + h - .06, y + h + .09, hex); };
+
+export const PECAS = { quad, corpo, ve, solido, bloco, rampa, escada, parede, malhaSolta, caixote, tambor, arvore, pinheiro, pedra, sacos, barreira, conteiner, telhado, bola, cilindro, sorte, TIPO: { LISO, TABUA, TABUA_EM_PE, TIJOLO, ONDA, TELHA, CIMENTO, PEDRA, FOLHA } };
 
 // ---------- casa do meio: térreo aberto dos lados, escada por fora, andar de cima com janelas de pular ----------
 { const A = '#f0c98a', B2 = '#5cc9bd', M = '#fff6e3';
@@ -186,9 +191,9 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
     I.count = k; grama = I; I.receiveShadow = true; I.frustumCulled = false; s.add(I); }
 
   // praia, mar, céu, nuvens e ilhas longe
-  let nuvem = null;
+  let nuvem = null, montes = null;
   const areia = new T.Mesh(new T.CircleGeometry(1, 96).rotateX(-PI / 2), new T.MeshLambertMaterial({ color: '#f3dda3' })); { const p = areia.geometry.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = 1 / max(abs(cos(a)), abs(sin(a))), f = (LADO + 6) * min(q, 1.32) + sin(a * 7) * 1.3 + sin(a * 13 + 1) * .7; p.setXYZ(i, cos(a) * f, 0, sin(a) * f); } } areia.position.y = -2.25; s.add(areia);
-  const tempo = { value: 0 }, mar = new T.Mesh(new T.PlaneGeometry(1000, 1000).rotateX(-PI / 2), new T.ShaderMaterial({ uniforms: { t: tempo }, vertexShader: 'varying vec2 m;void main(){vec4 p=modelMatrix*vec4(position,1.);m=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `varying vec2 m;uniform float t;${RUIDO}void main(){vec2 a=abs(m);float d=max(max(a.x,a.y),length(m)*.76)-36.;float n=no(m*.10+t*.12);vec3 c=mix(vec3(.16,.72,.78),vec3(.04,.42,.68),smoothstep(0.,34.,d+n*8.));c=mix(c,vec3(.62,.86,.94),smoothstep(90.,360.,length(m)));float e=smoothstep(.62,.68,no(m*.42+vec2(t*.25,-t*.18)))*.16*(1.-smoothstep(20.,120.,length(m)));c+=e;c=mix(c,vec3(.96,1.,1.),(1.-smoothstep(1.4,2.2,abs(d-2.2+sin(t*.7)*.7+n*2.4)))*.75);gl_FragColor=vec4(c,1.);
+  const tempo = { value: 0 }, mar = new T.Mesh(new T.PlaneGeometry(1000, 1000).rotateX(-PI / 2), new T.ShaderMaterial({ uniforms: { t: tempo, meio: { value: new T.Vector2() }, lado: { value: 36 } }, vertexShader: 'varying vec2 m;void main(){vec4 p=modelMatrix*vec4(position,1.);m=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `varying vec2 m;uniform float t,lado;uniform vec2 meio;${RUIDO}void main(){vec2 w=m-meio,a=abs(w);float d=max(max(a.x,a.y),length(w)*.76)-lado;float n=no(m*.10+t*.12);vec3 c=mix(vec3(.16,.72,.78),vec3(.04,.42,.68),smoothstep(0.,34.,d+n*8.));c=mix(c,vec3(.62,.86,.94),smoothstep(90.,360.,length(w)-lado+36.));float e=smoothstep(.62,.68,no(m*.42+vec2(t*.25,-t*.18)))*.16*(1.-smoothstep(20.,120.,length(w)-lado+36.));c+=e;c=mix(c,vec3(.96,1.,1.),(1.-smoothstep(1.4,2.2,abs(d-2.2+sin(t*.7)*.7+n*2.4)))*.75);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }` })); mar.position.y = -2.45; mar.renderOrder = 4; s.add(mar);
   const ceu = new T.Mesh(new T.SphereGeometry(370, 24, 14), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { d: { value: DIR } }, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 v;uniform vec3 d;void main(){vec3 q=normalize(v);float h=max(0.,q.y);vec3 c=mix(vec3(.66,.88,.96),vec3(.13,.44,.86),pow(min(1.,h*1.5),.62));float s=max(0.,dot(q,d));c+=vec3(1.,.82,.5)*(pow(s,24.)*.22+smoothstep(.9985,.9992,s));gl_FragColor=vec4(c,1.);
@@ -197,7 +202,7 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
   { const partes = (lista, mat) => { const P = [], N = []; for (const [geo, x, y, z, a, b, c] of lista) { const q = geo.index ? geo.toNonIndexed() : geo.clone(); q.scale(a, b, c); q.translate(x, y, z); q.computeVertexNormals(); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); } const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(P, 3)); f.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); const m = new T.Mesh(f, mat); m.frustumCulled = false; m.renderOrder = 3; s.add(m); return m; };
     const nuvens = [], ilhas = [], redonda = new T.IcosahedronGeometry(1, 2), monte = new T.ConeGeometry(1, 1, 9, 3); for (let i = 0; i < 11; i++) { const a = i * .571 + sorte(0, .3), d = sorte(170, 260), y = sorte(48, 92), e = sorte(9, 16); for (let j = 0; j < 5; j++) nuvens.push([redonda, sin(a) * d + (j - 2) * e * .75 * cos(a), y + sorte(-.1, .25) * e, cos(a) * d - (j - 2) * e * .75 * sin(a), e * (1 - abs(j - 2) * .22), e * .52 * (1 - abs(j - 2) * .2), e * (1 - abs(j - 2) * .22)]); }
     for (const [a, d, h, l] of [[.5, 230, 34, 46], [.72, 250, 22, 40], [2.3, 240, 40, 44], [3.7, 230, 26, 52], [4.0, 250, 44, 40], [5.4, 240, 30, 50]]) ilhas.push([monte, sin(a) * d, h / 2 - 3, cos(a) * d, l, h, l]);
-    nuvem = partes(nuvens, new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4cc', emissiveIntensity: .55, fog: false })); partes(ilhas, new T.MeshLambertMaterial({ color: '#5fa870', flatShading: true })); }
+    nuvem = partes(nuvens, new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4cc', emissiveIntensity: .55, fog: false })); montes = partes(ilhas, new T.MeshLambertMaterial({ color: '#5fa870', flatShading: true })); }
 
   // modo leve: o chão já com luz e sombra vira uma foto só, e a sombra dos bonecos vira uma mancha no pé
   let foto = null, leve = false; const chaoCheio = chao.material;
@@ -215,22 +220,26 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
     for (let i = 0; i < 8; i++) { const o = new T.Mesh(q, m); o.visible = false; o.rotation.y = Math.atan2(DIR.x, DIR.z); s.add(o); manchas.push(o); } }
   const usaLeve = () => { if (leve && !foto) fotografar(); chao.material = leve ? foto : chaoCheio; perto.visible = !leve; for (const o of manchas) o.visible = leve; };
   // modo bem leve: cada ponta do mapa já sai com a luz pronta, sem conta por ponto da tela; some a grama e as nuvens, e o mar vira cor lisa
+  const luzPronta = (P, N, C, V) => { const k = new Float32Array(C.length), ceuC = new T.Color('#dff1ff'), terra = new T.Color('#c4b48c'), luz = new T.Color('#fff0cf'), a = new T.Color();
+    for (let i = 0; i < C.length; i += 3) { a.copy(terra).lerp(ceuC, N[i + 1] * .5 + .5).multiplyScalar(1.95); const l = max(0, N[i] * DIR.x + N[i + 1] * DIR.y + N[i + 2] * DIR.z) * 2.6, v = (.94 + .10 * abs(sin(P[i] * 1.7 + P[i + 2] * 2.3 + V[i / 3]))) * (P[i + 1] < .15 && abs(N[i + 1]) < .5 ? .80 : 1) / PI; k[i] = C[i] * (a.r + luz.r * l) * v; k[i + 1] = C[i + 1] * (a.g + luz.g * l) * v; k[i + 2] = C[i + 2] * (a.b + luz.b * l) * v; } return k; };
   let turbo = false, mapaLeve = null, marLeve = null; const mapaCheio = mapa.material, marCheio = mar.material;
   const usaTurbo = () => {
     if (turbo && !mapaLeve) {
-      const N = g.attributes.normal.array, C = g.attributes.color.array, V = g.attributes.tipo.array, P = g.attributes.position.array, k = new Float32Array(C.length), ceuC = new T.Color('#dff1ff'), terra = new T.Color('#c4b48c'), luz = new T.Color('#fff0cf'), a = new T.Color();
-      for (let i = 0; i < C.length; i += 3) { a.copy(terra).lerp(ceuC, N[i + 1] * .5 + .5).multiplyScalar(1.95); const l = max(0, N[i] * DIR.x + N[i + 1] * DIR.y + N[i + 2] * DIR.z) * 2.6, v = (.94 + .10 * abs(sin(P[i] * 1.7 + P[i + 2] * 2.3 + V[i / 3]))) * (P[i + 1] < .15 && abs(N[i + 1]) < .5 ? .80 : 1) / PI; k[i] = C[i] * (a.r + luz.r * l) * v; k[i + 1] = C[i + 1] * (a.g + luz.g * l) * v; k[i + 2] = C[i + 2] * (a.b + luz.b * l) * v; }
+      const k = luzPronta(g.attributes.position.array, g.attributes.normal.array, g.attributes.color.array, g.attributes.tipo.array);
       const q = new T.BufferGeometry(); q.setAttribute('position', g.attributes.position); q.setAttribute('color', new T.BufferAttribute(k, 3)); q.boundingSphere = g.boundingSphere; mapaLeve = { g: q, m: new T.MeshBasicMaterial({ vertexColors: true }) }; marLeve = new T.MeshBasicMaterial({ color: '#1fa3bd' });
     }
-    mapa.geometry = turbo ? mapaLeve.g : g; mapa.material = turbo ? mapaLeve.m : mapaCheio; mar.material = turbo ? marLeve : marCheio; if (nuvem) nuvem.visible = !turbo; grama.visible = !turbo;
+    mapa.geometry = turbo ? mapaLeve.g : g; mapa.material = turbo ? mapaLeve.m : mapaCheio; mar.material = turbo ? marLeve : marCheio; if (nuvem) nuvem.visible = !turbo; grama.visible = !turbo && !naIlha; api.aoMudar?.();
   };
   let n = 0; const meio = new T.Vector3(), semSombra = [];
-  const cheia = grama.count, api = { DIR, bonecos: [], corpos: [], grama, leve(sim) { leve = sim; grama.count = sim ? 2200 : cheia; if (n > 2) usaLeve(); }, turbo(sim) { turbo = sim; if (n > 2) usaTurbo(); }, aliviar(n) { if (api.grama) api.grama.count = n < 2 ? api.grama.count : n < 4 ? Math.min(api.grama.count, 1500) : 0; }, passo(p, c, dt = 0) {
-    tempo.value += dt; n++;
+  let naIlha = false; const cheia = grama.count, api = { luzPronta, material: mapaCheio, RUIDO, injeta, get modo() { return { leve, turbo }; },
+    // vai para a ilha do Battle Royale (centro x, z e meio lado) ou volta para o mapa pequeno: o céu, o mar e a neblina vão junto
+    ilha(c) { naIlha = !!c; const [x, z, l] = c || [0, 0, LADO]; mar.position.x = x; mar.position.z = z; marCheio.uniforms.meio.value.set(x, z); marCheio.uniforms.lado.value = l + 4; mar.scale.setScalar(c ? 1.9 : 1); for (const o of [ceu, nuvem, montes]) if (o) { o.position.set(x, 0, z); o.scale.setScalar(c ? 1.75 : 1); } mapa.visible = chao.visible = areia.visible = !c; grama.visible = !c && !turbo; s.fog.near = c ? 90 : 70; s.fog.far = c ? 520 : 330; cam.far = c ? 760 : 420; cam.updateProjectionMatrix(); },
+     DIR, bonecos: [], corpos: [], grama, leve(sim) { leve = sim; grama.count = sim ? 2200 : cheia; if (n > 2) usaLeve(); }, turbo(sim) { turbo = sim; if (n > 2) usaTurbo(); }, aliviar(n) { if (api.grama) api.grama.count = n < 2 ? api.grama.count : n < 4 ? Math.min(api.grama.count, 1500) : 0; }, passo(p, c, dt = 0) {
+    tempo.value += dt; n++; if (naIlha) ceu.position.set(cam.position.x, 0, cam.position.z);
     if (n === 1) { s.traverse(o => { if (o !== mapa && o.castShadow && o.isMesh) { semSombra.push(o); o.castShadow = false; } }); return; } // 1º quadro: só o mapa entra na sombra fixa
     if (n === 2) { sol.shadow.autoUpdate = false; mapa.castShadow = false; for (const o of semSombra) o.castShadow = !o.userData.leve; }
     if (n === 3) { usaLeve(); usaTurbo(); }
-    if (leve) { for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b; if (b) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
+    if (leve) { for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b && !b.ceu; if (o.visible) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
     // a sombra que se mexe cobre ele e, se couber, o outro boneco
     let q = 5; meio.copy(p); for (const b of api.bonecos) { const d = b.distanceTo(p); if (d < 34) { meio.lerp(b, .5); q = d < 6 ? 6 : d < 16 ? 11 : 20; } } const k = perto.shadow.camera; if (k.right !== q) { k.left = k.bottom = -q; k.right = k.top = q; k.updateProjectionMatrix(); }
     perto.target.position.copy(meio); perto.position.copy(meio).addScaledVector(DIR, 28);

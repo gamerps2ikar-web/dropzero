@@ -68,7 +68,7 @@ export class Mundo {
   // meio do degrau que está neste ponto (ou nada, se não for escada)
   degrau(x, z, y) { for (const s of this.perto(x, z)) if (s.degraus && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && abs(this.topo(s, x, z) - y) < .9) { const X = s.eixo === 'x', a = X ? s.x0 : s.z0, c = ((X ? s.x1 : s.z1) - a) / s.degraus; return { x: X, m: a + (floor(((X ? x : z) - a) / c) + .5) * c }; } return null; }
   encosta(s, x, z, y) { return encosta(s, x, z, y); }
-  teto(x, z, y, raio = .22) { let t = 99; for (const s of this.perto(x, z)) if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio) t = s.y0; return t; }
+  teto(x, z, y, raio = .22) { let t = 999; for (const s of this.perto(x, z)) if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio) t = s.y0; return t; }
   // empurra o círculo para fora do que está entre o joelho e a cabeça; soma a direção da batida em o.nx/nz
   bater(p, y0, y1, r, o, rampa = 0) {
     o.nx = o.nz = 0;
@@ -103,16 +103,26 @@ export class Mundo {
   // até onde dá para ir de "o" na direção "d" sem entrar em nada (para a câmera não atravessar)
   raio(o, d, longe, gordo = .14) {
     let m = longe; this.pego = null; // pego: em que peça o raio parou
-    const ax = min(o.x, o.x + d.x * longe) - gordo, bx = max(o.x, o.x + d.x * longe) + gordo, ay = min(o.y, o.y + d.y * longe) - gordo, by = max(o.y, o.y + d.y * longe) + gordo, az = min(o.z, o.z + d.z * longe) - gordo, bz = max(o.z, o.z + d.z * longe) + gordo;
-    for (const s of this.S) if (s.x1 >= ax && s.x0 <= bx && s.z1 >= az && s.z0 <= bz && s.y1 >= ay && s.y0 <= by) for (const e of [gordo, .02]) {
-      const planos = [[1, 0, 0, s.x1], [-1, 0, 0, -s.x0], [0, 1, 0, s.y1], [0, -1, 0, -s.y0], [0, 0, 1, s.z1], [0, 0, -1, -s.z0]];
-      if (s.pedra) planos.push(...s.pedra.lados); if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; planos.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); }
-      let a = -1e9, b = 1e9; for (const [x, y, z, w] of planos) { const dist = w + e - (x * o.x + y * o.y + z * o.z), v = x * d.x + y * d.y + z * d.z; if (abs(v) < 1e-9) { if (dist < 0) b = -1e9; } else if (v < 0) a = max(a, dist / v); else b = min(b, dist / v); }
-      if (a > b || b < 0) break; if (a < 0) continue; if (a < m) { m = a; this.pego = s; } break; // se já começa encostado, testa de novo sem a folga
+    // anda pelos quadrados de 4 m no caminho do raio, do mais perto ao mais longe, e para assim que o que achou está antes do próximo quadrado
+    const dx = d.x, dz = d.z, px = o.x, pz = o.z, sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ex = abs(dx) > 1e-9 ? 4 / abs(dx) : 1e9, ez = abs(dz) > 1e-9 ? 4 / abs(dz) : 1e9; let i = floor(px / 4), j = floor(pz / 4), tx = ex < 1e9 ? ((dx > 0 ? (i + 1) * 4 - px : px - i * 4) / abs(dx)) : 1e9, tz = ez < 1e9 ? ((dz > 0 ? (j + 1) * 4 - pz : pz - j * 4) / abs(dz)) : 1e9, t = 0; const vez = this.vez = (this.vez || 0) + 1;
+    while (t <= m) {
+      const l = this.Q.get(i * 1000 + j); if (l) for (let n = 0; n < l.length; n++) { const s = l[n]; if (s.vez === vez) continue; s.vez = vez; m = this._raioEm(s, o, d, m, gordo); }
+      if (tx < tz) { t = tx; tx += ex; i += sx; } else { t = tz; tz += ez; j += sz; }
     }
     return m;
   }
+  _raioEm(s, o, d, m, gordo) { // um sólido só: os 6 lados da caixa e, na pedra e na rampa, os lados a mais
+    const ox = o.x, oy = o.y, oz = o.z, dx = d.x, dy = d.y, dz = d.z; for (let volta = 0; volta < 2; volta++) { const e = volta ? .02 : gordo; let a = -1e9, b = 1e9; // se já começa encostado, testa de novo sem a folga
+      if (abs(dx) < 1e-9) { if (ox > s.x1 + e || ox < s.x0 - e) return m; } else { const u = (s.x0 - e - ox) / dx, v = (s.x1 + e - ox) / dx; a = max(a, min(u, v)); b = min(b, max(u, v)); }
+      if (abs(dy) < 1e-9) { if (oy > s.y1 + e || oy < s.y0 - e) return m; } else { const u = (s.y0 - e - oy) / dy, v = (s.y1 + e - oy) / dy; a = max(a, min(u, v)); b = min(b, max(u, v)); }
+      if (abs(dz) < 1e-9) { if (oz > s.z1 + e || oz < s.z0 - e) return m; } else { const u = (s.z0 - e - oz) / dz, v = (s.z1 + e - oz) / dz; a = max(a, min(u, v)); b = min(b, max(u, v)); }
+      if (a > b || b < 0 || a >= m) return m;
+      const L = s.planos || (s.planos = planosDe(s)); for (let i = 0; i < L.length; i++) { const q = L[i], dist = q[3] + e - (q[0] * ox + q[1] * oy + q[2] * oz), v = q[0] * dx + q[1] * dy + q[2] * dz; if (abs(v) < 1e-9) { if (dist < 0) return m; } else if (v < 0) a = max(a, dist / v); else b = min(b, dist / v); }
+      if (a > b || b < 0) return m; if (a < 0) continue; if (a < m) { this.pego = s; return a; } return m; }
+    return m;
+  }
 }
+const planosDe = s => { const l = []; if (s.pedra) l.push(...s.pedra.lados); if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; l.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); } return l; };
 
 // o desenho: tudo numa malha só, cinza liso
 export function criarPista(T, solidos = PISTA) {

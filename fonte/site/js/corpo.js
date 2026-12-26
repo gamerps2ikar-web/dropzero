@@ -17,6 +17,7 @@ export const giro = (frente = 0, vira = 0, tomba = 0, q = Q()) => q.setFromEuler
 const _m = new T.Matrix4(), _a = V(), _b = V(), _c = V();
 export const quadro = (d, n, q = Q()) => { _a.copy(d).normalize(); _b.copy(n).addScaledVector(_a, -n.dot(_a)).normalize(); _c.crossVectors(_a, _b); return q.setFromRotationMatrix(_m.makeBasis(_a, _b, _c)); };
 
+/* nomes dos ossos de cada lado já prontos: juntar texto em todo quadro custa memória */ export const NM = Object.fromEntries(['E', 'D'].map(s => [s, Object.fromEntries('braco ante coxa pe canela mao punho ombro viril joelho ponta cotov anteM clav torn torcao'.split(' ').map(n => [n, n + s]))]));
 const LADOS = ['E', 'D'], DEDOS = ['indi', 'medio', 'anel', 'mini', 'poleg'];
 
 export const novaPose = () => ({
@@ -74,21 +75,26 @@ export class Corpo {
     const { W, P, aj } = this, R = _r1, gira = (pivo, lista, pos) => { for (const n of lista) W[n].premultiply(R); for (const n of pos) P[n].sub(pivo).applyQuaternion(R).add(pivo); };
     const noOsso = (o, A) => R.copy(W[o]).multiply(A).multiply(_q2.copy(W[o]).invert()), dobra = this.dobra = this.dobra || {};
     if (aj.cabeca) { giro(-aj.cabeca[1], aj.cabeca[0], 0, _q); noOsso('peito', _q); W.cabeca.premultiply(R); R.slerp(_id, .5); W.pescoco.premultiply(R); P.cabeca.sub(P.pescoco).applyQuaternion(R).add(P.pescoco); }
-    const chao = () => { let y = 9; for (const s of LADOS) for (const z of [-.058, .124]) y = Math.min(y, _v.set(0, -.09, z).applyQuaternion(W['pe' + s]).y + P['pe' + s].y); return y; }, antes = chao(); let mexeu = false;
+    const chao = () => { let y = 9; for (const s of LADOS) for (const z of [-.058, .124]) y = Math.min(y, _v.set(0, -.09, z).applyQuaternion(W[NM[s].pe]).y + P[NM[s].pe].y); return y; }, antes = chao(); let mexeu = false;
     for (const s of LADOS) {
       const junta = (nome, m, cima, baixo, lista, pos) => { // cotovelo e joelho: dobradiça com limite
         const f = Math.acos(clamp(_u.copy(m.d1).applyQuaternion(W[cima]).dot(_w.copy(m.d2).applyQuaternion(W[baixo])), -1, 1)) / G; dobra[nome] = f; const a = aj[nome]; if (!a) return;
         R.setFromAxisAngle(_u.copy(m.h).applyQuaternion(W[cima]), (clamp(f + a, 1, 148) - f) * G); gira(P[baixo], lista, pos);
       };
-      const br = ['ante' + s, 'anteM' + s, 'punho' + s, 'mao' + s], pn = ['canela' + s, 'pe' + s, 'ponta' + s];
-      if (aj['ombro' + s]) { noOsso('peito', aj['ombro' + s]); gira(P['braco' + s], ['braco' + s, ...br], ['ante' + s, 'mao' + s]); W['ombro' + s].slerpQuaternions(W['clav' + s], W['braco' + s], .5); }
-      junta('cotov' + s, this.braco[s], 'braco' + s, 'ante' + s, br, ['mao' + s]); W['cotov' + s].slerpQuaternions(W['braco' + s], W['ante' + s], .5);
-      if (aj['punho' + s]) { const b = this.maoBind[s]; _u.crossVectors(b.N, b.D).applyQuaternion(W['mao' + s]); W['mao' + s].premultiply(R.setFromAxisAngle(_u, aj['punho' + s] * G)); }
-      if (aj['viril' + s]) { mexeu = true; noOsso('quadril', aj['viril' + s]); gira(P['coxa' + s], ['coxa' + s, ...pn], ['canela' + s, 'pe' + s]); W['viril' + s].slerpQuaternions(W.quadril, W['coxa' + s], .5); }
-      if (aj['joelho' + s]) mexeu = true; junta('joelho' + s, this.perna[s], 'coxa' + s, 'canela' + s, pn, ['pe' + s]); W['joelho' + s].slerpQuaternions(W['coxa' + s], W['canela' + s], .5);
-      if (aj['torn' + s]) { mexeu = true; R.setFromAxisAngle(_u.copy(X1).applyQuaternion(W['pe' + s]), -aj['torn' + s] * G); W['pe' + s].premultiply(R); W['ponta' + s].premultiply(R); }
+      const br = [NM[s].ante, NM[s].anteM, NM[s].punho, NM[s].mao], pn = [NM[s].canela, NM[s].pe, NM[s].ponta];
+      if (aj[NM[s].ombro]) { noOsso('peito', aj[NM[s].ombro]); gira(P[NM[s].braco], [NM[s].braco, ...br], [NM[s].ante, NM[s].mao]); W[NM[s].ombro].slerpQuaternions(W[NM[s].clav], W[NM[s].braco], .5); }
+      junta(NM[s].cotov, this.braco[s], NM[s].braco, NM[s].ante, br, [NM[s].mao]); W[NM[s].cotov].slerpQuaternions(W[NM[s].braco], W[NM[s].ante], .5);
+      if (aj[NM[s].punho]) { const b = this.maoBind[s]; _u.crossVectors(b.N, b.D).applyQuaternion(W[NM[s].mao]); W[NM[s].mao].premultiply(R.setFromAxisAngle(_u, aj[NM[s].punho] * G)); }
+      if (aj[NM[s].viril]) { mexeu = true; noOsso('quadril', aj[NM[s].viril]); gira(P[NM[s].coxa], [NM[s].coxa, ...pn], [NM[s].canela, NM[s].pe]); W[NM[s].viril].slerpQuaternions(W.quadril, W[NM[s].coxa], .5); }
+      if (aj[NM[s].joelho]) mexeu = true; junta(NM[s].joelho, this.perna[s], NM[s].coxa, NM[s].canela, pn, [NM[s].pe]); W[NM[s].joelho].slerpQuaternions(W[NM[s].coxa], W[NM[s].canela], .5);
+      if (aj[NM[s].torn]) { mexeu = true; R.setFromAxisAngle(_u.copy(X1).applyQuaternion(W[NM[s].pe]), -aj[NM[s].torn] * G); W[NM[s].pe].premultiply(R); W[NM[s].ponta].premultiply(R); }
     }
     if (mexeu) { const d = antes - chao(); for (const n of this.nomes) P[n].y += d; } // ele continua com um pé no chão
+  }
+
+  _listas() { // quem gira com quem, montado uma vez só
+    if (this.feitas) return this.feitas; const { O, pais } = this.b, falanges = []; for (const s of LADOS) DEDOS.forEach((d, i) => [.95, 1.1, .75].forEach((k, j) => falanges.push({ o: O[d + (j + 1) + s], eixo: this.eixos[s][i], s, i, k: (i < 4 ? k : [.55, .8, .9][j]) * G })));
+    return this.feitas = { falanges, ossos: this.nomes.filter(n => !/\d[ED]$/.test(n)).map(n => ({ o: O[n], w: this.W[n], wp: pais[n] ? this.W[pais[n]] : null })) };
   }
 
   resolver(p) {
@@ -104,50 +110,46 @@ export class Corpo {
     for (const s of LADOS) {
       const k = s === 'E' ? 1 : -1;
       // perna
-      const c = this._filho('coxa' + s), pe = p.pe[s];
-      this._dois(this.perna[s], c, pe.p, pe.polo, W['coxa' + s], W['canela' + s], P['canela' + s]);
-      W['viril' + s].slerpQuaternions(W.quadril, W['coxa' + s], .5); W['joelho' + s].slerpQuaternions(W['coxa' + s], W['canela' + s], .5);
-      this._filho('pe' + s); W['pe' + s].copy(pe.r); W['ponta' + s].copy(pe.r).multiply(_q.setFromAxisAngle(X1, pe.ponta));
+      const c = this._filho(NM[s].coxa), pe = p.pe[s];
+      this._dois(this.perna[s], c, pe.p, pe.polo, W[NM[s].coxa], W[NM[s].canela], P[NM[s].canela]);
+      W[NM[s].viril].slerpQuaternions(W.quadril, W[NM[s].coxa], .5); W[NM[s].joelho].slerpQuaternions(W[NM[s].coxa], W[NM[s].canela], .5);
+      this._filho(NM[s].pe); W[NM[s].pe].copy(pe.r); W[NM[s].ponta].copy(pe.r).multiply(_q.setFromAxisAngle(X1, pe.ponta));
       // clavícula acompanha o braço
-      const cl = 'clav' + s, m = p.mao[s], O = p.ombro[s];
+      const cl = NM[s].clav, m = p.mao[s], O = p.ombro[s];
       this._filho(cl);
-      const base = _v.copy(this.off['braco' + s]).applyQuaternion(W.peito).add(P[cl]);
+      const base = _v.copy(this.off[NM[s].braco]).applyQuaternion(W.peito).add(P[cl]);
       const alvoM = _alvoM.copy(m.p).add(leva), u = _u.subVectors(alvoM, base).applyQuaternion(_q.copy(W.peito).invert()); const Lu = u.length(); u.multiplyScalar(1 / (Lu || 1));
       const cot = _w.copy(m.polo).applyQuaternion(_q); // o cotovelo alto também sobe o ombro
       const alto = clamp(u.y * .55 + cot.y * .55 + .10, -.15, 1), sobe = O.sobe + 30 * suave(-.15, 1, alto) - 3, frente = O.frente + 20 * suave(.15, 1, u.z) * clamp(Lu / .5) - 12 * suave(.1, .9, -u.z) + 9 * suave(.1, .8, -u.x * k) * clamp(u.z + .6);
       W[cl].copy(W.peito).multiply(_q2.setFromAxisAngle(Z1, sobe * G * k)).multiply(_q2.setFromAxisAngle(Y1, -frente * G * k));
-      const o = this._filho('braco' + s);
-      this._dois(this.braco[s], o, alvoM, m.polo, W['braco' + s], W['ante' + s], P['ante' + s]);
-      W['ombro' + s].slerpQuaternions(W[cl], W['braco' + s], .5); W['cotov' + s].slerpQuaternions(W['braco' + s], W['ante' + s], .5);
-      W['mao' + s].copy(m.r);
+      const o = this._filho(NM[s].braco);
+      this._dois(this.braco[s], o, alvoM, m.polo, W[NM[s].braco], W[NM[s].ante], P[NM[s].ante]);
+      W[NM[s].ombro].slerpQuaternions(W[cl], W[NM[s].braco], .5); W[NM[s].cotov].slerpQuaternions(W[NM[s].braco], W[NM[s].ante], .5);
+      W[NM[s].mao].copy(m.r);
       // a torção do punho se espalha pelo antebraço
-      const r = _q.copy(W['ante' + s]).invert().multiply(m.r), ax = this.braco[s].d2, pr = r.x * ax.x + r.y * ax.y + r.z * ax.z; let a = 2 * Math.atan2(pr, r.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI;
-      this['torcao' + s] = a / G;
-      W['anteM' + s].copy(W['ante' + s]).multiply(_q2.setFromAxisAngle(ax, a * .46)); W['punho' + s].copy(W['ante' + s]).multiply(_q2.setFromAxisAngle(ax, a * .92));
-      this._filho('mao' + s);
+      const r = _q.copy(W[NM[s].ante]).invert().multiply(m.r), ax = this.braco[s].d2, pr = r.x * ax.x + r.y * ax.y + r.z * ax.z; let a = 2 * Math.atan2(pr, r.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI;
+      this[NM[s].torcao] = a / G;
+      W[NM[s].anteM].copy(W[NM[s].ante]).multiply(_q2.setFromAxisAngle(ax, a * .46)); W[NM[s].punho].copy(W[NM[s].ante]).multiply(_q2.setFromAxisAngle(ax, a * .92));
+      this._filho(NM[s].mao);
     }
     if (this.aj) this._ajustar();
     // passa os giros para os ossos
-    const { O, pais } = this.b;
+    const { O } = this.b;
     O.quadril.position.copy(P.quadril);
-    for (const n of this.nomes) {
-      const pai = pais[n]; if (/\d[ED]$/.test(n)) continue;
-      if (!pai) O[n].quaternion.copy(W[n]); else O[n].quaternion.copy(_q.copy(W[pai]).invert().multiply(W[n]));
-    }
-    for (const s of LADOS) DEDOS.forEach((d, i) => {
-      const f = p.dedos[s][i], e = this.eixos[s][i], partes = i < 4 ? [.95, 1.1, .75] : [.55, .8, .9];
-      for (let j = 0; j < 3; j++) O[d + (j + 1) + s].quaternion.setFromAxisAngle(e, f * partes[j] * G);
-    });
+    const { ossos, falanges } = this._listas();
+    for (let i = 0; i < ossos.length; i++) { const e = ossos[i]; if (!e.wp) e.o.quaternion.copy(e.w); else e.o.quaternion.copy(e.wp).invert().multiply(e.w); }
+    for (let i = 0; i < falanges.length; i++) { const e = falanges[i]; e.o.quaternion.setFromAxisAngle(e.eixo, p.dedos[e.s][e.i] * e.k); }
   }
 }
 const _leva = V(), _alvoM = V(), _d = V(), _k = V(), _n = V(), _t1 = V(), _t2 = V(), _v = V(), _u = V(), _w = V(), _q = Q(), _q2 = Q(), _r1 = Q(), _id = Q();
 
+const MAOPE = ['mao', 'pe'];
 // mistura duas poses (usada nas transições)
 export function misturar(a, b, t, o) {
-  o.quadP.lerpVectors(a.quadP, b.quadP, t); for (const k of ['quadR', 'peitoR', 'cabR']) o[k].slerpQuaternions(a[k], b[k], t);
+  o.quadP.lerpVectors(a.quadP, b.quadP, t); o.quadR.slerpQuaternions(a.quadR, b.quadR, t); o.peitoR.slerpQuaternions(a.peitoR, b.peitoR, t); o.cabR.slerpQuaternions(a.cabR, b.cabR, t);
   for (const s of LADOS) {
-    for (const k of ['sobe', 'frente']) o.ombro[s][k] = mix(a.ombro[s][k], b.ombro[s][k], t);
-    for (const m of ['mao', 'pe']) { o[m][s].p.lerpVectors(a[m][s].p, b[m][s].p, t); o[m][s].r.slerpQuaternions(a[m][s].r, b[m][s].r, t); o[m][s].polo.lerpVectors(a[m][s].polo, b[m][s].polo, t); }
+    o.ombro[s].sobe = mix(a.ombro[s].sobe, b.ombro[s].sobe, t); o.ombro[s].frente = mix(a.ombro[s].frente, b.ombro[s].frente, t);
+    for (const m of MAOPE) { o[m][s].p.lerpVectors(a[m][s].p, b[m][s].p, t); o[m][s].r.slerpQuaternions(a[m][s].r, b[m][s].r, t); o[m][s].polo.lerpVectors(a[m][s].polo, b[m][s].polo, t); }
     o.pe[s].ponta = mix(a.pe[s].ponta, b.pe[s].ponta, t);
     for (let i = 0; i < 5; i++) o.dedos[s][i] = mix(a.dedos[s][i], b.dedos[s][i], t);
   }

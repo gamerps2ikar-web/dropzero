@@ -42,7 +42,7 @@ export function criarGelo({ cena, jogador: B, amigos }) {
     espera -= dt; const soma = new Map(dei);
     for (const a of amigos.lista) {
       const { g, h } = a.dados || {}; if (Array.isArray(h)) for (const e of h.slice(-10)) if (Array.isArray(e) && typeof e[0] === 'string' && num(e[1])) soma.set(e[0], (soma.get(e[0]) || 0) + max(0, e[1]));
-      a.gelo = new Set(); const dele = num(a.dados?.t) ? 't' + a.dados.t : a.peer; if (Array.isArray(g)) for (const e of g.slice(0, MAX)) { if (!Array.isArray(e) || e.length < 5 || !e.slice(0, 5).every(num)) continue; const id = dele + ':' + e[0]; a.gelo.add(id); if (!lista.has(id) && !quebradas.has(id)) poe(dele, e[0], min(33, max(-33, e[1])), min(9, max(-1, e[2])), min(33, max(-33, e[3])), e[4], eu.skin(a)); }
+      a.gelo = new Set(); const dele = num(a.dados?.t) ? 't' + a.dados.t : a.peer; if (Array.isArray(g)) for (const e of g.slice(0, MAX)) { if (!Array.isArray(e) || e.length < 5 || !e.slice(0, 5).every(num)) continue; const id = dele + ':' + e[0]; a.gelo.add(id); if (!lista.has(id) && !quebradas.has(id)) { const A = amigos.area, k = A.l + 1; poe(dele, e[0], min(A.x + k, max(A.x - k, e[1])), min(20, max(-1, e[2])), min(A.z + k, max(A.z - k, e[3])), e[4], eu.skin(a)); } }
     }
     for (const w of [...lista.values()]) {
       w.idade += dt; const minha = w.minha, a = minha ? null : amigos.lista.find(q => q.gelo?.has(w.id)); w.levou = soma.get(w.id) || 0;

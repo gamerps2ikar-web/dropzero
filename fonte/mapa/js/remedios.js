@@ -19,6 +19,7 @@ const FORMA = {
 // a parede de gelo do jeito que ele segura na mão
 let gGranada = null, mGranada = null; export const criarGranada = () => { gGranada ||= FORMA.gelo().translate(0, -.18, 0).scale(.40, .40, .40); mGranada ||= new T.MeshLambertMaterial({ vertexColors: true, emissive: '#2a7fb0', emissiveIntensity: .35 }); const m = new T.Mesh(gGranada, mGranada); m.visible = false; m.castShadow = true; return m; };
 
+export { FORMA as FORMAS, pecas };
 export function criarRemedios({ cena, b, jogador: B, cmd, trilha, gelo }) {
   const eu = { tem: { kit: 0, inala: 0, gelo: 0 }, usando: null, ger: LUGARES.map(() => 0) }, tipos = Object.keys(REMEDIOS), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), aviso = $('pegou'); let tAviso = 0, dito = '';
   const itens = LUGARES.map(([tipo, x, z], i) => { const [a, c] = trilha.ponto(trilha.perto(x, z)); return { tipo, x: a, z: c, y: cena.mundo.chao(a, c, .4), vira: i * 1.9, some: 0 }; }), malhas = {}; eu.itens = itens;
@@ -27,7 +28,7 @@ export function criarRemedios({ cena, b, jogador: B, cmd, trilha, gelo }) {
   const conta = () => { for (const t of tipos) { const e = $(REMEDIOS[t].bot), sem = t === 'gelo' && eu.infinito, n = sem ? '∞' : eu.tem[t]; if (!e) continue; e.dataset.n = n; e.querySelector('em').textContent = n; e.setAttribute('aria-label', `${REMEDIOS[t].nome}: ${sem ? 'infinito' : n}`); } };
   const fala = t => { if (!aviso) return; aviso.textContent = dito = t; tAviso = 1.4; };
   gelo.aoNegar = () => fala('Muito longe. Mire mais para baixo'); eu.fala = fala; eu.para = () => { if (!eu.usando) return; $(REMEDIOS[eu.usando.tipo].bot)?.setAttribute('aria-pressed', false); eu.usando = null; };
-  eu.mais = (t, n) => { eu.tem[t] = max(0, min(REMEDIOS[t].cabe, eu.tem[t] + n)); conta(); };
+  eu.mais = (t, n) => { eu.tem[t] = max(0, min(eu.semLimite ? 999 : REMEDIOS[t].cabe, eu.tem[t] + n)); conta(); }; // semLimite: no Battle Royale cabe quantos ele achar
   eu.infinito = false; eu.semFim = sim => { eu.infinito = !!sim; conta(); }; // gelo infinito: regra da sala (no treino é sempre)
   eu.zera = novoRound => { eu.para(); for (const t of tipos) if (!novoRound || t !== 'gelo') eu.tem[t] = 0; /* o gelo comprado passa para o round seguinte; quem morreu perde (lojinha.js) */ for (const i of itens) if (i.some > 0) { i.some = 0; poe(i); } fala(''); conta(); };
   eu.renasce = () => { if (B.alvo === 'gelo') { B.golpe = null; B.comecarCom(B.antes); } conta(); };
@@ -37,8 +38,8 @@ export function criarRemedios({ cena, b, jogador: B, cmd, trilha, gelo }) {
   // o que os outros já pegaram; na primeira vez que vejo alguém só copio a conta, sem sumir com os itens
   eu.ouve = (l, novo) => { if (!Array.isArray(l)) return; itens.forEach((i, k) => { const g = l[k]; if (!Number.isInteger(g) || g <= eu.ger[k] || g > 1e6) return; eu.ger[k] = g; if (!novo) { i.some = REPOE; poe(i); } }); };
   eu.passo = (dt, vale) => { // vale: tem partida acontecendo
-    eu.pode = vale; for (const t of tipos) if (malhas[t].visible !== vale) malhas[t].visible = vale; tAviso -= dt; if (tAviso <= 0 && dito) aviso.textContent = dito = ''; if (!vale) { eu.para(); return; } const d = eu.duelo;
-    itens.forEach((i, k) => {
+    eu.pode = vale; for (const t of tipos) { const v = vale && !eu.semChao; if (malhas[t].visible !== v) malhas[t].visible = v; } tAviso -= dt; if (tAviso <= 0 && dito) aviso.textContent = dito = ''; if (!vale) { eu.para(); return; } const d = eu.duelo;
+    if (!eu.semChao) itens.forEach((i, k) => { // semChao: no Battle Royale os itens são outros (br.js)
       if (i.some > 0) { if ((i.some -= dt) <= 0) { i.some = 0; poe(i); } return; } if (d.morto || d.caido || hypot(i.x - B.pos.x, i.z - B.pos.z) > .95 || abs(i.y - B.pos.y) > 1.2) return;
       const r = REMEDIOS[i.tipo]; if (eu.tem[i.tipo] >= r.cabe) { if (dito === '') fala(`${r.nome}: não cabe mais`); return; } eu.tem[i.tipo]++; eu.ger[k]++; i.some = REPOE; poe(i); conta(); fala(`Pegou ${r.nome.toLowerCase()}`); eu.aoPegar?.(i.tipo); });
     const u = eu.usando; if (!u) return; const r = REMEDIOS[u.tipo]; if (d.morto || d.caido || cmd.tiro || B.recarga) return eu.para();

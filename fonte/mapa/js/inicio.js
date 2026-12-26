@@ -1,7 +1,7 @@
 // Junta o mapa, o outro boneco e a mira que gruda com o jogo de movimentos.
 import { comecar } from './principal.js';
 import { Mundo } from './pista.js';
-import { criarCenario, SOLIDOS, LADO } from './mapa.js';
+import { criarCenario, SOLIDOS } from './mapa.js';
 import { criarBot } from './bot.js';
 import { criarIma } from './ima.js';
 import { criarRemedios, criarGranada } from './remedios.js';
@@ -12,26 +12,26 @@ import { criarDuelo } from './duelo.js';
 import { criarRounds } from './rounds.js';
 import { aparelho } from './aparelho.js';
 import { partes } from './roupa.js';
-const T = window.THREE, $ = i => document.getElementById(i), L = LADO - .85; let cenario;
+const T = window.THREE, $ = i => document.getElementById(i); let cenario;
 const ORDENS = [['livre', 'livre'], ['vem', 'vem'], ['foge', 'foge'], ['parado', 'parado']];
 // sombra feita com poucos triângulos, e corpo mais simples quando ele está longe
 const prontas = {}, aliviar = (j, b, geo, cena) => {
   const g = i => prontas[i] ||= (() => { const t = atob(j[i]), a = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) a[k] = t.charCodeAt(k); const n = new T.BufferGeometry(); for (const k in geo.attributes) n.setAttribute(k, geo.attributes[k]); n.setIndex(new T.BufferAttribute(new Uint16Array(a.buffer), 1)); return n; })();
   const nova = (geom, mat) => { const m = new T.SkinnedMesh(geom, mat); m.bind(b.malha.skeleton, b.malha.bindMatrix); m.frustumCulled = false; b.raiz.add(m); return m; };
   const sombra = nova(g('sombra'), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sombra.castShadow = true; b.malha.castShadow = false; b.malha.userData.leve = true; const longe = nova(g('longe'), b.malha.material); longe.receiveShadow = true; longe.visible = false; const minimo = nova(sombra.geometry, b.malha.material); minimo.visible = false; partes(b, longe, sombra, minimo);
-  return (n, leve) => { sombra.visible = !leve; b.malha.visible = n === 0; longe.visible = n === 1; minimo.visible = n === 2; }; // 0 inteiro, 1 simples, 2 bem simples
+  return (n, leve) => { sombra.visible = !leve && n < 4; b.malha.visible = n === 0; longe.visible = n === 1; minimo.visible = n === 2; }; // 0 inteiro, 1 simples, 2 bem simples, 3 fora da tela (só a sombra), 4 nem a sombra
 };
 comecar({
   mundo: new Mundo(SOLIDOS), cenario: (...a) => cenario = criarCenario(...a), inicio: [0, -24, 0], longe: 420, voo: 58, pr: 1.6, prMin: .8,
-  limite: p => { p.x = Math.min(L, Math.max(-L, p.x)); p.z = Math.min(L, Math.max(-L, p.z)); },
+  limite: p => { const A = window.mapa?.amigos.area; if (!A) return; p.x = Math.min(A.x + A.l, Math.max(A.x - A.l, p.x)); p.z = Math.min(A.z + A.l, Math.max(A.z - A.l, p.z)); },
   depois({ B, cena, dados, cmd }) {
     const bot = criarBot({ dados, cena, jogador: B }), foco = { b: bot.b, B: bot.B }, ima = criarIma({ cena, jogador: B, bot: foco, cmd });
     // quem está no mapa além de mim: os amigos ou, se não tem ninguém, o boneco que anda sozinho
-    let outros = [bot]; const arruma = () => { outros = amigos.lista.length ? amigos.lista : [bot]; bot.b.raiz.visible = outros[0] === bot && !duelo.equipe; bot.aliado = !!duelo.equipe; $('bBot').hidden = outros[0] !== bot; cenario.bonecos.splice(0, 9, ...outros.map(o => o.B.pos)); cenario.corpos.splice(0, 9, B, ...outros.map(o => o.B)); if (!outros.some(o => o.B === foco.B)) { foco.b = outros[0].b; foco.B = outros[0].B; } };
+    let outros = [bot]; const arruma = () => { outros = amigos.lista.length ? amigos.lista : [bot]; bot.b.raiz.visible = outros[0] === bot && !duelo.equipe && !duelo.br; bot.aliado = !!duelo.equipe || !!duelo.br; $('bBot').hidden = outros[0] !== bot; cenario.bonecos.splice(0, 9, ...outros.map(o => o.B.pos)); cenario.corpos.splice(0, 9, B, ...outros.map(o => o.B)); if (!outros.some(o => o.B === foco.B)) { foco.b = outros[0].b; foco.B = outros[0].B; } };
     // onde nascer: o lugar mais longe dos inimigos, virado para o meio do mapa
     // nos times cada um nasce do seu lado (vaga: o lugar na fila do time, no começo da partida)
     const BASE = [[[0, -24], [-9, -25], [9, -25], [-17, -24], [-27, -10], [27, -11]], [[0, 22], [-9, 24], [9, 24], [17, 23], [27, 11], [-27, 12]]];
-    const VOLTA = [[0, -24], [0, 22], [-27, 0], [27, 0]], nascer = vaga => { let m = null, n = -1e9; const E = duelo.equipe, L = E ? vaga >= 0 ? [BASE[duelo.time][vaga % 4]] : BASE[duelo.time] : VOLTA; for (const [x, z] of L) { const de = l => Math.min(99, ...l.map(a => Math.hypot(a.B.pos.x - x, a.B.pos.z - z))), q = Math.min(E ? 34 : 99, de(amigos.lista.filter(a => !a.aliado))) + Math.random() * 6 - (E && de(amigos.lista) < 2 ? 50 : 0); if (q > n) { n = q; m = [x, z]; } } const [a, b] = bot.trilha.ponto(bot.trilha.perto(...m)), vira = Math.atan2(-a, -b); B.colocar(a, b, vira); cena.giroY = vira - Math.PI; cena.giroX = .09; };
+    const VOLTA = [[0, -24], [0, 22], [-27, 0], [27, 0]], nascer = vaga => { if (duelo.br && !duelo.br.espera) return; let m = null, n = -1e9; const E = duelo.equipe, L = E ? vaga >= 0 ? [BASE[duelo.time][vaga % 4]] : BASE[duelo.time] : VOLTA; for (const [x, z] of L) { const de = l => Math.min(99, ...l.map(a => Math.hypot(a.B.pos.x - x, a.B.pos.z - z))), q = Math.min(E ? 34 : 99, de(amigos.lista.filter(a => !a.aliado))) + Math.random() * 6 - (E && de(amigos.lista) < 2 ? 50 : 0); if (q > n) { n = q; m = [x, z]; } } const [a, b] = bot.trilha.ponto(bot.trilha.perto(...m)), vira = Math.atan2(-a, -b); B.colocar(a, b, vira); cena.giroY = vira - Math.PI; cena.giroX = .09; };
     const amigos = criarAmigos({ dados, cena, jogador: B, cmd, aoEntrar: a => { arruma(a); if (!duelo.equipe && amigos.meu > a.peer && Math.hypot(a.B.pos.x - B.pos.x, a.B.pos.z - B.pos.z) < 3) nascer(); }, aoSair: arruma, lugares: () => nascer() }), gelo = criarGelo({ cena, jogador: B, amigos }), remedios = criarRemedios({ cena, b: B.b, jogador: B, cmd, trilha: bot.trilha, gelo }), duelo = criarDuelo({ cena, b: B.b, jogador: B, amigos, nascer, remedios, gelo }), bots = criarBots({ cena, jogador: B, amigos, duelo, gelo, trilha: bot.trilha, BASE }), rounds = $('bLevanta') ? criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedios, nascer }) : null; { const x = amigos.extra; amigos.extra = () => ({ ...x(), ...bots.manda(), ...rounds?.manda() }); } arruma(); window.mapa = { bot, bots, ima, cenario, amigos, duelo, remedios, gelo, rounds }; window.CMD = cmd;
     B.usar('fuzil'); B.b.raiz.add(B.gelo = criarGranada()); cena.aoAliviar = n => cenario.aliviar(n);
     // gráfico: leve ou normal, lembrado no aparelho; e o contador de quadros por segundo
@@ -53,12 +53,12 @@ comecar({
       const naTela = lobby?.passo(dt, real), onde = lobby ? lobby.onde : 'partida'; if (onde === 'lobby') quente = 0; else if (++quente === 4) esquentar(); // na contagem, antes de a partida valer
       if (naTela) { fora = true; return; } if (fora) { fora = false; cena.remedir(); } // a partida pesa diferente da tela inicial: mede de novo
       if (dt > 0 && outros[0] === bot && !bot.aliado) bot.passo(dt); bots.passo(real); amigos.passo(real); duelo.passo(real); rounds?.passo(real);
-      let perto = 1e9, novo = foco; cena.cam.getWorldDirection(o); let vivos = 0; for (const q of outros) { d.copy(q.B.pos).sub(cena.cam.position); d.y += 1.1; const l = d.length(), z = l * (cena.perto > .5 ? .45 : 1); if (leves) leves[1](q.b)(leve ? z > (nivel === 'turbo' ? 5 : 16) ? 2 : 1 : z > 12 ? 1 : 0, leve); const a = d.angleTo(o) + (q.caido ? .20 : 0); if (q.morto || q.aliado) continue; vivos++; if (a < perto) { perto = a; novo = q; } }
+      let perto = 1e9, novo = foco; cena.cam.getWorldDirection(o); const canto = Math.atan(Math.tan(cena.cam.fov * Math.PI / 360) * Math.hypot(1, cena.cam.aspect)) + .16; let vivos = 0; for (const q of outros) { d.copy(q.B.pos).sub(cena.cam.position); d.y += 1.1; const l = d.length(), z = l * (cena.perto > .5 ? .45 : 1); const a0 = d.angleTo(o), a = a0 + (q.caido ? .20 : 0); q.fora = l > 3 && a0 > canto + 1.3 / l; if (leves) leves[1](q.b)(q.fora ? l > 14 ? 4 : 3 : leve ? z > (nivel === 'turbo' ? 5 : 16) ? 2 : 1 : z > 12 ? 1 : 0, leve); if (q.morto || q.aliado || q.b.raiz.visible === false) continue; vivos++; if (a < perto) { perto = a; novo = q; } }
       if ((!ima.grudada || !vivos || outros.some(q => q.B === foco.B && q.morto)) && novo.B !== foco.B) { foco.b = novo.b; foco.B = novo.B; } ima.passo(dt > 0 && vivos && !duelo.morto && !duelo.caido ? real : 0); mira.classList.toggle('alvo', ima.sobre);
       const g = ima.ponto && cmd.tiro ? ima.ponto.nome : ''; if (g !== ultimo) { ultimo = g; grudou.textContent = g; } grudou.style.top = cena.meio + 'px';
       // plaquinha em cima dele, só quando dá para ver
       tags.forEach((tag, i) => { const q = outros[i]; if (!q) { tag.hidden = true; return; } q.b.O.cabeca.getWorldPosition(v); v.y += .42; const l = d.copy(v).sub(cena.cam.position).length(); if ((q.espera = (q.espera || 0) - real) < 0) { q.espera = .12; q.vendo = cena.mundo.raio(cena.cam.position, d.divideScalar(l), l, .01) > l - .2; } v.project(cena.cam);
-        const amigo = q !== bot, sim = (q.vendo || q.aliado && amigo) && q.B !== cena.assiste && !q.morto && !(q === bot && q.aliado) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.02 && l > (q.aliado ? 1.5 : 3); tag.hidden = !sim; if (sim) { tag.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; const m = (amigo ? (q.nome || (outros.length > 1 ? `Inimigo ${i + 1}` : 'Inimigo')) + ' · ' + (q.caido ? 'caído · ' : q.escudo ? 'protegido · ' : '') : '') + Math.round(q.dist) + ' m'; const mau = amigo || !!duelo.treino; tag.classList.toggle('mau', mau); tag.classList.toggle('ali', !!q.aliado); tag.classList.toggle('caido', !!q.caido); if (mau) tag.style.setProperty('--v', q.vida / (q.caido ? 100 : 200)); if (tag.firstChild.textContent !== m) tag.firstChild.textContent = m; } });
+        const amigo = q !== bot, sim = !duelo.br?.semNome && (q.vendo || q.aliado && amigo) && q.B !== cena.assiste && !q.morto && !(q === bot && q.aliado) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.02 && l > (q.aliado ? 1.5 : 3); tag.hidden = !sim; if (sim) { tag.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; const m = (amigo ? (q.nome || (outros.length > 1 ? `Inimigo ${i + 1}` : 'Inimigo')) + ' · ' + (q.caido ? 'caído · ' : q.escudo ? 'protegido · ' : '') : '') + Math.round(q.dist) + ' m'; const mau = amigo || !!duelo.treino; tag.classList.toggle('mau', mau); tag.classList.toggle('ali', !!q.aliado); tag.classList.toggle('caido', !!q.caido); if (mau) tag.style.setProperty('--v', q.vida / (q.caido ? 100 : 200)); if (tag.firstChild.textContent !== m) tag.firstChild.textContent = m; } });
     };
   },
 });

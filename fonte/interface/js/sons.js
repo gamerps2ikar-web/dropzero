@@ -25,6 +25,9 @@ export function criarSons(vol) { // vol(tipo) -> 0 a 1
     curou() { const g = saida('passos', .45); if (g) [523, 784].forEach((f, i) => nota(g, 'sine', f, f, .16, .7, i * .09)); },
     acerto(capa) { const g = saida('tiros', .3); if (g) nota(g, 'sine', capa ? 1500 : 980, capa ? 1900 : 900, .06, .8); },
     premio() { const g = saida('menu', .32); if (g) [523, 659, 784, 1047].forEach((f, i) => nota(g, 'triangle', f, f, .2, .6, i * .085)); },
+    vento() { const g = saida('passos', .8); if (g) sopro(g, .39, 500, 2600, .8, .9); },
+    abre() { const g = saida('passos', .9); if (g) { sopro(g, .30, 3800, 240, 1, .8); nota(g, 'sine', 120, 60, .16, .6); } },
+    vitoria() { const g = saida('menu', .42); if (g) [[392, 0], [523, .13], [659, .26], [784, .39], [659, .56], [784, .68], [1047, .82]].forEach(([f, t], i) => { nota(g, 'triangle', f, f, i > 5 ? .7 : .2, .7, t); nota(g, 'square', f / 2, f / 2, i > 5 ? .6 : .16, .16, t); }); },
     nao() { const g = saida('menu', .25); if (g) nota(g, 'triangle', 260, 170, .14, .7); },
     recado() { const g = saida('menu', .28); if (g) { nota(g, 'sine', 740, 740, .1, .7); nota(g, 'sine', 988, 988, .14, .7, .09); } },
   };

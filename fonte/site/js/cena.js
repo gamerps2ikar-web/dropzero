@@ -75,7 +75,7 @@ export function criarCena(canvas, op = {}) {
   // se o celular engasgar, baixa a definição sozinho, em passos; c.nivel conta quantas vezes já baixou
   // se baixar não adiantar, o peso não está na definição: devolve ela e tenta o gráfico bem leve (aoTravar). Se nem isso ajudar (celular em economia de energia trava em 30), desfaz e para de tentar
   let soma = 0, n = 0, descanso = 1.5, antesM = 0, antesPr = 0, parou = false, tentou = ''; c.nivel = 0; c.fps = 0; c.prMin = op.prMin || 1;
-  const muda = pr => { c.pr = pr; c.w = 0; };
+  const muda = pr => { c.pr = pr; c.w = 0; c.medir(); }; // mede na hora: com largura zero a câmera ficava sem conta por um quadro e a tela piscava
   c.qualidade = pr => { muda(Math.min(devicePixelRatio || 1, pr)); c.nivel = 0; c.remedir(); }; c.remedir = () => { antesM = 0; tentou = ''; parou = false; soma = n = 0; descanso = 1.5; };
   c.medirFps = dt => { if ((descanso -= dt) > 0) return; soma += dt; if (++n < 40) return; const m = soma / n; soma = n = 0; c.fps = 1 / m; if (parou) return;
     if (antesM) { const ajudou = m < 1 / 48 || m < antesM * .92; if (!ajudou && tentou === 'definicao') { muda(antesPr); if (c.aoTravar?.()) { tentou = 'leve'; descanso = 1.2; } else parou = true; return; } if (tentou === 'leve') { c.aoTentar?.(ajudou); if (!ajudou) { parou = true; return; } } antesM = 0; } if (m < 1 / 48) return;
