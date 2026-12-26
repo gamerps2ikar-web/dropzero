@@ -342,3 +342,22 @@ peca('etiqueta', 'papel', caixa([.030, 1.385, -.146], [.024, .036, .0022], .001)
 peca('meia', 'meia', une(.012, incha(peForma, .0060), entre(dobra(incha(pernaB, .0065), .0016, 60, 1), .07, .235)), pesos.pe, { h: .0046, ...LADOS });
 peca('chinelo', 'sola', corta(.004, incha(peForma, .0170), (x, y) => max(y - .022, .001 - y)), pesos.pe, { h: .0044, ...LADOS });
 peca('tira', 'tira', corta(.003, incha(peForma, .0125), (x, y, z) => max(.012 - y, abs(z - .072 + (y - .05) * .5) - .034)), pesos.pe, { h: .0040, ...LADOS });
+
+g = 'caramelo'; // a skin de quem compartilha o jogo: o vira-lata caramelo, de bandana e plaquinha
+{ const cr = une(.045, elip([0, 1.716, -.016], [.110, .100, .108]), elip([0, 1.655, .022], [.092, .062, .078])), foc0 = une(.024, elip([0, 1.646, .088], [.046, .036, .050]), par(elip([.024, 1.637, .108], [.030, .027, .032])), elip([0, 1.610, .078], [.036, .020, .040])), foc = tira(.003, foc0, (x, y, z) => max(abs(y - 1.622 - 5 * x * x) - .0032, .070 - z), (x, y, z) => max(abs(x) - .0020, y - 1.652, 1.622 - y, .10 - z));
+  peca('cabeca', 'pelo', une(.02, cr, par(elip([.072, 1.632, .004], [.034, .034, .040])), entre(incha(pescoco, .004), 1.485, 1.62)), pesos.cabeca, { h: .0046, erro: .0006, borda: .15 });
+  peca('focinho', 'claro', foc, fc, { h: .0030, erro: .0003 });
+  peca('testa', 'claro', casca(cr, -.002, .005, (x, y, z) => max(abs(x) - .013 - .020 * suave(1.735, 1.665, y), y - 1.792, .02 - z), .004), fc, { h: .0036, ao: 0 });
+  peca('nariz', 'escuro', une(.010, par(elip([.010, 1.668, .134], [.015, .011, .012])), elip([0, 1.658, .137], [.010, .010, .009])), fc, { h: .0030, ao: .4 });
+  peca('olhos', 'olho', par(elip([.049, 1.712, .080], [.0215, .0265, .0145], giro(-6, 26, 0))), fc, { h: .0030, borda: 0, ao: .3 });
+  peca('brilho', 'branco', par(une(0, elip([.047, 1.722, .0935], [.0068, .0080, .0036], giro(-6, 20, 0)), esf([.057, 1.703, .0895], .0034))), fc, { h: .0018, ao: 0 });
+  peca('sobra', 'claro', par(elip([.044, 1.755, .083], [.013, .0075, .008], giro(-20, 20, 14))), fc, { h: .0028, ao: 0 });
+  peca('orelhas', 'orelha', par(une(.012, elip([.088, 1.792, -.022], [.030, .036, .016], giro(0, 25, -38)), elip([.122, 1.772, -.006], [.018, .046, .030], giro(8, 0, 20)), elip([.134, 1.738, .002], [.013, .034, .024], giro(6, 0, 6)))), fc, { h: .0040, erro: .0006 });
+  peca('topete', 'pelo', une(.006, cone([0, 1.808, -.010], [.016, 1.838, .012], .013, .003), cone([-.012, 1.806, -.016], [-.012, 1.836, -.006], .012, .003), cone([.016, 1.806, -.024], [.034, 1.828, -.022], .011, .003)), fc, { h: .0034 });
+  peca('lingua', 'lingua', une(.004, elip([.010, 1.600, .112], [.0135, .024, .0060], giro(-10, 0, 0)), elip([.010, 1.617, .104], [.013, .007, .014])), fc, { h: .0028, ao: .3 }); }
+{ const base = une(.045, tronco, elip([0, 1.07, -.002], [.138, .18, .108])), pano = incha(base, .019);
+  peca('bandana', 'pano', une(.014, dobra(toro([0, 1.522, .004], .070, .021, giro(16, 0, 0), 1, 1.0), .0016, 40, 2), elip([0, 1.486, .082], [.058, .026, .026], giro(24, 0, 0)), casca(pano, .002, .010, (x, y, z) => max(abs(x) - .098 * suave(1.262, 1.480, y) - .004, 1.268 - y, y - 1.490, .01 - z), .004)), fixo('peito'), { h: .0042 });
+  peca('no', 'pano', une(.006, elip([0, 1.545, -.092], [.018, .016, .015]), par(elip([.036, 1.530, -.106], [.032, .015, .009], giro(0, 0, -34)))), fixo('peito'), { h: .0036 });
+  peca('placa', 'ouro', casca(pano, .010, .009, (x, y) => { const a = abs(x), Y = y - 1.400; return min(hypot(a - .0100, Y - .006) - .0135, max((a + abs(Y + .0035)) * .7071 - .0172, Y - .007)); }, .002), fixo('peito'), { h: .0026, ao: 0 }); }
+peca('rabo', 'pelo', tubo(curva([[0, .985, -.095], [.004, 1.010, -.150], [.012, 1.070, -.192], [.020, 1.140, -.190], [.026, 1.185, -.150]], 20), [.022, .030, .036, .032, .012], .01), fixo('quadril'), { h: .0044 });
+peca('ponta', 'claro', tubo(curva([[.0215, 1.150, -.184], [.024, 1.176, -.164], [.027, 1.194, -.140]], 10), [.0325, .027, .010], .01), fixo('quadril'), { h: .0040 });
