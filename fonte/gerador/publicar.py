@@ -4,7 +4,7 @@ P='publicar/docs'; shutil.rmtree(P,ignore_errors=True); os.makedirs(P)
 le=lambda f:open(f,encoding='utf-8').read()
 def marca(fs): h=hashlib.sha256(); [h.update(open(f,'rb').read()) for f in sorted(fs)]; return h.hexdigest()[:10]
 # 1. o que é pesado e quase nunca muda: boneco, mapa, fotos, three
-pesado=['interface/js/three.min.js','interface/dados/boneco.json','interface/dados/leve.json','interface/dados/roupa_noob.json']+['interface/img/'+f for f in os.listdir('interface/img')]
+pesado=['interface/js/three.min.js','interface/dados/boneco.json','interface/dados/leve.json']+['interface/dados/'+f for f in sorted(os.listdir('interface/dados')) if f.startswith('roupa_')]+['interface/img/'+f for f in os.listdir('interface/img')]
 fontes='publicar/modelo/fontes'
 if not os.path.exists(fontes+'/fontes.css'):
     os.makedirs(fontes,exist_ok=True); url=re.search(r'https://fonts\.googleapis\.com/css2[^"]*',le('interface/index.html')).group(0).replace('&amp;','&')

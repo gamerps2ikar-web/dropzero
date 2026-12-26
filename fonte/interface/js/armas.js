@@ -1,0 +1,1 @@
+../../skins/js/armas.js
