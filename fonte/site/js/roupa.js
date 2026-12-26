@@ -12,10 +12,11 @@ const pega = nome => { if (!prontas.has(nome)) { const p = busca(nome); prontas.
 export const adianta = nome => { if (nome) pega(nome).catch(() => {}); };
 
 // o material do boneco ganha o lugar do rosto. É o mesmo desenho com ou sem skin: trocar de roupa não trava o jogo
-export const comRosto = m => { const antes = m.onBeforeCompile, foto = m.userData.rosto = { value: vazio }, medida = m.userData.medida = { value: .286 }; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.rosto = foto; s.uniforms.medidaRosto = medida; if (!s.vertexShader.includes('attribute vec4 soBraco')) s.vertexShader = 'attribute vec4 soBraco;\n' + s.vertexShader;
+export const comRosto = m => { const k = m.customProgramCacheKey(), antes = m.onBeforeCompile, foto = m.userData.rosto = { value: vazio }, medida = m.userData.medida = { value: .286 }; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.rosto = foto; s.uniforms.medidaRosto = medida; if (!s.vertexShader.includes('attribute vec4 soBraco')) s.vertexShader = 'attribute vec4 soBraco;\n' + s.vertexShader;
   s.vertexShader = 'uniform float medidaRosto;\nvarying vec4 vRosto;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRosto = vec4(position.x / medidaRosto + .5, (position.y - 1.66) / medidaRosto + .5, soBraco.y, soBraco.z * 1.5);');
   s.fragmentShader = 'uniform sampler2D rosto;\nvarying vec4 vRosto;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ vec4 t = texture2D(rosto, clamp(vRosto.xy, 0., 1.)); diffuseColor.rgb = mix(diffuseColor.rgb, t.rgb * vRosto.w, t.a * vRosto.z); }'); };
-  const k = m.customProgramCacheKey(); m.customProgramCacheKey = () => 'rosto' + k; return comPano(m); };
+  // k é lido ANTES de trocar o onBeforeCompile: é o que separa o meu boneco (que esconde o corpo em primeira pessoa) do boneco dos outros
+  m.customProgramCacheKey = () => 'rosto' + k; return comPano(m); };
 
 // b: boneco; nome: a roupa, ou nada para o boneco liso. O corpo simples e o da sombra (inicio.js) ficam em b.malha.userData.partes
 export const vestir = (b, nome) => { const u = b.malha.userData; u.liso ||= b.malha.geometry; if (u.roupa === (nome || '')) return; u.roupa = nome || '';
