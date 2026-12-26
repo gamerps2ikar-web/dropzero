@@ -64,10 +64,12 @@ const puxaCorpo = curva([[0.0, 0, 0, 0, 0, 0, 0, 0], [0.188, -3, -7, -3, 3, 5, -
 
 // ---------- pulo ----------
 // tempo do pulo: 0 a 1 = dobra e empurra o chão, 1 a 2 = no ar, 2 a 3 = amortece a queda
-export const PULO = { v0: 3.65, g: 11.6 }; // sobe uns 57 cm e fica 0,63 s no ar
-const puloBraco = curva([[0, 0, 9, 16, 16, 26, 4], [.55, -40, 13, 22, 14, 24, 8], [1, 18, 15, 44, 14, 24, 2], [1.28, 64, 24, 66, 18, 30, -4], [1.62, 42, 40, 54, 18, 30, -2], [2, 22, 34, 44, 16, 30, 0], [2.35, 10, 20, 38, 16, 28, 2], [3, 1, 9, 17, 16, 26, 4]]);
+export const PULO = { v0: 4.10, g: 12.2 }; // sobe uns 69 cm e fica 0,67 s no ar
+const puloBraco = curva([[0, 0, 9, 16, 16, 26, 4], [.55, -26, 16, 24, 14, 24, 8], [1, 10, 26, 40, 14, 24, 2], [2, 20, 40, 36, 16, 30, 0], [2.35, 8, 22, 34, 16, 28, 2], [3, 1, 9, 17, 16, 26, 4]]);
 // [tempo, quadril inclina, peito inclina, cabeça inclina]
-const puloCorpo = curva([[0, 0, 0, 0], [.5, 12, 19, 2], [1, -2, 1, -7], [1.3, -7, 3, -2], [1.7, 1, 9, 9], [2, 4, 6, 9], [2.3, 5, 7, 3], [3, 0, 0, 0]]);
+const puloCorpo = curva([[0, 0, 0, 0], [.5, 9, 13, 0], [1, 0, 2, -3], [1.3, -2, 3, 0], [1.7, 1, 6, 4], [2, 4, 6, 6], [2.3, 5, 7, 3], [3, 0, 0, 0]]);
+// braços abertos no ar, um para a frente e outro para o lado, como asas: [frente, abre, cotovelo, giro, punho, mão] parado e correndo
+const ASA = { frente: [[82, 50, 16, 8, 18, 0], [100, 50, 12, 6, 16, 0]], tras: [[4, 80, 40, 12, 22, 0], [-24, 80, 36, 10, 22, 0]] };
 
 // quantas vezes mais rápido que o gesto desenhado acima: o fuzil sai em 0,46 s e a pistola em 0,34 s; trocando de uma para a outra, guardar é mais rápido ainda
 export const PRESSA = { fuzil: 2.5, pistola: 2.5, faca: 2.4, gelo: 6, troca: 1.5, gelo2: 5, volta: 1.6 }; // gelo2: guardar a arma para pegar o gelo; volta: puxar a arma depois de jogar. Tudo na pressa: é no meio do tiro
@@ -205,7 +207,7 @@ export class Boneco {
   _puloTempo(dt) {
     let q = this.pulo; if (this.baqueT > 0 && (this.baqueT -= dt) <= 0) this.baqueF = undefined; if (!q) return 0; q.t += dt;
     if (q.fase === 'dobra') {
-      if (q.desce === undefined) { q.corre = suave(1, 3.6, this.rapidez); q.fundo = mix(.120, .050, q.corre) * (1 - .6 * this.agacha) * (1 - .65 * this.cruza); q.desce = mix(.060, .034, q.corre); q.sobe = 2 * (q.fundo + .03) / PULO.v0; } // a subida do quadril termina na mesma velocidade com que ele sai do chão
+      if (q.desce === undefined) { q.corre = suave(1, 3.6, this.rapidez); q.fundo = mix(.085, .040, q.corre) * (1 - .6 * this.agacha) * (1 - .65 * this.cruza); q.desce = mix(.045, .028, q.corre); q.sobe = 2 * (q.fundo + .03) / PULO.v0; } // a subida do quadril termina na mesma velocidade com que ele sai do chão
       if (q.t < q.desce + q.sobe) { const a = q.t < q.desce; q.quad = a ? -q.fundo * suave(0, 1, q.t / q.desce) : -q.fundo + (q.fundo + .03) * ((q.t - q.desce) / q.sobe) ** 2; return a ? .5 * q.t / q.desce : .5 + .5 * (q.t - q.desce) / q.sobe; }
       q.t -= q.desce + q.sobe; q.vy = PULO.v0; this._decola(q); dt = q.t;
     }
@@ -215,7 +217,7 @@ export class Boneco {
     if (this.puloFila && q.t > .03) { this.puloFila = false; this.pulo = { fase: 'dobra', t: 0, corre: suave(1, 3.6, this.rapidez), lider: q.lider }; return 0; }
     if (q.t > .55) { this.pulo = null; return 0; } return 2 + q.t / .55;
   }
-  _decola(q) { q.fase = 'ar'; q.u = 0; q.f0 = this.fase; q.F = undefined; for (const s of LADOS) { const e = this.pe[s]; q[s] = { x: e.x, y: e.y, g: e.g, y0: this.pos.y, z: e.z, ang: e.ang, ponta: e.ponta, vira: e.vira, preso: this.andando ? e.chao : true }; e.passo = null; e.livre = false; if (this.andando && !e.chao) { const l = this._local(e.x, e.z, _b); q[s].lx = l.x; q[s].lz = l.z; } }
+  _decola(q) { q.fase = 'ar'; q.u = 0; q.f0 = this.fase; q.F = undefined; for (const s of LADOS) { const e = this.pe[s]; q[s] = { x: e.x, y: e.y, g: e.g, y0: this.pos.y, z: e.z, ang: e.ang, ponta: e.ponta, vira: e.vira, preso: this.andando ? e.chao : true }; e.passo = null; e.livre = false; if (this.andando && (!e.chao || this.cruza > .4)) { const l = this._local(e.x, e.z, _b); q[s].lx = l.x; q[s].lz = l.z; } }
   }
   _voa(q, dt) { // sobe e cai de verdade; o gesto se ajusta à altura de onde ele vai pisar
     const M = this.mundo, p = this.pos, g = PULO.g; p.y += q.vy * dt - .5 * g * dt * dt; q.vy -= g * dt; const vinha = p.y - q.vy * dt, alto = q.vy > 0 ? 1.80 : 1.70;
@@ -257,11 +259,12 @@ export class Boneco {
   _corpoNoPulo(p, J, v, c, dt) {
     if (this.pulo.janela) return this._corpoNaJanela(p, this.pulo); const q = this.pulo, cor = q.corre || 0, k = mix(1, .45, cor), M = this.puloM = this.puloM || new Array(9).fill(0), z = [...puloBraco(J), ...puloCorpo(J)], eu = exp(dt, J < .1 && M[0] === 0 ? .001 : .022); for (let i = 0; i < 9; i++) M[i] += (z[i] - M[i]) * eu; const o = M.slice(6); // amaciado: dois pulos seguidos emendam sem tranco
     p.quadP.y += q.quad || 0; p.quadP.z -= (J < 1 ? sin(PI * J) * .05 : 0) * (1 - cor);
-    p.quadR.premultiply(giro(o[0] * k, 0, 0, _q)); p.peitoR.premultiply(giro(o[1] * k, 0, 0, _q)); p.cabR.premultiply(giro(o[2] * k, 0, 0, _q));
+    const voa = suave(1.02, 1.32, J) * (1 - suave(1.66, 2.05, J)) * (q.queda ? .5 : 1) * (1 - this.p1), plana = voa * cor * max(0, this.cR) * (1 - this.miraS) * (1 - this.p1); // plana: correndo, o corpo deita para a frente
+    p.quadR.premultiply(giro(o[0] * k + 13 * plana, 0, 0, _q)); p.peitoR.premultiply(giro(o[1] * k + 15 * plana, 0, 0, _q)); p.cabR.premultiply(giro(o[2] * k + 2 * plana, 0, 0, _q));
     const b = M.slice(0, 6), pe0 = suave(0, .3, J) * (1 - suave(2.3, 3, J)) * (1 - c), peso = this.puloP = (this.puloP || 0) + (pe0 - (this.puloP || 0)) * exp(dt, .020), no = suave(1.0, 1.4, J) * (1 - suave(1.8, 2.3, J));
-    for (const s of LADOS) { // parado os dois braços jogam juntos; correndo eles seguem a passada, só abrem mais para equilibrar
-      const lado = s === (q.lider || 'E') ? -1 : 1, d = b.slice(); d[0] = mix(d[0] + (s === 'E' ? 5 : -5) * no, lado * 34 + 6, cor); d[1] = mix(d[1], 40, cor); d[2] = mix(d[2], 72, cor); this._solto(s, d, this.pc);
-      const m = p.mao[s], n = this.pc.mao[s], w = mix(peso, no * .75, cor); m.p.lerp(n.p, w); m.r.slerp(n.r, w); m.polo.lerp(n.polo, w); p.ombro[s].sobe += no * 5;
+    for (const s of LADOS) { // um braço vai para a frente e o outro abre para o lado; correndo, o chão só empresta o balanço da passada
+      const frente = s !== (q.lider || 'E'), A = ASA[frente ? 'frente' : 'tras'], d = b.map((x, i) => mix(x, mix(A[0][i], A[1][i], cor), voa)); this._solto(s, d, this.pc);
+      const m = p.mao[s], n = this.pc.mao[s], w = mix(peso, voa, cor); m.p.lerp(n.p, w); m.r.slerp(n.r, w); m.polo.lerp(n.polo, w); p.ombro[s].sobe += voa * 7;
     }
   }
   // passando a janela: tronco para a frente e tombado para a mão que apoia, pernas recolhidas
@@ -286,12 +289,12 @@ export class Boneco {
     const u = suave(.62, 1, J); if (u <= 0) return; for (const s of LADOS) { const e = this.pe[s], P = p.pe[s]; const pisa = this.andando ? e.chao : !e.passo; if (e.empJ !== this.pulo) { e.empJ = this.pulo; e.emp = 0; } if (!pisa && !e.emp) continue; if (!e.emp) { e.bx = e.x; e.bz = e.z; e.ba = e.ang; } if (!this.andando) { e.x = e.bx; e.z = e.bz; e.ang = e.ba; } e.emp = min(u, e.emp + dt / .055); const a = min(e.ang, mix(e.ang, -42, e.emp)); rolar(e.ang, _r); const d0 = _r.dz; rolar(a, _r); const vi = volta(e.vira - this.vira), dz = _r.dz - d0; e.ang = a; e.y = _r.y; e.ponta = _r.ponta; e.x += sin(e.vira) * dz; e.z += cos(e.vira) * dz; this._local(e.x, e.z, _h); P.p.set(_h.x, e.y + e.g - this.pos.y, _h.z); giro(0, vi / G, 0, P.r).multiply(giro(-a, 0, 0, _q)); this._inclinaPe(e, P); P.ponta = -e.ponta * G; }
   }
   _pesNoAr(p, w, trav, apoio, c, v, dt) {
-    if (this.pulo.janela) return this._pesNaJanela(p, this.pulo); const q = this.pulo, u = q.u, cor = q.corre * suave(.8, 3, v) * max(0, this.cR), lid = q.lider || 'E', a = suave(0, .36, u), b = suave(.42, .97, u), gm = this.marcha;
+    if (this.pulo.janela) return this._pesNaJanela(p, this.pulo); const q = this.pulo, u = q.u, cor = q.corre * suave(.8, 3, v) * max(0, this.cR), lid = q.lider || 'E', a = suave(0, .34, u), b = mix(suave(.50, .97, u), suave(.60, 1, u), cor) , ladeado = this.cruza, gm = this.marcha;
     if (q.E.z0 === undefined) { const e = this._local(q.E.x, q.E.z, {}).z > this._local(q.D.x, q.D.z, {}).z; q.E.z0 = e; q.D.z0 = !e; } // qual pé está na frente (de lado, eles descruzam com espaço entre um e outro)
     for (const s of LADOS) {
-      const e = this.pe[s], k = s === 'E' ? 1 : -1, P = p.pe[s], o = q[s], fr = s === lid; let x, y, z, an, vi = volta(o.vira - this.vira), pt = o.ponta;
+      const e = this.pe[s], k = s === 'E' ? 1 : -1, P = p.pe[s], o = q[s]; if (o.fr === undefined) o.fr = this.cruza > .4 ? 1 : 0; const fr = o.fr ? o.z0 : s === lid; let x, y, z, an, vi = volta(o.vira - this.vira), pt = o.ponta;
       if (o.lx === undefined) { this._local(o.x, o.z, _h); x = _h.x; z = _h.z; y = o.y + o.g - this.pos.y; } else { x = o.lx; z = o.lz; y = o.y + o.g - o.y0; } an = o.ang; // de onde ele saiu: o pé que estava no chão fica lá até a perna esticar
-      const tx = k * mix(.115, .085, cor), ty = (q.queda ? .55 : 1) * mix(s === 'E' ? .300 : .235, fr ? .470 : .430, cor), tz = mix(s === 'E' ? .035 : -.150, fr ? .330 : -.520, cor), ta = mix(s === 'E' ? -26 : -44, fr ? -8 : -72, cor); // joelhos dobrados no alto
+      const tx = k * mix(fr ? .105 : .120, .095, cor), ty = (q.queda ? .55 : 1) * mix(mix(fr ? .500 : .215, fr ? .300 : .235, ladeado), fr ? .235 : .330, cor), tz = mix(mix(fr ? .285 : -.130, fr ? .035 : -.150, ladeado), fr ? -.270 : -.500, cor), ta = mix(fr ? -20 : -46, fr ? -56 : -72, cor); // parado: um joelho lá em cima e a outra perna solta; correndo: as duas vão para trás; correndo de lado: mais baixo, para uma não cruzar a outra
       this._casa(s, _c); const cx = _c.x, cz = _c.z, cv = _c.vira, ca = -20; rolar(ca, _r); const cy = _r.y; const i = this._ideal(s, this.fase, w, trav, apoio, c, v), lx = mix(cx, i.X + i.rz * i.sq, gm), lz = mix(cz, i.Z + i.rz * i.cq, gm), ly = mix(cy, i.y, gm), la = mix(ca, i.a, gm), lv = mix(cv, i.vi, gm); // onde ele vai pisar
       const cz2 = this.cruza, az = mix(a, suave(.20, .58, u), cz2), sep = cz2 * sin(PI * clamp(u / .55)) * (o.z0 ? .11 : -.17); x = mix(mix(x, tx, mix(a, suave(0, .34, u), cz2)), lx, b); y = mix(mix(y, ty, a), ly, b); z = mix(mix(z, tz, az), lz, b) + sep; an = mix(mix(an, ta, a), la, b); vi = mix(mix(vi, k * 6 * G, a), lv, b); pt = mix(mix(pt, 8, a), mix(_r.ponta, i.pt, gm), b);
       if (this.mundo.S.length) { this._mundo(x, z, _h); this._foraDaParede(_h, this.pos.y + max(.34, y - TORN), this.pos.y + .9); this._local(_h.x, _h.z, _a); x = _a.x; z = _a.z; const h = max(this.mundo.chao(_h.x, _h.z, this.pos.y + .34, .05, true), this.mundo.chao(_h.x + this.vel.x * .09, _h.z + this.vel.z * .09, this.pos.y + .34, .05, true)), sobe = max(0, h - this.pos.y + TORN * .9 - y); if (o.sobe === undefined) o.sobe = 0; o.sobe += (sobe - o.sobe) * exp(dt, sobe > o.sobe ? .030 : .055); y += o.sobe; e.gx *= .9; e.gz *= .9; } // passando por cima, o pé não entra no bloco
@@ -482,7 +485,7 @@ export class Boneco {
       const h = _hold, S = fuzil ? SEGURA : corta ? SEGURA_F : SEGURA_P, F = this.fase, jeito = (n, k) => { const q = S[n]; for (let i = 0; i < 12; i++) h[i] += q[i] * k; }; h.fill(0);
       jeito('parado', (1 - gm) * (1 - c)); jeito('agachado', (1 - gm) * c); for (const n of NOMES) jeito(n, gm * w[n]);
       const cor = gm * (w.correr + w.correrAgachado * .8), and = gm * (w.andar + w.andarAgachado * .6), s1 = sin(DOISPI * (F - .02)), c1 = cos(DOISPI * (F - .05)), c2 = cos(DOISPI * 2 * (F - .16)), rs = sin(this.t * DOISPI / 3.7 - .4);
-      h[0] += s1 * .006 * and; h[1] += c2 * -.006 * and + rs * .0025; h[3] += c1 * 2 * and; h[4] += c2 * 1.8 * and + rs * .7; if (this.pulo && !this.pulo.janela) { const j = this.voando ? this.pulo.u : 0, z = sin(PI * 2 * suave(0, 1, j)); h[1] += -.030 * z; h[4] += 7 * z; } if (fuzil) { h[0] += c1 * .036 * cor; h[1] += c2 * -.020 * cor; h[2] += c1 * .010 * cor; h[3] += c1 * 10 * cor; h[4] += c1 * -8 * cor; h[5] += c1 * 7 * cor; }
+      h[0] += s1 * .006 * and; h[1] += c2 * -.006 * and + rs * .0025; h[3] += c1 * 2 * and; h[4] += c2 * 1.8 * and + rs * .7; if (this.pulo && !this.pulo.janela) { const j = this.voando ? this.pulo.u : 0, z = sin(PI * 2 * suave(0, 1, j)); h[1] += -.030 * z; h[4] += 7 * z; if (!corta && !gelo) { const l = sin(PI * j) * (1 - gm * w.correr); h[1] += .055 * l; h[4] += 16 * l; } } if (fuzil) { h[0] += c1 * .036 * cor; h[1] += c2 * -.020 * cor; h[2] += c1 * .010 * cor; h[3] += c1 * 10 * cor; h[4] += c1 * -8 * cor; h[5] += c1 * 7 * cor; }
       if (this.recarga && !corta) { const k = suave(0, .14, this.recarga.t) * (1 - suave(.84, 1, this.recarga.t)), bate = sin(PI * clamp((this.recarga.t - .70) / .12)); h[1] += (fuzil ? .055 : .040) * k + bate * .022; h[3] -= (fuzil ? 6 : 0) * k; h[4] += ((fuzil ? 16 : 12) - h[4]) * k + bate * 4; h[5] += (fuzil ? -20 : -14) * k; } // recarregando: sobe a arma e vira ela um pouco para ver o pente
       dirDe(h[3], h[4], _d2); giroCano(_d2, h[5], _aq); _ap.set(h[0], h[1], h[2]); _pd.set(h[6], h[7], h[8]); _pe.set(h[9], h[10], h[11]);
       if (this.miraS > 0) this._armaMirando(p, this.miraS); if (this.p1) this._armaDoOlho(p, qual, gm * (w.correr + w.correrAgachado), g);
