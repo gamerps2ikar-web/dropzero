@@ -1,0 +1,4 @@
+// junta as peças usadas, um arquivo por grupo: skins/dados/g/<grupo>.json. roda depois do gerar_roupas.js
+import fs from 'fs'; import path from 'path'; globalThis.window = globalThis; const D = path.join(import.meta.dirname, '../skins/'), { SKINS, receita } = await import('../skins/js/lista.js'), G = {}; let faltam = 0;
+for (const s of SKINS) for (const p of receita(s)) { const n = p.nome || p.peca || p[0], g = n.split('_')[0]; const f = `${D}dados/p/${n}.json`; if (!fs.existsSync(f)) { console.log('FALTA', n); faltam++; continue; } (G[g] ||= {})[n] = JSON.parse(fs.readFileSync(f)); }
+fs.mkdirSync(D + 'dados/g', { recursive: true }); let t = 0; for (const g in G) { const x = JSON.stringify(G[g]); t += x.length; fs.writeFileSync(`${D}dados/g/${g}.json`, x); } console.log(Object.keys(G).length, 'grupos', (t / 1e6).toFixed(1), 'MB', faltam ? 'FALTAM ' + faltam : ''); process.exit(faltam ? 1 : 0);

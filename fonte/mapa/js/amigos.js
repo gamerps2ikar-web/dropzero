@@ -1,6 +1,7 @@
 // Jogar com amigos: quem está com a página aberta na mesma hora aparece no mapa. Cada celular manda o que o seu boneco está fazendo
 // (andar, olhar, pular, mirar, atirar) e o outro celular repete os mesmos comandos em um boneco igual, corrigindo a posição aos poucos.
 // O que chega de fora é só número: tudo é conferido antes de usar.
+import { tinta } from './aparelho.js';
 import { montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
 import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
@@ -11,7 +12,7 @@ const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS =
 const n2 = v => round(v * 100) / 100, n3 = v => round(v * 1000) / 1000, lim = (v, a, b) => min(b, max(a, v)), preso = (v, a, b) => typeof v === 'number' && isFinite(v) ? lim(v, a, b) : null;
 
 function criarCorpo(dados, cena) {
-  const pele = new T.MeshStandardMaterial({ vertexColors: true, color: '#8f959d', roughness: .62 }), claro = new T.MeshStandardMaterial({ color: '#c9ccd0', roughness: .5 }), escuro = new T.MeshStandardMaterial({ color: '#33363b', roughness: .5 });
+  const pele = tinta({ vertexColors: true, color: '#8f959d', roughness: .62 }), claro = tinta({ color: '#c9ccd0', roughness: .5 }), escuro = tinta({ color: '#33363b', roughness: .5 });
   const b = montar(dados, pele), arma = criarFuzil(claro, escuro), pistola = criarPistola(claro, escuro), coldre = criarColdre(escuro); b.raiz.add(arma, pistola); coldre.casca.position.copy(COLDRE.p); coldre.casca.quaternion.copy(COLDRE.q); b.O.coxaD.add(coldre.casca, coldre.tiras); cena.s.add(b.raiz); arma.userData.mira.ponto.visible = false;
   const B = new Boneco(b, arma, pistola, cena.mundo); b.raiz.add(B.gelo = criarGranada()); const luzes = { fuzil: criarClarao(arma, .026, .522), pistola: criarClarao(pistola, .024, .137, pistola.children[0]) }; B.aoAtirar = q => luzes[q]?.brilha(); return { b, B, luzes };
 }
@@ -56,9 +57,10 @@ export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSa
     // ---- manda o meu: 20 vezes por segundo, ou uma vez por segundo se nada mudou ----
     tempo -= dt; parado += dt; if (sala && tempo <= 0) { tempo = eu.lista.length > 3 ? .066 : .045; const p = jogador.pos, m = cena.mirado, j = [n2(p.x), n2(p.y), n2(p.z), n2(jogador.vel.x), n2(jogador.vel.z), n3(cmd.x), n3(cmd.z), n2(cmd.v), n3(cmd.olha % (2 * PI)), (cmd.agachado ? 1 : 0) | (cmd.mira ? 2 : 0) | (cmd.tiro || jogador.tiros !== jaTiros ? 4 : 0) | (jogador.recarga ? 16 : 0) | (jogador.naJanela ? 32 : 0) | (jogador.voando ? 8 : 0), max(0, ARMAS.indexOf(jogador.alvo)), pulos, n2(m.x), n2(m.y), n2(m.z), n2(jogador.vira % (2 * PI))], x = eu.extra?.() || {}; j.push(jogador.tiros % 1000); jaTiros = jogador.tiros; let y = {}; for (const k in x) { const s = JSON.stringify(x[k]); if (s !== undefined && antesX[k] !== s) { antesX[k] = s; y[k] = x[k]; } } const s = j.join(); if (s !== antes || parado > 1 || Object.keys(y).length) { if ((cheio -= 1) <= 0) { cheio = 40; y = x; } antes = s; parado = 0; sala.presence({ j: [++conta, ...j], t: chegada, ...y })?.catch?.(() => {}); } } // o que não mudou não vai de novo; tudo vai de tempos em tempos
     // ---- move os outros ----
-    const agora = performance.now(); for (const a of [...eu.lista]) {
+    const agora = performance.now(), dt0 = dt; let par = 0; for (const a of [...eu.lista]) {
+      dt = dt0; let falta = 0; if (eu.poupa && a.dist > 7) { a.junta = (a.junta || 0) + dt0; if ((a.vez = (a.vez ?? par++) + 1) & 1) continue; dt = min(a.junta, .1); a.junta = 0; falta = max(0, dt - .05); } // celular fraco: quem está longe é calculado um quadro sim, um não
       if (a.cabeca) { // bot comandado daqui
-        a.cabeca(dt); const B = a.B, c = a.cmd; B.atualizar(dt, a.morto ? CAIDO(c) : c); a.cai = a.morto ? min(1, a.cai + dt / .55) : 0; if (a.cai || a.b.raiz.rotation.x) tomba(a.b, a.cai); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt); B.pos.x = lim(B.pos.x, -L, L); B.pos.z = lim(B.pos.z, -L, L); a.dist = hypot(B.pos.x - jogador.pos.x, B.pos.z - jogador.pos.z); a.quando = agora; continue;
+        a.cabeca(dt); const B = a.B, c = a.cmd; B.atualizar(dt, a.morto ? CAIDO(c) : c); if (falta) { B.pos.x += B.vel.x * falta; B.pos.z += B.vel.z * falta; } a.cai = a.morto ? min(1, a.cai + dt / .55) : 0; if (a.cai || a.b.raiz.rotation.x) tomba(a.b, a.cai); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt); B.pos.x = lim(B.pos.x, -L, L); B.pos.z = lim(B.pos.z, -L, L); a.dist = hypot(B.pos.x - jogador.pos.x, B.pos.z - jogador.pos.z); a.quando = agora; continue;
       }
       const r = a.rede, B = a.B, c = a.cmd, idade = (agora - a.quando) / 1000; if (idade > 8) { sai(a); continue; } const vivo = idade < 1.2;
       c.x = r.cx; c.z = r.cz; c.v = vivo ? r.cv : 0; c.agachado = !!(r.f & 1); c.mira = !!(r.f & 2); c.tiro = vivo && !!(r.f & 4); const g = r.olha - c.olha; c.olha += Math.atan2(Math.sin(g), Math.cos(g)) * (1 - exp(-dt / .05)); c.olhaMira = c.olha; c.alvo.set(r.ax, r.ay, r.az);

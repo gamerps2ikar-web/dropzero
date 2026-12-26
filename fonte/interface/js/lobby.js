@@ -1,5 +1,6 @@
 // Tela inicial, loja, skins, roleta, amigos, configurações, contagem, pausa e resultado.
 // A partida é a mesma do link do mapa: inicio.js chama passo() em cada quadro, e na tela inicial ele desenha só o boneco num palco azul.
+import { aparelho } from './aparelho.js';
 import { ITENS, DESTAQUES, ROLETA, REGRAS, pintarPele } from './itens.js';
 import { ARMAS, IDS, CLASSES, JEITO, equipar } from './arsenal.js';
 import { criarSons } from './sons.js';
@@ -27,7 +28,7 @@ const roda = () => { const R = 100, x = t => [cos(t / 57.2958) * R, sin(t / 57.2
 
 window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, nascer, arruma, corpo: detalhe }) => {
   const eu = { conf }, sons = criarSons(t => conf.vGeral / 100 * conf[{ tiros: 'vTiros', passos: 'vPassos', menu: 'vMenu' }[t]] / 100), lobby = $('lobby'), v = new T.Vector3(), d = new T.Vector3();
-  let onde = 'lobby', pagina = 'inicio', az = -.28, vaz = 0, dedo = null, px = 0, falta = 0, tempo = 0, tiros0 = 0, acertos = 0, capas = 0, fim = null, tFim = 0, fiz = 0, levei = 0, aberta = null, depois = null, sobre = false, tAviso = 0, foca = 0, girando = false;
+  let fpsPartida = 0, onde = 'lobby', pagina = 'inicio', az = -.28, vaz = 0, dedo = null, px = 0, falta = 0, tempo = 0, tiros0 = 0, acertos = 0, capas = 0, fim = null, tFim = 0, fiz = 0, levei = 0, aberta = null, depois = null, sobre = false, tAviso = 0, foca = 0, girando = false;
   const parado = () => aberta || sobre || corpo.classList.contains('editando');
 
   // ---------- avisos e folhas que abrem por cima ----------
@@ -149,7 +150,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, n
   const joga = () => { if (EQUIPES[conf.modo]) return abreEspera(); duelo.equipe = null; amigos.meuTime = null; amigos.max = 3; amigos.passa = p => p.o === 'x1'; if (conf.modo === 'x1') { amigos.manda({ o: 'x1', q: null, pa: 0 }); poeGelo(salaPs.filter(p => !p.sameTab && p.presence?.o === 'x1' && Array.isArray(p.presence.j)).reduce((a, p) => nova(a, leGelo(p.presence.gi)), null) || [conf.gelo, Date.now(), 1]); } else { regra = [0, 0, 1]; remedios.semFim(true); } comeca(); };
 
   // ---------- configurações ----------
-  const AJ = [['som', 'Som'], ['grafico', 'Gráfico'], ['botoes', 'Botões da tela'], ['mira', 'Câmera e mira'], ['acesso', 'Acessibilidade']], ajuste = k => { for (const e of todos('[data-aj]')) e.hidden = e.dataset.aj !== k; $('menuAj').replaceChildren(...AJ.map(([q, n]) => { const b = cria('button', '', n); b.setAttribute('aria-pressed', q === k); b.onclick = () => ajuste(q); return b; }), ...(VERSAO ? [cria('p', '', 'Versão ' + VERSAO)] : [])); }, VERSAO = document.querySelector('meta[name=dz-versao]')?.content; ajuste('som');
+  const AJ = [['som', 'Som'], ['grafico', 'Gráfico'], ['botoes', 'Botões da tela'], ['mira', 'Câmera e mira'], ['acesso', 'Acessibilidade']], ajuste = k => { for (const e of todos('[data-aj]')) e.hidden = e.dataset.aj !== k; if (k === 'grafico') ficha(); $('menuAj').replaceChildren(...AJ.map(([q, n]) => { const b = cria('button', '', n); b.setAttribute('aria-pressed', q === k); b.onclick = () => ajuste(q); return b; }), ...(VERSAO ? [cria('p', '', 'Versão ' + VERSAO)] : [])); }, VERSAO = document.querySelector('meta[name=dz-versao]')?.content; ajuste('som');
   // barrinha própria: a do navegador se perde quando a página está girada (celular em pé), então o dedo é lido aqui. E tem − e + para acertar fino
   for (const r of todos('[data-v]')) {
     const caixa = r.parentElement, nome = cria('span'), poe = v => { v = min(+r.max, max(+r.min, Math.round((v - r.min) / r.step) * r.step + +r.min)); if (v === +r.value) return; r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; nome.append(caixa.firstChild); caixa.prepend(nome);
@@ -159,7 +160,9 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, n
   }
   for (const r of todos('[data-v]')) r.oninput = () => { muda(r.dataset.v, +r.value); if (r.dataset.v === 'vMenu' || r.dataset.v === 'vGeral') sons.clique(); else if (r.dataset.v === 'vTiros') sons.tiro(ARMAS[conf.a_fuzil]); else if (r.dataset.v === 'vPassos') sons.passo(); };
   for (const b of todos('[data-op]')) b.onclick = () => muda(b.dataset.op, +b.dataset.x); for (const b of todos('[data-cor]')) { b.style.setProperty('--c', b.dataset.cor); b.onclick = () => muda('cor', b.dataset.cor); }
-  for (const b of todos('[data-graf]')) b.onclick = () => { $('grafico').querySelector(`[data-g=${b.dataset.graf}]`).click(); mostra(); };
+  // ficha do aparelho: quem estiver com o jogo travando manda um print daqui
+  const ficha = () => { const n = { turbo: 'Bem leve', leve: 'Leve', normal: 'Médio', pesado: 'Pesado' }[$('grafico').querySelector('[aria-pressed=true]')?.dataset.g]; $('aparelho').textContent = `Seu aparelho: ${aparelho.placa || 'placa não informada'}${navigator.deviceMemory ? `, memória ${navigator.deviceMemory} GB` : ''}. Gráfico em uso: ${n}.${fpsPartida ? ` Última partida: ${Math.round(fpsPartida)} fps.` : ''}`; };
+  for (const b of todos('[data-graf]')) b.onclick = () => { $('grafico').querySelector(`[data-g=${b.dataset.graf}]`).click(); mostra(); ficha(); };
   const gira = cena.girar; cena.girar = (x, y) => { const m = cena.perto > .5, k = (window.deitado?.e || 1) / 100; x *= k * (m ? conf.sensMira : conf.sens); y *= k * (m ? conf.sensMiraY : conf.sensY);
     if (corpo.classList.contains('pc') || cena.livre) return gira(x, y); const j = cena.perto > .5 ? .45 : .65; restoX += x * (1 - j); restoY += y * (1 - j); gira(x * j, y * j); }; // 100% é a sensibilidade de sempre
   let restoX = 0, restoY = 0; const escorre = dt => { // no dedo, o resto do movimento sai nos quadros seguintes: a mira desliza em vez de andar aos trancos. A distância total é a mesma
@@ -233,7 +236,7 @@ window.criarLobby = ({ B, cena, bot, ima, amigos, duelo, remedios, gelo, bots, n
 
   duelo.aoAcertar = (x, parte) => { if (conf.modo !== 'treino' || onde !== 'partida') return; acertos++; if (parte === 'cabeca') capas++; };
   B.geloFica = () => !!conf.geloFica && (remedios.infinito || remedios.tem.gelo > 0); bots.armas = IDS.map((_, i) => i).filter(i => ['fuzil', 'sub'].includes(ARMAS[IDS[i]].classe) && ARMAS[IDS[i]].modo === 'auto'); let rede = 9; amigos.abrir(false); mostra(); mostraGelo(); mostraSala(); B.comecarCom(conf.arma); volta(); window.lobby = eu; Object.defineProperty(eu, 'onde', { get: () => onde }); Object.defineProperty(eu, 'tempo', { get: () => tempo }); Object.assign(eu, { vai, sons, ITENS, ROLETA, ARMAS, IDS, ouvidos });
-  eu.passo = (dt, real) => { escorre(real); if (onde !== 'lobby' && conf.modo !== 'treino') { let r = regra; for (const a of amigos.lista) r = nova(r, leGelo(a.dados?.gi)); if (r !== regra) poeGelo(r, onde === 'partida' && r[0] !== regra[0]); }
+  eu.passo = (dt, real) => { escorre(real); if (onde === 'partida' && cena.fps) fpsPartida = fpsPartida ? fpsPartida + (cena.fps - fpsPartida) * .004 : cena.fps; if (onde !== 'lobby' && conf.modo !== 'treino') { let r = regra; for (const a of amigos.lista) r = nova(r, leGelo(a.dados?.gi)); if (r !== regra) poeGelo(r, onde === 'partida' && r[0] !== regra[0]); }
     cena.primeira = !!conf.camera && onde !== 'lobby' && !duelo.morto; if (onde === 'lobby') cena.p1 = 0; // eliminado, a câmera sai dos olhos para ele ver a queda
     if (eu.arrumando && !corpo.classList.contains('editando')) eu.arrumando = false;
     if ((rede += real) > .5) { rede = 0; const n = pessoas.length, k = ['pele', 'fuzil', 'pistola'].map(t => ITENS.indexOf(item(conf[t]))), w = L3.map(l => IDS.indexOf(conf['a_' + l])), s = duelo.nome + k + w + amigos.estado; $('rede').textContent = amigos.estado === 'dentro' ? n ? '' : (SALA ? 'Ninguém além de você nesta sala.' : 'Ninguém além de você agora. Para chamar alguém, convide pelo e-mail no botão Compartilhar do Claude.') : amigos.estado === 'fora' ? 'Sem conexão. Para ver os amigos, entre na sua conta do Claude e abra pelo convite.' : SALA?.cheia ? 'Essa sala está cheia. Crie outra ou entre com outro código.' : 'Conectando…'; if (amigos.estado === 'dentro' && s !== mandei) { mandei = s; amigos.manda({ n: duelo.nome || '', k, w, ...(minhas.length ? { c: minhas } : {}) }); } }

@@ -1,6 +1,7 @@
 // As armas do jogo, em estilo desenho: grossas, cantos macios, cores fortes. Cada uma é feita de peças simples:
 // P = chapa recortada de lado [frente, altura], C = cano, D = disco deitado, E = esfera. Origem no alto do cabo, +Z é a frente.
 // tintas: a corpo, e escuro, d detalhe que chama atenção, m madeira ou segunda cor.
+import { tinta } from './aparelho.js';
 import { PEGA } from './arma.js';
 const T = window.THREE;
 const P = (m, perfil, larg, ch = .006, x = 0) => { const f = new T.Shape(perfil.map(([z, y]) => new T.Vector2(z, y))), g = new T.ExtrudeGeometry(f, { depth: Math.max(.001, larg - ch * 2), bevelEnabled: true, bevelThickness: ch, bevelSize: ch * .8, bevelOffset: -ch * .8, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, -Math.max(.001, larg - ch * 2) / 2); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0); return [m, g]; };
@@ -64,11 +65,12 @@ const moldes = {}, molde = id => moldes[id] ||= (() => {
   const p = new Float32Array(n * 3), q = new Float32Array(n * 3), tinta = [], luz = new Float32Array(n); for (const [m, g] of l) { p.set(g.attributes.position.array, o * 3); q.set(g.attributes.normal.array, o * 3); tinta.push([m, o, o += g.attributes.position.count]); }
   for (let i = 0; i < n; i++) { a = Math.min(a, p[i * 3 + 1]); b = Math.max(b, p[i * 3 + 1]); } for (let i = 0; i < n; i++) luz[i] = .74 + .30 * (p[i * 3 + 1] - a) / (b - a) + .16 * Math.max(0, q[i * 3 + 1]) - .10 * Math.max(0, -q[i * 3 + 1]);
   return { p: new T.BufferAttribute(p, 3), q: new T.BufferAttribute(q, 3), tinta, luz, geos: {} };
-})(), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .04 });
+})(), mat = tinta({ vertexColors: true, roughness: .5, metalness: .04 });
 const geometria = (id, skin) => { // skin: { claro, escuro } pinta por cima das cores de fábrica
   const M = molde(id), k = skin?.claro || ''; return M.geos[k] ||= (() => { const c = LISTA[id].cor, cor = k ? { a: skin.claro, e: skin.escuro, m: skin.escuro, d: '#ffffff' } : { a: c[0], e: c[1], d: c[2], m: c[3] }, v = new Float32Array(M.luz.length * 3), x = new T.Color(); if (k) { x.set(skin.escuro).lerp(new T.Color(skin.claro), .28); cor.m = '#' + x.getHexString(); }
     for (const [m, a, b] of M.tinta) { x.set(cor[m]); for (let i = a; i < b; i++) { v[i * 3] = x.r * M.luz[i]; v[i * 3 + 1] = x.g * M.luz[i]; v[i * 3 + 2] = x.b * M.luz[i]; } } const g = new T.BufferGeometry(); g.setAttribute('position', M.p); g.setAttribute('normal', M.q); g.setAttribute('color', new T.BufferAttribute(v, 3)); return g; })();
 };
+export const moldeArma = id => molde(id), coresArma = id => LISTA[id].cor; // para as skins com textura
 export const criarModelo = (id, skin) => { const g = new T.Group(), m = new T.Mesh(geometria(id, skin), mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.tipo = LISTA[id].tipo || 'l'; return g; };
 
 // ---------- o que cada arma faz ---------- vida é 200; na cabeça vale 2,5 vezes (menos nas escopetas) e nos braços e pernas .7

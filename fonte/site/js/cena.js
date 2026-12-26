@@ -1,12 +1,13 @@
 // Palco cinza: chão infinito quadriculado, luz de estúdio e câmera em 3ª pessoa que gira com o dedo.
 const T = window.THREE;
+import { aparelho } from './aparelho.js';
 import { clamp } from './corpo.js';
 import { Mundo, criarPista } from './pista.js';
 
 // op.mundo: contas de pisar e bater; op.cenario(s, cam, r): desenha céu, luz e chão e devolve { passo(p, c) }
 export function criarCena(canvas, op = {}) {
   const mundo = op.mundo || new Mundo();
-  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: !op.cenario, powerPreference: 'high-performance' });
+  const r = new T.WebGLRenderer({ canvas, antialias: !aparelho.fraco, alpha: !op.cenario, powerPreference: 'high-performance' });
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0, 0);
   const s = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .05, op.longe || 80), fora = op.cenario?.(s, cam, r);
   let sol, contra, chao, sombra; if (!fora) {
@@ -72,12 +73,12 @@ export function criarCena(canvas, op = {}) {
     chao.position.set(p.x, 0, p.z); chao.material.uniforms.centro.value.set(p.x, p.z); sombra.position.x = p.x; sombra.position.z = p.z;
   };
   // se o celular engasgar, baixa a definição sozinho, em passos; c.nivel conta quantas vezes já baixou
-  // se baixar não adiantar (celular em economia de energia trava em 30), devolve a definição e para de tentar
-  let soma = 0, n = 0, descanso = 1.5, antesM = 0, antesPr = 0, parou = false; c.nivel = 0; c.fps = 0; c.prMin = op.prMin || 1;
+  // se baixar não adiantar, o peso não está na definição: devolve ela e tenta o gráfico bem leve (aoTravar). Se nem isso ajudar (celular em economia de energia trava em 30), desfaz e para de tentar
+  let soma = 0, n = 0, descanso = 1.5, antesM = 0, antesPr = 0, parou = false, tentou = ''; c.nivel = 0; c.fps = 0; c.prMin = op.prMin || 1;
   const muda = pr => { c.pr = pr; c.w = 0; };
-  c.qualidade = pr => { muda(Math.min(devicePixelRatio || 1, pr)); c.nivel = 0; antesM = 0; parou = false; soma = n = 0; descanso = 1.5; };
+  c.qualidade = pr => { muda(Math.min(devicePixelRatio || 1, pr)); c.nivel = 0; c.remedir(); }; c.remedir = () => { antesM = 0; tentou = ''; parou = false; soma = n = 0; descanso = 1.5; };
   c.medirFps = dt => { if ((descanso -= dt) > 0) return; soma += dt; if (++n < 40) return; const m = soma / n; soma = n = 0; c.fps = 1 / m; if (parou) return;
-    if (antesM && m > antesM * .92) { muda(antesPr); parou = true; return; } antesM = 0; if (m < 1 / 48) return;
-    descanso = .5; c.nivel++; c.aoAliviar?.(c.nivel); if (c.pr > c.prMin) { antesM = m; antesPr = c.pr; muda(Math.max(c.prMin, c.pr - (m > 1 / 30 ? .5 : .25))); } };
+    if (antesM) { const ajudou = m < 1 / 48 || m < antesM * .92; if (!ajudou && tentou === 'definicao') { muda(antesPr); if (c.aoTravar?.()) { tentou = 'leve'; descanso = 1.2; } else parou = true; return; } if (tentou === 'leve') { c.aoTentar?.(ajudou); if (!ajudou) { parou = true; return; } } antesM = 0; } if (m < 1 / 48) return;
+    descanso = .5; c.nivel++; c.aoAliviar?.(c.nivel); if (c.pr <= c.prMin) { if (c.aoTravar?.()) { tentou = 'leve'; antesM = m; descanso = 1.2; } } else { antesM = m; antesPr = c.pr; tentou = 'definicao'; muda(Math.max(c.prMin, c.pr - (m > 1 / 30 ? .5 : .25))); } };
   return c;
 }

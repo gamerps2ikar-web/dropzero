@@ -1,4 +1,5 @@
 // O mapa: um quadrado de 64 m, colorido, com casa no meio, galpão, contêineres, mirante e ruínas. Cada peça entra no desenho e, se for sólida, nas contas de pisar e bater.
+import { aparelho } from './aparelho.js';
 const T = window.THREE, { sin, cos, min, max, abs, PI, hypot, floor } = Math;
 export const LADO = 32;
 let semente = 7; const sorte = (a = 0, b = 1) => { semente = (semente * 16807) % 2147483647; return a + (b - a) * semente / 2147483647; };
@@ -151,7 +152,7 @@ return mix(mix(texture2DCompare(directionalShadowMap[0],b,z),texture2DCompare(di
 #endif
 `; } else console.error('sombra: trecho não achado');
   s.add(new T.HemisphereLight('#dff1ff', '#c4b48c', 1.95)); const DIR = new T.Vector3(-.50, .78, -.42).normalize();
-  const sol = new T.DirectionalLight('#fff0cf', 2.6); sol.position.copy(DIR).multiplyScalar(70); sol.castShadow = true; sol.shadow.mapSize.set(3072, 3072); Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 40, bottom: -40, near: 10, far: 130 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 1.6;
+  const sol = new T.DirectionalLight('#fff0cf', 2.6); sol.position.copy(DIR).multiplyScalar(70); sol.castShadow = true; sol.shadow.mapSize.setScalar(aparelho.fraco ? 1536 : 3072); Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 40, bottom: -40, near: 10, far: 130 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 1.6;
   const perto = new T.DirectionalLight('#000000', 1); perto.castShadow = true; perto.shadow.mapSize.set(1024, 1024); Object.assign(perto.shadow.camera, { near: 1, far: 60 }); perto.shadow.bias = -.0012; perto.shadow.normalBias = .02; perto.shadow.radius = 2; s.add(sol, sol.target, perto, perto.target);
 
   // peças
@@ -184,6 +185,7 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
     I.count = k; grama = I; I.receiveShadow = true; I.frustumCulled = false; s.add(I); }
 
   // praia, mar, céu, nuvens e ilhas longe
+  let nuvem = null;
   const areia = new T.Mesh(new T.CircleGeometry(1, 96).rotateX(-PI / 2), new T.MeshLambertMaterial({ color: '#f3dda3' })); { const p = areia.geometry.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = 1 / max(abs(cos(a)), abs(sin(a))), f = (LADO + 6) * min(q, 1.32) + sin(a * 7) * 1.3 + sin(a * 13 + 1) * .7; p.setXYZ(i, cos(a) * f, 0, sin(a) * f); } } areia.position.y = -2.25; s.add(areia);
   const tempo = { value: 0 }, mar = new T.Mesh(new T.PlaneGeometry(1000, 1000).rotateX(-PI / 2), new T.ShaderMaterial({ uniforms: { t: tempo }, vertexShader: 'varying vec2 m;void main(){vec4 p=modelMatrix*vec4(position,1.);m=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `varying vec2 m;uniform float t;${RUIDO}void main(){vec2 a=abs(m);float d=max(max(a.x,a.y),length(m)*.76)-36.;float n=no(m*.10+t*.12);vec3 c=mix(vec3(.16,.72,.78),vec3(.04,.42,.68),smoothstep(0.,34.,d+n*8.));c=mix(c,vec3(.62,.86,.94),smoothstep(90.,360.,length(m)));float e=smoothstep(.62,.68,no(m*.42+vec2(t*.25,-t*.18)))*.16*(1.-smoothstep(20.,120.,length(m)));c+=e;c=mix(c,vec3(.96,1.,1.),(1.-smoothstep(1.4,2.2,abs(d-2.2+sin(t*.7)*.7+n*2.4)))*.75);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -194,12 +196,12 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
   { const partes = (lista, mat) => { const P = [], N = []; for (const [geo, x, y, z, a, b, c] of lista) { const q = geo.index ? geo.toNonIndexed() : geo.clone(); q.scale(a, b, c); q.translate(x, y, z); q.computeVertexNormals(); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); } const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(P, 3)); f.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); const m = new T.Mesh(f, mat); m.frustumCulled = false; m.renderOrder = 3; s.add(m); return m; };
     const nuvens = [], ilhas = [], redonda = new T.IcosahedronGeometry(1, 2), monte = new T.ConeGeometry(1, 1, 9, 3); for (let i = 0; i < 11; i++) { const a = i * .571 + sorte(0, .3), d = sorte(170, 260), y = sorte(48, 92), e = sorte(9, 16); for (let j = 0; j < 5; j++) nuvens.push([redonda, sin(a) * d + (j - 2) * e * .75 * cos(a), y + sorte(-.1, .25) * e, cos(a) * d - (j - 2) * e * .75 * sin(a), e * (1 - abs(j - 2) * .22), e * .52 * (1 - abs(j - 2) * .2), e * (1 - abs(j - 2) * .22)]); }
     for (const [a, d, h, l] of [[.5, 230, 34, 46], [.72, 250, 22, 40], [2.3, 240, 40, 44], [3.7, 230, 26, 52], [4.0, 250, 44, 40], [5.4, 240, 30, 50]]) ilhas.push([monte, sin(a) * d, h / 2 - 3, cos(a) * d, l, h, l]);
-    partes(nuvens, new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4cc', emissiveIntensity: .55, fog: false })); partes(ilhas, new T.MeshLambertMaterial({ color: '#5fa870', flatShading: true })); }
+    nuvem = partes(nuvens, new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4cc', emissiveIntensity: .55, fog: false })); partes(ilhas, new T.MeshLambertMaterial({ color: '#5fa870', flatShading: true })); }
 
   // modo leve: o chão já com luz e sombra vira uma foto só, e a sombra dos bonecos vira uma mancha no pé
   let foto = null, leve = false; const chaoCheio = chao.material;
   const fotografar = () => {
-    const L = 2048, rt = new T.WebGLRenderTarget(L, L, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: false }); rt.texture.anisotropy = 4;
+    const L = aparelho.fraco ? 1024 : 2048, rt = new T.WebGLRenderTarget(L, L, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: false }); rt.texture.anisotropy = 4;
     const k = new T.OrthographicCamera(-LADO, LADO, LADO, -LADO, 1, 100); k.position.set(0, 50, 0); k.up.set(0, 0, -1); k.lookAt(0, 0, 0); const some = [], pv = perto.visible, fog = s.fog;
     for (const o of s.children) if (o !== chao && !o.isLight && o.visible) { o.visible = false; some.push(o); }
     const m = chaoCheio.clone(), f = chaoCheio.onBeforeCompile; m.userData.u = chaoCheio.userData.u; m.onBeforeCompile = x => { f(x); x.fragmentShader = x.fragmentShader.replace(/}\s*$/, 'gl_FragColor=vec4(sqrt(clamp(gl_FragColor.rgb,0.,1.)),1.);}'); }; m.customProgramCacheKey = () => 'foto';
@@ -211,12 +213,22 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);diffuseColor.rgb=mix(v,t,m)*(1.-.40*k.g
   const manchas = []; { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, '#000'); d.addColorStop(.45, '#000a'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T.PlaneGeometry(.95, 1.25).rotateX(-PI / 2);
     for (let i = 0; i < 8; i++) { const o = new T.Mesh(q, m); o.visible = false; o.rotation.y = Math.atan2(DIR.x, DIR.z); s.add(o); manchas.push(o); } }
   const usaLeve = () => { if (leve && !foto) fotografar(); chao.material = leve ? foto : chaoCheio; perto.visible = !leve; for (const o of manchas) o.visible = leve; };
+  // modo bem leve: cada ponta do mapa já sai com a luz pronta, sem conta por ponto da tela; some a grama e as nuvens, e o mar vira cor lisa
+  let turbo = false, mapaLeve = null, marLeve = null; const mapaCheio = mapa.material, marCheio = mar.material;
+  const usaTurbo = () => {
+    if (turbo && !mapaLeve) {
+      const N = g.attributes.normal.array, C = g.attributes.color.array, V = g.attributes.tipo.array, P = g.attributes.position.array, k = new Float32Array(C.length), ceuC = new T.Color('#dff1ff'), terra = new T.Color('#c4b48c'), luz = new T.Color('#fff0cf'), a = new T.Color();
+      for (let i = 0; i < C.length; i += 3) { a.copy(terra).lerp(ceuC, N[i + 1] * .5 + .5).multiplyScalar(1.95); const l = max(0, N[i] * DIR.x + N[i + 1] * DIR.y + N[i + 2] * DIR.z) * 2.6, v = (.94 + .10 * abs(sin(P[i] * 1.7 + P[i + 2] * 2.3 + V[i / 3]))) * (P[i + 1] < .15 && abs(N[i + 1]) < .5 ? .80 : 1) / PI; k[i] = C[i] * (a.r + luz.r * l) * v; k[i + 1] = C[i + 1] * (a.g + luz.g * l) * v; k[i + 2] = C[i + 2] * (a.b + luz.b * l) * v; }
+      const q = new T.BufferGeometry(); q.setAttribute('position', g.attributes.position); q.setAttribute('color', new T.BufferAttribute(k, 3)); q.boundingSphere = g.boundingSphere; mapaLeve = { g: q, m: new T.MeshBasicMaterial({ vertexColors: true }) }; marLeve = new T.MeshBasicMaterial({ color: '#1fa3bd' });
+    }
+    mapa.geometry = turbo ? mapaLeve.g : g; mapa.material = turbo ? mapaLeve.m : mapaCheio; mar.material = turbo ? marLeve : marCheio; if (nuvem) nuvem.visible = !turbo; grama.visible = !turbo;
+  };
   let n = 0; const meio = new T.Vector3(), semSombra = [];
-  const cheia = grama.count, api = { DIR, bonecos: [], corpos: [], grama, leve(sim) { leve = sim; grama.count = sim ? 2200 : cheia; if (n > 2) usaLeve(); }, aliviar(n) { if (api.grama) api.grama.count = n < 2 ? api.grama.count : n < 4 ? Math.min(api.grama.count, 1500) : 0; }, passo(p, c, dt = 0) {
+  const cheia = grama.count, api = { DIR, bonecos: [], corpos: [], grama, leve(sim) { leve = sim; grama.count = sim ? 2200 : cheia; if (n > 2) usaLeve(); }, turbo(sim) { turbo = sim; if (n > 2) usaTurbo(); }, aliviar(n) { if (api.grama) api.grama.count = n < 2 ? api.grama.count : n < 4 ? Math.min(api.grama.count, 1500) : 0; }, passo(p, c, dt = 0) {
     tempo.value += dt; n++;
     if (n === 1) { s.traverse(o => { if (o !== mapa && o.castShadow && o.isMesh) { semSombra.push(o); o.castShadow = false; } }); return; } // 1º quadro: só o mapa entra na sombra fixa
     if (n === 2) { sol.shadow.autoUpdate = false; mapa.castShadow = false; for (const o of semSombra) o.castShadow = !o.userData.leve; }
-    if (n === 3) usaLeve();
+    if (n === 3) { usaLeve(); usaTurbo(); }
     if (leve) { for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b; if (b) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
     // a sombra que se mexe cobre ele e, se couber, o outro boneco
     let q = 5; meio.copy(p); for (const b of api.bonecos) { const d = b.distanceTo(p); if (d < 34) { meio.lerp(b, .5); q = d < 6 ? 6 : d < 16 ? 11 : 20; } } const k = perto.shadow.camera; if (k.right !== q) { k.left = k.bottom = -q; k.right = k.top = q; k.updateProjectionMatrix(); }

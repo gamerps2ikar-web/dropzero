@@ -1,4 +1,5 @@
 // Liga tudo: carrega o boneco, lê o toque e o teclado, escolhe o movimento e desenha.
+import { tinta } from './aparelho.js';
 import { baixar, lerBoneco, montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
 import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
@@ -15,13 +16,13 @@ let op = {};
 function erro(e) { console.error(e); $('carga').classList.remove('some'); $('cargaTxt').textContent = /webgl/i.test(e?.message) ? 'O 3D está desligado neste navegador. Atualize o navegador ou ligue a aceleração de hardware nas configurações dele.' : 'Não consegui carregar o boneco. Recarregue a página para tentar de novo.'; }
 
 // cinza do boneco; "corte" some com o que estiver colado na câmera (cabeça e ombro, na mira de perto) sem tirar a sombra dele
-const corte = { value: 0 }, olhos = { value: 0 }, pele = () => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 }); m.onBeforeCompile = s => { s.uniforms.corte = corte; s.uniforms.olhos = olhos; s.vertexShader = 'attribute vec4 soBraco;\nvarying float vBraco;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBraco = soBraco.x;'); s.fragmentShader = 'uniform float corte, olhos;\nvarying float vBraco;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vViewPosition) < corte || olhos > .5 && vBraco < .5) discard;'); }; return m; };
+const corte = { value: 0 }, olhos = { value: 0 }, pele = () => { const m = tinta({ vertexColors: true, roughness: .62, metalness: 0 }); m.onBeforeCompile = s => { s.uniforms.corte = corte; s.uniforms.olhos = olhos; s.vertexShader = 'attribute vec4 soBraco;\nvarying float vBraco;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBraco = soBraco.x;'); s.fragmentShader = 'uniform float corte, olhos;\nvarying float vBraco;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vViewPosition) < corte || olhos > .5 && vBraco < .5) discard;'); }; return m; };
 
 async function iniciar(salvo) {
   if (!T) throw new Error('three.js não carregou');
   const TOTAL = 1062000, buf = await baixar('dados/boneco.json', n => { const p = min(99, n / TOTAL * 100); $('barra').style.width = p + '%'; $('cargaTxt').textContent = `Baixando… ${p | 0}%`; });
   const cena = criarCena($('tela'), op); cena.giroY = (op.inicio?.[2] || 0) - Math.PI; cena.ombro = 1; const malha = lerBoneco(buf), b = montar(malha, pele());
-  const claro = new T.MeshStandardMaterial({ color: '#8f9296', roughness: .5 }), escuro = new T.MeshStandardMaterial({ color: '#5a5e63', roughness: .5 });
+  const claro = tinta({ color: '#8f9296', roughness: .5 }), escuro = tinta({ color: '#5a5e63', roughness: .5 });
   const arma = criarFuzil(claro, escuro), pistola = criarPistola(claro, escuro), coldre = criarColdre(escuro); b.raiz.add(arma, pistola); coldre.casca.position.copy(COLDRE.p); coldre.casca.quaternion.copy(COLDRE.q); b.O.coxaD.add(coldre.casca, coldre.tiras); cena.s.add(b.raiz);
   const B = new Boneco(b, arma, pistola, cena.mundo); const luzes = { fuzil: criarClarao(arma, .026, .522), pistola: criarClarao(pistola, .024, .137, pistola.children[0]) }; B.aoAtirar = q => { luzes[q]?.brilha(); if (!cena.livre) cena.giroX -= B.ficha[q].sobe; navigator.vibrate?.(q === 'fuzil' ? 12 : 22); };
   if (op.inicio) B.colocar(...op.inicio); let agacha = false, escala = 1;

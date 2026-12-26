@@ -81,4 +81,4 @@ peca('canelaCasca', 'claro', cola(pernaB, (x, y, z) => { const f = z - .004; ret
 peca('peCasca', 'claro', cola(peForma, (x, y, z) => smax(smax(z - .096, y - .088 + max(0, -z) * .15 + max(0, .03 - z) * .12, .008), .0135 - y, .003), .004), fixo('peE'), { h: .0036, ...LADOS });
 peca('dedosPe', 'claro', cola(peForma, (x, y, z) => smax(.1025 - z, .0125 - y, .003), .003), fixo('pontaE'), { h: .0034, ...LADOS });
 
-export const formas = { tronco, pernaC, pernaB }; // para o teste de mão dentro do corpo (teste/maos.mjs)
+export const formas = { tronco, pernaC, pernaB, perna, braco, ante, pescoco, corpoTodo, cintB, peForma, maoF, tB, tA, soBraco, bB, bA, nB, nA }; // para o teste de mão dentro do corpo (teste/maos.mjs)
