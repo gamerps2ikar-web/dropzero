@@ -33,4 +33,5 @@ assert s.count('Baloo+2')==1 and s.count('data-g="pesado"')==1
 assert s.count("interface.css")==1 and s.count("js/lobby.js")==1 and s.count('id="lobby"')==1 and s.count("id=\"bPausa\"")==1
 tiro2=tira('bTiro').strip().replace('id="bTiro"','id="bTiro2"').replace('>Atirar<','>Atirar 2<'); s=s.replace('<div id="tiros">',tiro2+'\n  <div id="tiros">',1); assert s.count('id="bTiro2"')==1 and s.count('id="bTiro"')==1
 s=s.replace('<button id="cPadrao">Voltar ao padrão</button>','<button id="cLiga">Desativar</button><button id="cPadrao">Padrão</button>',1); assert s.count('id="cLiga"')==1
+s=s.replace('<button id="bCamera"','<button id="bMochila" aria-label="Mochila"><svg viewBox="0 0 24 24"><path d="M8 7V5.500A2.500 2.500 0 0 1 10.500 3h3A2.500 2.500 0 0 1 16 5.500V7M5 20.500V11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v9.500zM8.500 20.500V15h7v5.500M9.500 11h5"/></svg></button><button id="bCamera"',1); assert s.count('id="bMochila"')==1
 open('interface/index.html','w').write(s)

@@ -74,7 +74,7 @@ const geometria = (id, skin) => { if (skin?.geo) return skin.geo(id); // skin: {
 export const moldeArma = id => molde(id), coresArma = id => LISTA[id].cor; // para as skins com textura
 export const criarModelo = (id, skin) => { const g = new T.Group(), m = new T.Mesh(geometria(id, skin), mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.tipo = LISTA[id].tipo || 'l'; return g; };
 
-// ---------- o que cada arma faz ---------- vida é 200; na cabeça vale 2,5 vezes (menos nas escopetas) e nos braços e pernas .7
+// ---------- o que cada arma faz ---------- vida é 200; na cabeça vale 2,5 vezes (nas escopetas vale por chumbo: de perto, bem na cabeça, mata na hora; as snipers também) e nos braços e pernas .7
 // nome, nome no botão, classe, segundos entre tiros, dano no corpo, tranco do boneco, quanto a mira sobe, [a partir de quantos metros enfraquece, até quantos], outras coisas
 export const CLASSES = [['fuzil', 'Fuzis'], ['precisao', 'Precisão'], ['sniper', 'Snipers'], ['sub', 'Submetralhadoras'], ['escopeta', 'Escopetas'], ['pistola', 'Pistolas'], ['corpo', 'Corpo a corpo']];
 export const ARMAS = Object.fromEntries([
@@ -82,8 +82,8 @@ export const ARMAS = Object.fromEntries([
   ['ac80', 'AC80', '', 'precisao', .30, 48, 78, .0090, [60, 90]], ['m14', 'M14', '', 'precisao', .24, 40, 70, .0080, [55, 90]], ['sks', 'SKS', '', 'precisao', .28, 44, 72, .0080, [55, 90]], ['svd', 'SVD', '', 'precisao', .40, 64, 86, .0110, [60, 90]],
   ['awm', 'AWM', '', 'sniper', 1.5, 150, 116, .020, [90, 200], { semMira: .035 }], ['kar98', 'Kar98k', 'Kar98', 'sniper', 1.3, 120, 108, .018, [90, 200], { semMira: .032 }],
   ['ump', 'UMP', '', 'sub', .095, 18, 36, .0024, [18, 42]], ['thompson', 'Thompson', '', 'sub', .085, 16, 36, .0026, [16, 40]], ['mp40', 'MP40', '', 'sub', .072, 14, 34, .0026, [14, 36]],
-  ['m1014', 'M1014', '', 'escopeta', .45, 13, 90, .010, [7, 24], { balas: 8, abre: .042, capa: 1.5 }], ['spas12', 'SPAS12', '', 'escopeta', .80, 20, 108, .014, [8, 26], { balas: 8, abre: .038, capa: 1.5 }], ['mao12', 'Escopeta de mão', 'Escopeta', 'escopeta', .85, 17, 110, .016, [5, 18], { balas: 8, abre: .055, capa: 1.5 }],
-  ['deagle', 'Desert Eagle', 'Desert', 'pistola', .32, 50, 92, .012, [22, 50]], ['g18', 'G18', '', 'pistola', .095, 15, 44, .0040, [14, 36]], ['m500', 'M500', '', 'pistola', .44, 64, 98, .015, [25, 55]], ['miniuzi', 'Mini Uzi', '', 'pistola', .075, 13, 38, .0036, [12, 32]], ['usp', 'USP', '', 'pistola', .17, 25, 60, .0055, [20, 45]],
+  ['m1014', 'M1014', '', 'escopeta', .45, 13, 90, .010, [7, 24], { balas: 8, abre: .042, capa: 3 }], ['spas12', 'SPAS12', '', 'escopeta', .80, 20, 108, .014, [8, 26], { balas: 8, abre: .038, capa: 2.2 }], ['mao12', 'Escopeta de mão', 'Escopeta', 'escopeta', .85, 17, 110, .016, [5, 18], { balas: 8, abre: .055, capa: 2.6 }],
+  ['deagle', 'Desert Eagle', 'Desert', 'pistola', .32, 50, 92, .012, [22, 50], { capa: 8 }], ['g18', 'G18', '', 'pistola', .095, 15, 44, .0040, [14, 36]], ['m500', 'M500', '', 'pistola', .44, 64, 98, .015, [25, 55]], ['miniuzi', 'Mini Uzi', '', 'pistola', .075, 13, 38, .0036, [12, 32]], ['usp', 'USP', '', 'pistola', .17, 25, 60, .0055, [20, 45]],
   ['taco', 'Taco', '', 'corpo', .72, 74, 0, 0, null, { alcance: 2.1 }], ['katana', 'Katana', '', 'corpo', .60, 68, 0, 0, null, { alcance: 2.3 }], ['facao', 'Facão', '', 'corpo', .58, 62, 0, 0, null, { alcance: 1.9 }], ['frigideira', 'Frigideira', '', 'corpo', .68, 70, 0, 0, null, { alcance: 1.8 }], ['foice', 'Foice', '', 'corpo', .85, 88, 0, 0, null, { alcance: 2.4 }], ['faca', 'Faca', '', 'corpo', .42, 46, 0, 0, null, { alcance: 1.6 }],
 ].map(([id, nome, curto, classe, cad, dano, tranco, sobe, longe, mais]) => [id, { id, nome, curto: curto || nome, classe, lugar: LISTA[id].tipo === 'p' ? 'pistola' : LISTA[id].tipo === 'f' ? 'faca' : 'fuzil', foto: `img/a_${id}.webp`, cad, dano, tranco, sobe, longe, ...mais }]));
 // munição e jeito de atirar de cada uma: [balas no pente, segundos para recarregar, 'auto' | 'um' (um tiro por toque) | 'tres' (rajada de três)]
@@ -92,6 +92,7 @@ const BALAS = { ak: [30, 2.2], an94: [30, 2.1], famas: [30, 2.2, 'tres'], groza:
 // onde a mão esquerda pega para recarregar (só as que têm o pente em outro lugar)
 const PENTE = { famas: [0, -.105, -.150], groza: [0, -.125, -.145], thompson: [0, -.120, .100], mp40: [0, -.150, .125], ump: [0, -.140, .110], m1014: [0, -.030, .120], spas12: [0, -.034, .130], kar98: [0, -.020, .080], awm: [0, -.050, .080], sks: [0, -.060, .090], mao12: [.010, -.020, .080], m500: [.016, .010, .045], g18: [.004, -.170, -.045], miniuzi: [.004, -.180, -.035] };
 for (const [id, [pente, recarga, modo = 'auto']] of Object.entries(BALAS)) Object.assign(ARMAS[id], { pente, recarga, modo, pausa: .30, ...(PENTE[id] ? { boca: PENTE[id] } : {}) });
+export const DANOS = a => [Math.round(a.dano * (a.balas || 1)), Math.round(a.dano * (a.balas || 1) * (a.capa || 2.5))]; // no corpo e na cabeça, de perto e com todos os chumbos
 export const JEITO = { auto: 'automática', um: 'um tiro por toque', tres: 'rajada de 3' };
 export const IDS = Object.keys(ARMAS);
 

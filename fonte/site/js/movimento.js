@@ -99,18 +99,21 @@ export class Boneco {
     this.desvio = { E: V(), D: V() }; this.blocos = Array.from({ length: 9 }, () => ({ c: V(), r: V(), q: Q() }));
     this.mira = 0; this.miraS = 0; this.tiroT = 9; this.fila = false; this.coice = new Mola(0, 6.5, .55); this.miraV = 0; this.miraH = 0; this.tiros = 0; // mira e tiro
     this.armaP = V(); this.armaQ = Q(); this.sopro = 0;
+    this.caidoQ = false; this.caido = 0; this.deitaQ = false; this.deita = 0; this.faseE = 0; this.sem = { fuzil: false, pistola: false, faca: false }; // caído de quatro esperando ajuda (caidoQ), e deitado de bruços se morrer assim (deitaQ); sem: armas que ele não está levando
     this._plantar(); this.som = null;
   }
   // ---- comandos simples ----
   // arma na mão: '' (nenhuma), 'fuzil', 'pistola' ou 'faca'. Se já tem outra na mão, ele guarda uma e depois pega a outra.
   // 'gelo' é a parede de gelo: depois de jogar ele volta sozinho para a arma que estava antes
-  usar(qual) { if (qual === 'gelo' && this.alvo !== 'gelo') { this.antes = this.alvo || 'fuzil'; this.fila = false; this.recarga = null; } this.alvo = qual; }
-  alternar(qual) { this.alvo = this.alvo === qual ? '' : qual; }
+  get semFuzil() { return this.sem.fuzil; } set semFuzil(v) { this.sem.fuzil = !!v; }
+  _tem(q) { return this.sem[q] ? ['fuzil', 'pistola', 'faca'].find(k => !this.sem[k]) || '' : q; }
+  usar(qual) { qual = this._tem(qual); if (qual === 'gelo' && this.alvo !== 'gelo') { this.antes = this.alvo || 'fuzil'; this.fila = false; this.recarga = null; } this.alvo = qual; }
+  alternar(qual) { if (this.sem[qual]) return; this.alvo = this.alvo === qual ? '' : qual; }
   // munição: só vale para arma com pente na ficha (as outras atiram sem parar)
   recarregar() { const F = this.ficha[this.atual]; if (this.recarga || this.gesto || !F?.pente || this.alvo !== this.atual || !this.remoto && (this.carga[this.atual] ?? F.pente) >= F.pente) return false; this.recarga = { t: 0, dur: F.recarga, qual: this.atual }; this.rajada = 0; this.fila = false; this.aoRecarregar?.(0); return true; }
   encher() { this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.fila = false; }
   balas(qual) { const F = this.ficha[qual]; return F?.pente ? this.carga[qual] ?? F.pente : null; }
-  comecarCom(qual) { this.recarga = null; this.rajada = 0; this.atual = this.alvo = qual; this.gesto = null; this.pesoArma = qual === 'fuzil' ? 1 : 0; }
+  comecarCom(qual) { qual = this._tem(qual); this.recarga = null; this.rajada = 0; this.atual = this.alvo = qual; this.gesto = null; this.pesoArma = qual === 'fuzil' ? 1 : 0; }
   pular() { if (this.baixo) return; const q = this.pulo; if (q?.janela) return; if ((!q || q.fase === 'cai') && this._janela(true)) return; if (!q || q.fase === 'cai' && q.t > .06) this.pulo = { fase: 'dobra', t: 0 }; else if (q.fase === 'ar' && q.u > .5 || q.fase === 'cai') this.puloFila = true; }
   get naJanela() { return !!this.pulo?.janela; }
   // tem janela (ou mureta fina) na frente? Então ele passa por ela em vez de só pular. firme: veio do botão, vale de mais longe
@@ -130,7 +133,7 @@ export class Boneco {
     const d = volta(atan2(j.X ? j.n : 0, j.X ? 0 : j.n) - this.vira); q.torto = d; if (this.p1 < .5) this.vira += clamp(d * exp(dt, .032), -30 * dt, 30 * dt); // (em primeira pessoa quem vê é ele: o corpo segue o olhar, só os outros o veem virar) sempre de frente para onde atravessa: se vinha de costas ou de lado, vira ligeiro enquanto sobe
   }
   get voando() { return this.pulo?.fase === 'ar'; }
-  colocar(x, z, vira) { this.solo = this.mundo.chao(x, z, 99); this.resto = 0; this.pulo = null; this.pos.set(x, this.solo, z); for (const s of LADOS) { const e = this.pe[s]; e.g = this.solo; e.fixo = false; e.gv = 0; } this.vira = vira; this.vel.set(0, 0, 0); this._plantar(); }
+  colocar(x, z, vira) { this.caido = this.deita = 0; this.caidoQ = this.deitaQ = false; this.solo = this.mundo.chao(x, z, 99); this.resto = 0; this.pulo = null; this.pos.set(x, this.solo, z); for (const s of LADOS) { const e = this.pe[s]; e.g = this.solo; e.fixo = false; e.gv = 0; } this.vira = vira; this.vel.set(0, 0, 0); this._plantar(); }
 
   recentrar(x, z) { this.pos.x -= x; this.pos.z -= z; for (const s of LADOS) { const p = this.pe[s]; p.x -= x; p.z -= z; p.px -= x; p.pz -= z; if (p.sx !== undefined) { p.sx -= x; p.sz -= z; } if (p.passo) { p.passo.x -= x; p.passo.z -= z; } } }
 
@@ -199,8 +202,22 @@ export class Boneco {
     this._olhar(p, cmd, gm, ar, dt); if (this.primeira) this._olhos(c, gm, v); if (this.miraS > 0) this._mirar(p, c, gm); if (this.p1) this._peitoNoOlhar(p);
     if (ar) this._pesNoAr(p, w, trav, apoio, c, v, dt); else { this._pes(dt, p, w, trav, apoio, c, v); if (J > 0 && J < 1) this._empurra(p, J, dt); }
     this._bracos(dt, p, w, gm, c);
+    this.caido += clamp((this.caidoQ ? 1 : 0) - this.caido, -dt / .50, dt / .38); this.deita += clamp((this.deitaQ ? 1 : 0) - this.deita, -dt / .3, dt / .45); if (this.caido > 0) this._engatinha(p, v, dt);
     this.corpo.resolver(p); this.raiz.position.copy(this.pos); this.raiz.rotation.y = this.vira;
     this._arma();
+  }
+
+  // ---------- caído: de quatro, engatinhando devagar; se morrer, deita de bruços ----------
+  _engatinha(p, v, dt) {
+    const q = this.pq ||= novaPose(), K = suave(0, 1, this.caido), d = suave(0, 1, this.deita), g = suave(.04, .30, v) * (1 - d), PASSO = .62, A = .19, fica = .62; this.faseE = (this.faseE + v * dt / PASSO * (cos(this.rumo) < -.2 ? -1 : 1) + 1) % 1;
+    const anda = f => { f -= Math.floor(f); if (f < fica) return [mix(A, -A, f / fica), 0]; const u = (f - fica) / (1 - fica); return [mix(-A, A, suave(0, 1, u)), sin(PI * u)]; }, ar = sin(this.t * 2.6), bal = sin(this.faseE * 2 * PI) * g;
+    q.quadP.set(bal * .018, mix(.470 + ar * .004, .150, d), mix(-.04, -.10, d)); giro(mix(74, 88, d), bal * 5, bal * 4, q.quadR); giro(mix(80 + ar * 1.2, 90, d), bal * -6, bal * -4, q.peitoR); giro(mix(46 + ar * 2, 84, d), mix(bal * -3, 38, d), mix(0, 24, d), q.cabR);
+    for (const s of LADOS) {
+      const k = s === 'E' ? 1 : -1, [mz, my] = anda(this.faseE + (k > 0 ? 0 : .5)), [jz, jy] = anda(this.faseE + (k > 0 ? .5 : 0) + .06), m = q.mao[s], e = q.pe[s];
+      m.p.set(k * mix(.20, .36, d), mix(.075 + my * .06 * g, .055, d), mix(.44 + mz * g, k > 0 ? .62 : .42, d)); m.polo.set(k * mix(.55, 1, d), mix(.1, .25, d), mix(-.8, -.2, d)); this.corpo.maoGiro(s, _v.set(k * mix(-.12, -.45, d), -.10, 1).normalize(), _w.set(0, -1, -.1).normalize(), m.r); q.ombro[s].sobe = 0; q.ombro[s].frente = 6; const D = q.dedos[s]; for (let i = 0; i < 5; i++) D[i] = 10;
+      e.p.set(k * mix(.115, .150, d), mix(.085 + jy * .035 * g, .100, d), mix(-.44 + jz * g, -.90 - (k > 0 ? 0 : .02), d)); e.polo.set(k * mix(.10, .5, d), -1, mix(1, .15, d)); giro(mix(142, 128, d), k * mix(0, 14, d), 0, e.r); e.ponta = mix(-.35, 0, d);
+    }
+    misturar(p, q, K, p);
   }
 
   // ---------- pulo: dobra, empurra, voa e amortece ----------

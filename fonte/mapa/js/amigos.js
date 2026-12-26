@@ -7,7 +7,7 @@ import { montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
 import { criarFuzil, criarPistola, criarColdre, criarClarao } from './arma.js';
 import { LADO } from './mapa.js';
-import { tomba, CAIDO } from './duelo.js';
+import { noChao } from './duelo.js';
 import { criarGranada } from './remedios.js';
 const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS = ['', 'fuzil', 'pistola', 'faca', 'gelo'], L = LADO - .85;
 const n2 = v => round(v * 100) / 100, n3 = v => round(v * 1000) / 1000, lim = (v, a, b) => min(b, max(a, v)), preso = (v, a, b) => typeof v === 'number' && isFinite(v) ? lim(v, a, b) : null;
@@ -20,7 +20,7 @@ function criarCorpo(dados, cena) {
 
 export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSair }) {
   // aoAtirar(quem), extra() e meu: usados pelo contra (duelo.js)
-  const eu = { lista: [], estado: 'entrando', meu: null, gente: 1, motivo: '', aberto: true, max: 3, t: 0, passa: null, meuTime: null }, livres = [], porPeer = new Map(), chegada = Date.now(); let jaTiros = 0, sala = null; eu.t = chegada; let pulos = 0, conta = 0, tempo = 0, parado = 0, antes = '', escolheu = false, antesX = {}, cheio = 0; // passa(presença): quem entra no meu mapa; meuTime: 0 ou 1 nos modos de time
+  const eu = { lista: [], estado: 'entrando', meu: null, gente: 1, motivo: '', aberto: true, max: 3, t: 0, passa: null, meuTime: null }, livres = [], porPeer = new Map(), velhos = new Map(), chegada = Date.now(); let jaTiros = 0, sala = null; eu.t = chegada; let pulos = 0, conta = 0, tempo = 0, parado = 0, antes = '', escolheu = false, antesX = {}, cheio = 0; // passa(presença): quem entra no meu mapa; meuTime: 0 ou 1 nos modos de time
   const pula = jogador.pular.bind(jogador); jogador.pular = () => { pulos++; pula(); };
 
   const le = j => { // confere o que chegou
@@ -28,12 +28,12 @@ export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSa
     return { n: v[0], x: lim(v[1], -L, L), y: lim(v[2], -1, 12), z: lim(v[3], -L, L), vx: lim(v[4], -9, 9), vz: lim(v[5], -9, 9), cx: lim(v[6], -1, 1), cz: lim(v[7], -1, 1), cv: lim(v[8], 0, 7), olha: v[9], f: v[10] | 0, arma: ARMAS[v[11] | 0] ?? '', pulos: v[12], ax: v[13], ay: v[14], az: v[15], vira: v[16], tiros: v[17] ?? null };
   };
   const entra = p => {
-    const c = livres.pop() || criarCorpo(dados, cena), a = { ...c, peer: p.peer, dist: 0, rede: null, quando: 0, pulos: null, alto: 0, dados: null, morto: false, escudo: false, vida: 1, cai: 0, cmd: { x: 0, z: 0, v: 0, agachado: false, olha: 0, olhaMira: 0, mira: false, tiro: false, alvo: new T.Vector3() } }; a.b.raiz.visible = true; a.B.remoto = true; a.B.encher(); a.recarregou = false; a.tirosR = null; a.B.aoAtirar = q => { a.luzes[q]?.brilha(); eu.aoAtirar?.(a, q); if (a.cabeca) a.disparou(); }; a.bot = !!p.bot; a.slot = p.slot; a.cabeca = null; porPeer.set(p.peer, a); eu.lista.push(a); return a;
+    const c = livres.pop() || criarCorpo(dados, cena), a = { ...c, peer: p.peer, dist: 0, rede: null, quando: 0, pulos: null, alto: 0, dados: null, morto: false, caido: false, eraCaido: false, vezes: 0, round: 0, pronto: false, escudo: false, vida: 1, cai: 0, cmd: { x: 0, z: 0, v: 0, agachado: false, olha: 0, olhaMira: 0, mira: false, tiro: false, alvo: new T.Vector3() } }; a.b.raiz.visible = true; a.B.remoto = true; a.B.encher(); a.recarregou = false; a.tirosR = null; a.B.aoAtirar = q => { a.luzes[q]?.brilha(); eu.aoAtirar?.(a, q); if (a.cabeca) a.disparou(); }; a.bot = !!p.bot; a.slot = p.slot; a.cabeca = null; porPeer.set(p.peer, a); eu.lista.push(a); return a;
   };
   const sai = a => { a.b.raiz.visible = false; porPeer.delete(a.peer); eu.lista.splice(eu.lista.indexOf(a), 1); livres.push({ b: a.b, B: a.B, luzes: a.luzes }); aoSair?.(a); };
   const poe = (a, r) => { const B = a.B; B.pos.set(r.x, r.y, r.z); B.solo = r.y; B.resto = 0; B.pulo = null; B.vel.set(r.vx, 0, r.vz); B.vira = r.vira; B._plantar(); };
   const recebe = p => {
-    const r = le(p.presence?.j); if (!r) return; let a = porPeer.get(p.peer), novo = !a; if (novo) { if (eu.lista.length >= eu.max) return; a = entra(p); } const v = p.presence.v; a.dados = p.presence; a.time = p.presence.e === 1 ? 1 : 0; a.aliado = eu.meuTime !== null && a.time === eu.meuTime; if (Array.isArray(v)) { const m = v[1] === 1; if (a.morto && !m) poe(a, r); a.morto = m; a.escudo = v[2] === 1; a.vida = preso(v[0], 0, 200) ?? 200; } a.nome = typeof p.presence.n === 'string' ? p.presence.n.slice(0, 12) : ''; if (a.rede && a.rede.n === r.n) return;
+    const r = le(p.presence?.j); if (!r) return; let a = porPeer.get(p.peer), novo = !a; if (novo) { if (velhos.get(p.peer) === r.n) return; /* travou ou perdeu a internet: só volta quando chegar notícia nova dele */ if (eu.lista.length >= eu.max) return; velhos.delete(p.peer); a = entra(p); } const v = p.presence.v; a.dados = p.presence; a.time = p.presence.e === 1 ? 1 : 0; a.aliado = eu.meuTime !== null && a.time === eu.meuTime; if (Array.isArray(v)) { const m = v[1] === 1; if (a.morto && !m) poe(a, r); a.morto = m; { const c = v[1] === 2; if (c && !a.caido) { a.B.golpe = null; a.B.comecarCom(''); } a.caido = c; } a.escudo = v[2] === 1; a.round = Number.isInteger(v[3]) ? v[3] : 0; a.vezes = Number.isInteger(v[4]) ? v[4] : 0; a.pronto = v[5] === 1; a.vida = preso(v[0], 0, 200) ?? 200; } a.nome = typeof p.presence.n === 'string' ? p.presence.n.slice(0, 12) : ''; if (a.rede && a.rede.n === r.n) return;
     if (novo) { poe(a, r); if (r.arma) a.B.comecarCom(r.arma); else a.B.usar(''); a.cmd.olha = r.olha; a.pulos = r.pulos; }
     a.rede = r; a.quando = performance.now(); if (novo) aoEntrar?.(a);
   };
@@ -61,13 +61,13 @@ export function criarAmigos({ dados, cena, jogador, cmd, lugares, aoEntrar, aoSa
     const agora = performance.now(), dt0 = dt; let par = 0; for (const a of [...eu.lista]) {
       dt = dt0; let falta = 0; if (eu.poupa && a.dist > 7) { a.junta = (a.junta || 0) + dt0; if ((a.vez = (a.vez ?? par++) + 1) & 1) continue; dt = min(a.junta, .1); a.junta = 0; falta = max(0, dt - .05); } // celular fraco: quem está longe é calculado um quadro sim, um não
       if (a.cabeca) { // bot comandado daqui
-        a.cabeca(dt); const B = a.B, c = a.cmd; B.atualizar(dt, a.morto ? CAIDO(c) : c); if (falta) { B.pos.x += B.vel.x * falta; B.pos.z += B.vel.z * falta; } a.cai = a.morto ? min(1, a.cai + dt / .55) : 0; if (a.cai || a.b.raiz.rotation.x) tomba(a.b, a.cai); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt); B.pos.x = lim(B.pos.x, -L, L); B.pos.z = lim(B.pos.z, -L, L); a.dist = hypot(B.pos.x - jogador.pos.x, B.pos.z - jogador.pos.z); a.quando = agora; continue;
+        a.cabeca(dt); const B = a.B, c = a.cmd; noChao(a, B, a.b, c, dt, (t, k) => B.atualizar(t, k)); if (falta) { B.pos.x += B.vel.x * falta; B.pos.z += B.vel.z * falta; } a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt); B.pos.x = lim(B.pos.x, -L, L); B.pos.z = lim(B.pos.z, -L, L); a.dist = hypot(B.pos.x - jogador.pos.x, B.pos.z - jogador.pos.z); a.quando = agora; continue;
       }
-      const r = a.rede, B = a.B, c = a.cmd, idade = (agora - a.quando) / 1000; if (idade > 8) { sai(a); continue; } const vivo = idade < 1.2;
+      const r = a.rede, B = a.B, c = a.cmd, idade = (agora - a.quando) / 1000; if (idade > 8) { velhos.set(a.peer, r.n); sai(a); continue; } const vivo = idade < 1.2;
       c.x = r.cx; c.z = r.cz; c.v = vivo ? r.cv : 0; c.agachado = !!(r.f & 1); c.mira = !!(r.f & 2); c.tiro = vivo && !!(r.f & 4); const g = r.olha - c.olha; c.olha += Math.atan2(Math.sin(g), Math.cos(g)) * (1 - exp(-dt / .05)); c.olhaMira = c.olha; c.alvo.set(r.ax, r.ay, r.az);
       if (r.tiros !== null && r.tiros !== a.tirosR) { if (a.tirosR !== null) B.dedo = false; a.tirosR = r.tiros; } { const q = !!(r.f & 16); if (q && !a.recarregou && !B.recarregar()) { /* ainda está pegando a arma: tenta no próximo quadro */ } else a.recarregou = q; } // cada tiro dele é um tiro aqui, e recarrega quando ele recarrega
-      if (r.arma !== 'gelo') B.jogou = 0; { const q = B.jogou > 0 ? '' : r.arma; if (B.alvo !== q) B.usar(q); } /* já jogou o gelo: espera ele puxar a arma */ if (r.pulos !== a.pulos) { a.pulos = r.pulos; if (!a.morto) B.pular(); } if (r.f & 32) { if (!a.janela && !a.morto && !B.naJanela) B._janela(true, .6); a.janela = true; } else if (!(r.f & 8)) a.janela = false; // passou uma janela: aqui ele passa também
-      B.atualizar(dt, a.morto ? CAIDO(c) : c); a.cai = a.morto ? min(1, a.cai + dt / .55) : 0; if (a.cai || a.b.raiz.rotation.x) tomba(a.b, a.cai); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt);
+      if (r.arma !== 'gelo') B.jogou = 0; { const q = B.jogou > 0 || a.caido ? '' : r.arma; if (B.alvo !== q) B.usar(q); } /* já jogou o gelo: espera ele puxar a arma */ if (r.pulos !== a.pulos) { a.pulos = r.pulos; if (!a.morto && !a.caido) B.pular(); } if (r.f & 32) { if (!a.janela && !a.morto && !B.naJanela) B._janela(true, .6); a.janela = true; } else if (!(r.f & 8)) a.janela = false; // passou uma janela: aqui ele passa também
+      noChao(a, B, a.b, c, dt, (t, k) => B.atualizar(t, k)); a.luzes.fuzil.passo(dt); a.luzes.pistola.passo(dt);
       if (!c.v && !B.mira && !B.voando) { const g = Math.atan2(Math.sin(r.vira - B.vira), Math.cos(r.vira - B.vira)); if (abs(g) > .1) B.vira += g * (1 - exp(-dt / .12)); } // parado, o corpo dele fica virado para o mesmo lado que no celular dele
       const q = min(idade, .2), dx = r.x + (vivo ? r.vx * q : 0) - B.pos.x, dz = r.z + (vivo ? r.vz * q : 0) - B.pos.z, e = hypot(dx, dz), dy = r.y - B.pos.y; a.alto = abs(dy) > .7 && !(r.f & 8) && !B.voando ? a.alto + dt : 0;
       if (B.naJanela) { /* no meio da janela não puxa: acerta depois */ } else if (e > 3.5 || a.alto > .35) { poe(a, r); a.alto = 0; } else if (e > .02) { const k = 1 - exp(-dt / (e > 1 ? .08 : .16)); B.pos.x += dx * k; B.pos.z += dz * k; }
