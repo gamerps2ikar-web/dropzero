@@ -98,12 +98,12 @@ body.lobby #ui{visibility:hidden}#lobby{position:fixed;inset:0;z-index:1;display
 
 #placa{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(272px,calc(calc(var(--p-w)*1) - 350px))}#placa>span{display:grid;align-items:center;gap:0 8px;height:44px;padding:3px 10px 6px;background:#1457dbe0;border-radius:10px 3px 3px 10px;grid-template-columns:minmax(0,1fr) auto}#placa .ele{background:#cf2740e0;border-radius:3px 10px 10px 3px;grid-template-columns:auto minmax(0,1fr)}
 #placa small{overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.2}#placa .ele small{text-align:right}#placa b{font:400 28px/1 var(--t)}#placa em{grid-column:1/-1;display:flex;gap:3px}#placa em i{flex:1;height:4px;border-radius:2px;background:#ffffff4d}#placa em .cheia{background:var(--viva)}
-#recado{font:400 30px/1.05 var(--t);text-shadow:0 2px 0 #0a1440,0 0 6px #0a1440a6}#acerto{font:400 24px/1 var(--t)}#acerto.capa{font-size:32px}
+#recado{font:400 30px/1.05 var(--t);text-shadow:0 2px 0 #0a1440,0 0 6px #0a1440a6}
 .editando .carta{outline:2px dashed #fff;outline-offset:-5px}.editando .carta.escolhido{outline:3px solid var(--viva);outline-offset:2px}
 .comfps #fps{padding:4px 9px;border-radius:8px;background:var(--vidro);text-shadow:none}
 .dalt #placa .eu{background:#0b4fa8}.dalt #placa .ele{background:#b85c00}
 
-.dalt #vida i{background:#2f8fff}.dalt #vida.pouca i{background:#ffb000}.dalt #mira.alvo,.dalt #acerto.capa{color:#ffd400}.dalt #tag.mau b{background-color:#0b4fa8e6}
+.dalt #vida i{background:#2f8fff}.dalt #vida.pouca i{background:#ffb000}.dalt #mira.alvo{color:#ffd400}.dalt #chumbos .capa{color:#5cc1ff}.dalt #tag.mau b{background-color:#0b4fa8e6}
 /* no computador: mouse e teclado no lugar dos botões de toque */
 body:not(.pc) .sopc{display:none}.pc:not(.editando) :is(#zona,#bAuto,#bTiro2,#tiros>button:not(.remedio)){display:none!important}.pc #dica{bottom:calc(118*var(--u));max-width:560px}.pc:not(.lobby) #tela{cursor:crosshair}body:not(.pc) .carta i{display:none}
 :where(html.w900) #apelido{display:none}:where(html.w900) #abas button{padding:0 9px;font-size:1.25rem}
@@ -167,7 +167,7 @@ body:not(.editando) .fora{visibility:hidden!important;pointer-events:none!import
 .mch .acao{display:grid;grid-template-columns:44px 56px;gap:6px}.mch .acao button{min-height:44px;border-radius:10px;background:#0a144099;box-shadow:inset 0 0 0 2px #ffffff40;font-size:1rem}.mch.fora .leva{background:var(--viva);color:var(--tinta)}.mch .leva:disabled{opacity:.4}.seta i{display:block;width:12px;height:12px;margin:5px auto 0;border:solid #fff;border-width:3px 0 0 3px;transform:rotate(45deg)}.seta .desce{margin:-5px auto 0;transform:rotate(225deg)}
 .mch.pega{position:relative;z-index:2;box-shadow:inset 0 0 0 3px var(--viva),0 8px 20px #0008}.mch.larga{--c:#c3273f;box-shadow:inset 0 0 0 3px #ff8b98,0 8px 20px #0008}
 /* doze: um número por chumbo */
-#chumbos{position:absolute;left:50%;width:0;height:0;pointer-events:none}#chumbos b{position:absolute;transform:translate(0,-50%);font:400 18px/1 var(--t);color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000;animation:chumbo .62s both}#chumbos .capa{color:#ffd400;font-size:20px}@keyframes chumbo{0%{opacity:0;transform:translate(-14px,-50%) scale(.5)}18%{opacity:1;transform:translate(0,-50%) scale(1.25)}32%{transform:translate(0,-50%)}70%{opacity:1}100%{opacity:0;transform:translate(6px,-90%)}}:is(.lobby,.editando) #chumbos{display:none}
+#chumbos b{font-family:var(--t);font-weight:400}:is(.lobby,.editando) #chumbos{display:none}
 /* página de modos em tela baixinha (iPhone 8, SE, celular com a barra do navegador): tudo mais compacto para o botão Jogar caber. A segunda conta é o celular em pé, com a página deitada */
 @media (max-height:385px),(max-width:385px) and (orientation:portrait){#pModo{grid-template-rows:minmax(0,1fr);grid-template-columns:.5fr 1.35fr 1.15fr}#pModo #ilha{padding:8px}#pModo #ilha b{font-size:1.6rem}#pModo #modos small{font-size:.875rem}#pModo #modoRounds span{font-size:.9375rem;padding-right:2px}#pModo #tipos .chave{padding:0 12px;font-size:1rem}#pModo #tipos small{font-size:.875rem}#pModo #modos{grid-template-rows:repeat(2,minmax(0,1fr))}#pModo #modos button{min-height:0}#pModo #modos b{font-size:1.9rem}#pModo #tipos{gap:6px;align-content:space-between}#pModo #tipos button:not(.jogar,.chave){min-height:44px;padding:3px 14px;border-radius:12px}#pModo #tipos .breve small{display:none}#pModo #tipos .breve em{line-height:1.2}#pModo #tipos .jogar{min-height:48px;padding-top:4px;padding-bottom:4px}}
 

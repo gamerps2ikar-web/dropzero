@@ -12,7 +12,7 @@ body{background:#9fdcf2}#carga{background:#bfe6f7}
 #vida{position:relative;height:18px;margin-top:3px;border-radius:5px;background:#1a1c1fb3;overflow:hidden}#vida i{position:absolute;inset:0;background:#3fae5a;transform:scaleX(var(--v,1));transform-origin:0 0}#vida.pouca i{background:#e0402f}#vida span{position:relative;font-size:13px;line-height:18px;font-weight:700}
 #sala{top:calc(62px + env(safe-area-inset-top));width:min(300px,80vw);font-size:14px;font-weight:600;line-height:1.3}#sala:empty,#recado:empty{display:none}
 #recado{top:22%;width:90vw;font-size:22px;font-weight:700}
-#acerto{position:absolute;left:50%;transform:translate(20px,-30px);color:#fff;font-size:20px;text-shadow:0 1px 3px #000c;pointer-events:none}#acerto.capa{color:#ff4a3a;font-size:26px}#acerto[hidden]{display:none}
+#acerto{display:none}#chumbos{position:absolute;left:50%;width:0;height:0;pointer-events:none}#chumbos b{position:absolute;transform:translate(0,-50%);font-size:20px;line-height:1;color:#ffd400;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000;animation:chumbo .68s both}#chumbos .capa{color:#ff3b2f;font-size:23px}@keyframes chumbo{0%{opacity:0;transform:translate(-14px,-50%) scale(.5)}18%{opacity:1;transform:translate(0,-50%) scale(1.25)}32%{transform:translate(0,-50%)}70%{opacity:1}100%{opacity:0;transform:translate(6px,-90%)}}
 #dano{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#c0100000 45%,#c01000a6 100%)}
 #tag.mau b{background:linear-gradient(90deg,#ff5a48 calc(var(--v,1)*100%),#0006 0) bottom/100% 3px no-repeat,#a3241acc}
-.editando :is(#duelo,#sala,#recado,#acerto,#dano){display:none}
+.editando :is(#duelo,#sala,#recado,#chumbos,#dano){display:none}
