@@ -20,10 +20,12 @@ pesado+=[f'{fontes}/{f}' for f in os.listdir(fontes)]+['publicar/node_modules/pe
 G='g/'+marca(pesado)
 for f in pesado:
     d=f'{P}/{G}/'+(f'fontes/{os.path.basename(f)}' if f.startswith(fontes) else 'js/par.js' if f.endswith('peerjs.min.js') else f.split('/',1)[1]); os.makedirs(os.path.dirname(d),exist_ok=True); shutil.copyfile(f,d)
+# os sons ficam numa pasta deles: trocar um som não faz ninguém baixar o boneco e o mapa de novo
+SO='s/'+marca(['interface/dados/sons.mp3']); os.makedirs(f'{P}/{SO}'); shutil.copyfile('interface/dados/sons.mp3',f'{P}/{SO}/sons.mp3')
 # 2. o código: um arquivo só, encolhido
 T='publicar/.junta'; shutil.rmtree(T,ignore_errors=True); os.makedirs(T+'/js')
 for f in os.listdir('interface/js'):
-    if f!='three.min.js': open(f'{T}/js/{f}','w').write(re.sub(r"(['`])(dados|img)/",rf'\1{G}/\2/',le('interface/js/'+f)))
+    if f!='three.min.js': open(f'{T}/js/{f}','w').write(re.sub(r"(['`])(dados|img)/",rf'\1{G}/\2/',le('interface/js/'+f).replace("'dados/sons.mp3'",f"'{SO}/sons.mp3'")))
 open(T+'/js/tudo.js','w').write("import './lobby.js';\nimport './inicio.js';\n")
 open(T+'/antes.js','w').write(le('interface/js/deitado.js')+'\n'+le('publicar/modelo/sala.js'))
 open(T+'/tudo.css','w').write(re.sub(r'url\((["\']?)img/',rf'url(\1../../{G}/img/',re.sub(r'url\(([0-9a-f]{8}\.woff2)\)',rf'url(../../{G}/fontes/\1)',le(fontes+'/fontes.css'))+''.join(le('interface/'+c) for c in ('estilo.css','mapa.css','interface.css'))))
@@ -57,5 +59,5 @@ s=re.sub(r'(src=")img/',rf'\1{G}/img/',s); assert 'src="js/' not in s and 'googl
 open(P+'/index.html','w').write(s)
 json.dump({'name':'Drop Zero','short_name':'Drop Zero','lang':'pt-BR','start_url':'./','scope':'./','display':'fullscreen','display_override':['fullscreen','standalone'],'orientation':'landscape','background_color':'#1c68e4','theme_color':'#0c1646','icons':[{'src':'icones/icone-192.png','sizes':'192x192','type':'image/png'},{'src':'icones/icone-512.png','sizes':'512x512','type':'image/png'},{'src':'icones/icone-cheio-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(P+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
 shutil.copytree('publicar/modelo/icones',P+'/icones')
-open(P+'/_headers','w').write('/g/*\n  Cache-Control: public, max-age=31536000, immutable\n/v/*\n  Cache-Control: public, max-age=31536000, immutable\n/icones/*\n  Cache-Control: public, max-age=86400\n/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n')
+open(P+'/_headers','w').write('/g/*\n  Cache-Control: public, max-age=31536000, immutable\n/s/*\n  Cache-Control: public, max-age=31536000, immutable\n/v/*\n  Cache-Control: public, max-age=31536000, immutable\n/icones/*\n  Cache-Control: public, max-age=86400\n/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n')
 open(P+'/.nojekyll','w').close(); shutil.rmtree(T); print(G,V); os.system(f'du -sh {P}; ls -la {P}/{V}')

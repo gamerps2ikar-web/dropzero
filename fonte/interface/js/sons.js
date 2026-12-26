@@ -1,34 +1,69 @@
-// Sons feitos na hora pelo navegador, sem baixar arquivo: tiro, passo, clique, prêmio. O iPhone só libera som depois do primeiro toque.
+// Sons do jogo. As gravações escolhidas ficam juntas em dados/sons.mp3 (feito por sons/gerador/jogo.py); enquanto ele não chega, ou se o aparelho não abrir algum, toca o som feito na hora pelo navegador. O iPhone só libera som depois do primeiro toque.
+import { SONS, TAMANHO } from './sonsdados.js';
+// som de tiro de cada arma e o quanto ele é mais agudo ou mais grave
+const TIRO = { ak: ['ak', 1], an94: ['ak', 1.06], groza: ['ak', .95], parafal: ['ak', .90], m4a1: ['m4', 1], scar: ['m4', .93], xm8: ['m4', 1.05], m7: ['m4', .89], famas: ['m4', 1.10], sks: ['precisao', 1.06], svd: ['precisao', .92], m14: ['precisao', 1], ac80: ['precisao', .96], awm: ['sniper', .95], kar98: ['sniper', 1.05], ump: ['sub', .91], thompson: ['sub', .96], mp40: ['sub', 1.05], miniuzi: ['sub', 1.13], m1014: ['doze', 1.07], spas12: ['doze', 1], mao12: ['doze', .93], g18: ['pistola', 1], deagle: ['desert', 1], m500: ['desert', .91], usp: ['silenciada', 1] };
+const ORDEM = ['botao', 'nao', 'compra', 'contagem', 'puxar', 'corpo', 'cabeca', ...new Set(Object.values(TIRO).map(t => t[0]))], VOZES = 30;
 export function criarSons(vol) { // vol(tipo) -> 0 a 1
-  const C = window.AudioContext || window.webkitAudioContext; let x = null, ruido = null; const { min, max } = Math;
-  const liga = () => { if (!C) return; try { if (!x) { x = new C(); ruido = x.createBuffer(1, x.sampleRate * .4 | 0, x.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (x.state !== 'running') x.resume()?.catch?.(() => {}); } catch { /* sem som */ } };
+  const C = window.AudioContext || window.webkitAudioContext; let x = null, ruido = null, mestre = null; const { min, max, random } = Math;
+
+  // ---------- busca e abre as gravações ----------
+  const abertos = new Map(), vivos = new Set(), rodas = new Map(); let bytes = null, indo = false, vezes = 0, abrindo = false;
+  const traz = () => { if (indo || !C) return; indo = true; fetch('dados/sons.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { if (b.byteLength !== TAMANHO) return; bytes = b; abre(); }).catch(() => { if (vezes++ < 5) setTimeout(() => { indo = false; traz(); }, 4000 * vezes); }); };
+  const abre = async () => { if (!x || !bytes || abrindo) return; abrindo = true; for (const id of new Set([...ORDEM, ...Object.keys(SONS)])) { const [o, n] = SONS[id]; try { const b = await new Promise((ok, ruim) => { const p = x.decodeAudioData(bytes.slice(o, o + n), ok, ruim); p?.catch?.(() => {}); }), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .004) i++; abertos.set(id, [b, max(0, i / b.sampleRate - .001)]); /* o MP3 põe um silêncio no começo: pula */ } catch { /* fica o som feito na hora */ } } bytes = null; };
+  const liga = () => { if (!C) return; try { if (!x) { x = new C(); ruido = x.createBuffer(1, x.sampleRate * .4 | 0, x.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; const c = x.createDynamicsCompressor(); c.threshold.value = -4; c.knee.value = 4; c.ratio.value = 20; c.attack.value = .002; c.release.value = .12; mestre = x.createGain(); mestre.gain.value = 1; const s = x.createGain(); s.gain.value = .86; mestre.connect(c).connect(s).connect(x.destination); /* muitos tiros juntos não estouram */ traz(); abre(); } if (x.state !== 'running' && !document.hidden) x.resume()?.catch?.(() => {}); } catch { /* sem som */ } };
   for (const n of ['pointerup', 'touchend', 'keydown', 'manete']) addEventListener(n, liga, { capture: true, passive: true });
-  const saida = (tipo, forca, lado) => { const v = vol(tipo) * forca; if (!x || x.state !== 'running' || v < .004) return null; const g = x.createGain(); g.gain.value = v; if (lado && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = max(-1, min(1, lado)); g.connect(p).connect(x.destination); } else g.connect(x.destination); return g; };
-  const sopro = (g, dur, f0, f1, v, q = .7) => { const t = x.currentTime, s = x.createBufferSource(), f = x.createBiquadFilter(), e = x.createGain(); s.buffer = ruido; f.type = 'lowpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(e).connect(g); s.start(t, Math.random() * .1, dur + .02); };
+  document.addEventListener('visibilitychange', () => { if (x) try { (document.hidden ? x.suspend() : x.resume())?.catch?.(() => {}); } catch { /* sem som */ } }); setTimeout(traz, 5000);
+
+  // toca uma gravação. o: { lado: -1 a 1, tom, varia, de, ate (pedaço dela, em segundos), quando, abafa (0 perto a 1 longe) }. Devolve falso se ela ainda não abriu
+  const toca = (id, tipo, forca = 1, o = {}) => {
+    const a = abertos.get(id); if (!a) return false; const v = vol(tipo) * forca; if (x.state !== 'running' || v < .012 || vivos.size >= VOZES && v < .5) return true; const [b, ini] = a, t = x.currentTime + (o.quando || 0), r = (o.tom || 1) * (1 + (random() - .5) * (o.varia ?? .05)), de = o.de || 0, s = x.createBufferSource(), g = x.createGain(); let n = s;
+    s.buffer = b; s.playbackRate.value = r; g.gain.setValueAtTime(v, t); if (o.abafa > .05) { const f = x.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 * (1 - o.abafa) ** 2 + 900; n = n.connect(f); } n = n.connect(g); if (o.lado && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = max(-1, min(1, o.lado)); n = n.connect(p); } n.connect(mestre);
+    if (o.ate) { const d = min(o.ate, b.duration - ini) - de, fim = t + d / r; g.gain.setValueAtTime(v, max(t, fim - .05)); g.gain.linearRampToValueAtTime(0, fim); s.start(t, ini + de, d); } else s.start(t, ini + de); vivos.add(s); s.onended = () => { vivos.delete(s); n.disconnect(); }; return true; };
+  // sons que ficam tocando (avião, vento): chame a cada quadro com a força; com 0 ele some aos poucos e para
+  const roda = (id, forca) => { let r = rodas.get(id); if (!r) { const a = abertos.get(id); if (!(forca > .01) || !a || x.state !== 'running') return; const s = x.createBufferSource(), g = x.createGain(); s.buffer = a[0]; s.loop = true; s.loopStart = .06; s.loopEnd = 3.06; g.gain.value = 0; s.connect(g).connect(mestre); s.start(0, .06); rodas.set(id, r = { s, g, v: 0, t: 0 }); } const v = forca > .01 ? vol('passos') * forca : 0, t = performance.now(); if (Math.abs(v - r.v) > .008 || !v && r.v) { r.v = v; r.g.gain.setTargetAtTime(v, x.currentTime, .16); } if (v) r.t = t; else if (t - r.t > 1100) { r.s.stop(); r.g.disconnect(); rodas.delete(id); } };
+
+  // ---------- sons feitos na hora ----------
+  const saida = (tipo, forca, lado) => { const v = vol(tipo) * forca; if (!x || x.state !== 'running' || v < .004) return null; const g = x.createGain(); g.gain.value = v; if (lado && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = max(-1, min(1, lado)); g.connect(p).connect(mestre); } else g.connect(mestre); return g; };
+  const sopro = (g, dur, f0, f1, v, q = .7) => { const t = x.currentTime, s = x.createBufferSource(), f = x.createBiquadFilter(), e = x.createGain(); s.buffer = ruido; f.type = 'lowpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(e).connect(g); s.start(t, random() * .1, dur + .02); };
   const nota = (g, tipo, f0, f1, dur, v, quando = 0) => { const t = x.currentTime + quando, o = x.createOscillator(), e = x.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + .004); e.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(e).connect(g); o.start(t); o.stop(t + dur + .02); };
+  let pe = 0, tCapsula = -9;
   return {
-    tiro(a, forca = 1, lado = 0) { // a: a ficha da arma; cada classe tem um som, e as mais fortes são mais graves
-      const g = saida('tiros', forca * .5, lado); if (!g) return; const c = a?.classe || 'fuzil', id = a?.id;
+    tiro(a, forca = 1, lado = 0, meu = true) { // a: a ficha da arma. O dos outros chega mais baixo, abafado e sem o eco comprido
+      const c = a?.classe || 'fuzil', id = a?.id, abafa = meu ? 0 : max(0, .85 - forca), o = { lado, abafa };
+      if (c === 'corpo') { if (id && toca(id === 'taco' || id === 'frigideira' ? 'pancada' : 'lamina', 'tiros', forca, o)) return; } else { const [som, tom] = TIRO[id] || TIRO.ak; o.tom = tom; if (!meu && forca < .7) o.ate = c === 'sniper' ? 1.2 : .5; if (toca(som, 'tiros', forca * (!meu && som === 'silenciada' ? .5 : .85), o)) { if (!meu) return; if (c === 'sniper') toca('ferrolho', 'tiros', .75, { quando: .26 }); const t = x.currentTime; if (c !== 'escopeta' && id !== 'm500' && t - tCapsula > .24) { tCapsula = t; toca('capsula', 'tiros', .38, { quando: (c === 'sniper' ? .95 : .34) + random() * .12, varia: .3, lado: .25 }); } return; } }
+      const g = saida('tiros', forca * .5, lado); if (!g) return;
       if (c === 'corpo') { sopro(g, .20, 900, 2600, .55, 2.2); return; } if (id === 'usp') { sopro(g, .09, 2400, 500, .5); nota(g, 'triangle', 190, 90, .06, .35); return; }
       const [dur, f0, f1, n0, n1, nd, v] = { fuzil: [.16, 5200, 420, 170, 48, .11, .9], precisao: [.24, 5600, 300, 150, 42, .16, 1], sniper: [.38, 6200, 170, 130, 30, .30, 1.25], sub: [.11, 6200, 700, 210, 70, .08, .75], escopeta: [.30, 3800, 180, 120, 34, .22, 1.2], pistola: [.13, 6800, 700, 230, 70, .09, .9] }[c], k = a?.dano > 45 && c === 'pistola' ? 1.5 : 1; sopro(g, min(.38, dur * k), f0, f1 / k, v); nota(g, 'triangle', n0 / k, n1 / k, nd * k, v);
     },
-    passo(forca = 1, lado = 0) { const g = saida('passos', forca * .42, lado); if (g) { sopro(g, .07, 620 + Math.random() * 240, 140, .7); nota(g, 'sine', 95, 52, .06, .55); } },
-    recarrega(n) { const g = saida('tiros', .34); if (!g) return; if (n === 0) nota(g, 'square', 420, 300, .03, .3); else { sopro(g, .05, n === 2 ? 5200 : 3200, 900, .7, 2); nota(g, 'square', n === 2 ? 880 : 520, n === 2 ? 420 : 300, .035, .45); if (n === 2) { nota(g, 'square', 640, 360, .04, .4, .11); } } },
-    clique() { const g = saida('menu', .22); if (g) nota(g, 'triangle', 520, 720, .055, .8); },
-    tique() { const g = saida('menu', .18); if (g) nota(g, 'square', 1100, 700, .02, .5); },
+    passo(forca = 1, lado = 0, chao = 'rua', anda = false) { pe = (pe + 1 + (random() * 2.99 | 0)) % 4; if (toca((anda ? 'anda' : '') + chao + pe, 'passos', forca, { lado, varia: .08 })) return; const g = saida('passos', forca * .42, lado); if (g) { sopro(g, .07, 620 + random() * 240, 140, .7); nota(g, 'sine', 95, 52, .06, .55); } }, // chao: 'rua' (duro) ou 'grama' (grama e terra)
+    pouso(forca = 1, lado = 0) { if (!toca('pouso', 'passos', forca, { lado })) this.passo(forca * 1.3, lado); },
+    recarrega(n, a, seca) { // n: 0 tirou o pente, 1 foi buscar o novo, 2 encaixou. A gravação é cortada nesses pedaços para acompanhar a mão. seca: acabou tudo, então ainda puxa o ferrolho
+      const c = a?.classe; if (c === 'escopeta') { if (toca('recdoze', 'tiros', 1, { ...[{ ate: .335 }, { de: .336, ate: .70 }, { de: .735 }][n], varia: 0 })) return; } else if (c === 'pistola') { if (n === 1 && abertos.has('recpistola') || toca('recpistola', 'tiros', 1, { ...(n ? { de: .335 } : { ate: .33 }), varia: 0 })) return; } else if (n === 1 && abertos.has('pente') || toca('pente', 'tiros', 1, { ...(n ? { de: .455, ate: seca ? .765 : 9 } : { ate: .45 }), varia: 0 })) { if (n === 2 && seca) toca('engatilhar', 'tiros', .9, { quando: .30, varia: 0 }); return; }
+      const g = saida('tiros', .34); if (!g) return; if (n === 0) nota(g, 'square', 420, 300, .03, .3); else { sopro(g, .05, n === 2 ? 5200 : 3200, 900, .7, 2); nota(g, 'square', n === 2 ? 880 : 520, n === 2 ? 420 : 300, .035, .45); if (n === 2) { nota(g, 'square', 640, 360, .04, .4, .11); } } },
+    vazio() { toca('vazio', 'tiros'); }, puxar() { toca('puxar', 'tiros'); },
+    passaPerto(lado) { toca('passaperto', 'tiros', 1, { lado, varia: .2 }); },
+    clique() { if (toca('botao', 'menu')) return; const g = saida('menu', .22); if (g) nota(g, 'triangle', 520, 720, .055, .8); },
+    tique() { if (toca('contagem', 'menu', 1, { varia: 0 })) return; const g = saida('menu', .18); if (g) nota(g, 'square', 1100, 700, .02, .5); },
+    roleta() { if (toca('roleta', 'menu')) return; const g = saida('menu', .18); if (g) nota(g, 'square', 1100, 700, .02, .5); },
     abate(capa) { const g = saida('tiros', .55); if (!g) return; nota(g, 'triangle', capa ? 1568 : 660, capa ? 1568 : 660, .10, .8); nota(g, 'triangle', capa ? 2093 : 880, capa ? 2093 : 880, .22, .9, .08); sopro(g, .12, 1400, 300, .4); },
     gelo(f = 1) { const g = saida('tiros', .6 * f); if (g) { sopro(g, .26, 900, 5200, .6, 1.4); nota(g, 'triangle', 320, 1250, .16, .35); } },
-    lasca(f = 1) { const g = saida('tiros', .22 * f); if (g) nota(g, 'triangle', 2600, 1700, .05, .6); },
+    lasca(f = 1) { if (toca('gelotiro', 'tiros', f, { varia: .16 })) return; const g = saida('tiros', .22 * f); if (g) nota(g, 'triangle', 2600, 1700, .05, .6); },
     quebra(f = 1) { const g = saida('tiros', .7 * f); if (g) { sopro(g, .34, 6500, 1200, .8, 1); [2900, 2300, 3400].forEach((h, i) => nota(g, 'sine', h, h * .8, .10, .35, i * .05)); } },
-    pega() { const g = saida('passos', .4); if (g) { nota(g, 'sine', 620, 620, .06, .7); nota(g, 'sine', 930, 930, .09, .7, .05); } },
-    cura(inala) { const g = saida('passos', .5); if (!g) return; if (inala) sopro(g, .5, 3200, 900, .8, 1.2); else sopro(g, .22, 1500, 700, .7); },
+    pega(arma) { if (toca(arma ? 'arma' : 'item', 'passos')) return; const g = saida('passos', .4); if (g) { nota(g, 'sine', 620, 620, .06, .7); nota(g, 'sine', 930, 930, .09, .7, .05); } },
+    cura(inala) { if (inala && toca('inalador', 'passos')) return; const g = saida('passos', .5); if (!g) return; if (inala) sopro(g, .5, 3200, 900, .8, 1.2); else sopro(g, .22, 1500, 700, .7); },
     curou() { const g = saida('passos', .45); if (g) [523, 784].forEach((f, i) => nota(g, 'sine', f, f, .16, .7, i * .09)); },
-    acerto(capa) { const g = saida('tiros', .3); if (g) nota(g, 'sine', capa ? 1500 : 980, capa ? 1900 : 900, .06, .8); },
-    premio() { const g = saida('menu', .32); if (g) [523, 659, 784, 1047].forEach((f, i) => nota(g, 'triangle', f, f, .2, .6, i * .085)); },
-    vento() { const g = saida('passos', .8); if (g) sopro(g, .39, 500, 2600, .8, .9); },
-    abre() { const g = saida('passos', .9); if (g) { sopro(g, .30, 3800, 240, 1, .8); nota(g, 'sine', 120, 60, .16, .6); } },
-    vitoria() { const g = saida('menu', .42); if (g) [[392, 0], [523, .13], [659, .26], [784, .39], [659, .56], [784, .68], [1047, .82]].forEach(([f, t], i) => { nota(g, 'triangle', f, f, i > 5 ? .7 : .2, .7, t); nota(g, 'square', f / 2, f / 2, i > 5 ? .6 : .16, .16, t); }); },
-    nao() { const g = saida('menu', .25); if (g) nota(g, 'triangle', 260, 170, .14, .7); },
-    recado() { const g = saida('menu', .28); if (g) { nota(g, 'sine', 740, 740, .1, .7); nota(g, 'sine', 988, 988, .14, .7, .09); } },
+    acerto(capa) { if (toca(capa ? 'cabeca' : 'corpo', 'tiros')) return; const g = saida('tiros', .3); if (g) nota(g, 'sine', capa ? 1500 : 980, capa ? 1900 : 900, .06, .8); },
+    tomei() { toca('tomei', 'tiros', .8, { varia: .12 }); }, colete() { toca('colete', 'tiros'); }, caiu() { toca('caiu', 'tiros'); },
+    premio() { if (toca('premio', 'menu', 1, { varia: 0 })) return; const g = saida('menu', .32); if (g) [523, 659, 784, 1047].forEach((f, i) => nota(g, 'triangle', f, f, .2, .6, i * .085)); },
+    compra() { if (!toca('compra', 'menu')) this.pega(); }, mochila() { toca('mochila', 'menu'); }, amigo() { toca('amigo', 'menu', 1, { varia: 0 }); },
+    vento() { if (abertos.has('queda')) return; const g = saida('passos', .8); if (g) sopro(g, .39, 500, 2600, .8, .9); }, // com as gravações, o vento toca sem parar durante a queda (ceu)
+    abre() { if (toca('asa', 'passos')) return; const g = saida('passos', .9); if (g) { sopro(g, .30, 3800, 240, 1, .8); nota(g, 'sine', 120, 60, .16, .6); } },
+    ceu(aviao, queda) { if (x) { roda('aviao', aviao); roda('queda', queda); } }, // a cada quadro
+    zona() { toca('zonaaviso', 'passos', 1, { varia: 0 }); }, queima() { toca('zonadano', 'passos', 1, { varia: .12 }); },
+    vitoria() { if (toca('vitoria', 'menu', 1, { varia: 0 })) return; const g = saida('menu', .42); if (g) [[392, 0], [523, .13], [659, .26], [784, .39], [659, .56], [784, .68], [1047, .82]].forEach(([f, t], i) => { nota(g, 'triangle', f, f, i > 5 ? .7 : .2, .7, t); nota(g, 'square', f / 2, f / 2, i > 5 ? .6 : .16, .16, t); }); },
+    derrota() { if (!toca('derrota', 'menu', 1, { varia: 0 })) this.nao(); },
+    nao() { if (toca('nao', 'menu', 1, { varia: 0 })) return; const g = saida('menu', .25); if (g) nota(g, 'triangle', 260, 170, .14, .7); },
+    recado() { if (toca('mensagem', 'menu', 1, { varia: 0 })) return; const g = saida('menu', .28); if (g) { nota(g, 'sine', 740, 740, .1, .7); nota(g, 'sine', 988, 988, .14, .7, .09); } },
+    get abertos() { return abertos; }, get vozes() { return vivos.size; }, get rodando() { return [...rodas.keys()]; }, get x() { return x; }, get mestre() { return mestre; }, // para os testes
   };
 }

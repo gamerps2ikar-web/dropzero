@@ -1,5 +1,7 @@
 /g/*
   Cache-Control: public, max-age=31536000, immutable
+/s/*
+  Cache-Control: public, max-age=31536000, immutable
 /v/*
   Cache-Control: public, max-age=31536000, immutable
 /icones/*

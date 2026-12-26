@@ -63,9 +63,9 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
 
   const emPe = () => amigos.lista.some(q => q.aliado && !q.morto && !q.caido), soma1 = (M, de, d) => { if (de) M.set(de, [(M.get(de)?.[0] || 0) + 1, d]); };
   const morre = (de, d) => { eu.vida = 0; eu.morto = true; eu.caido = false; eu.socorro = 0; volta = DUELO.volta; eu.levei++; soma1(quem, de, d); algoz = null; eu.br?.morreu(de); };
-  eu.fere = x => { if (eu.morto || !(x > 0)) return; eu.vida -= x; sem = 0; tDano = max(tDano, .25); if (eu.vida <= 0) morre('', 0); }; // a zona do Battle Royale // d: em que ponto do dano ele morreu (0: sangrou até morrer)
+  eu.fere = x => { if (eu.morto || !(x > 0)) return; eu.vida -= x; sem = 0; tDano = max(tDano, .25); eu.aoQueimar?.(); if (eu.vida <= 0) morre('', 0); }; // a zona do Battle Royale // d: em que ponto do dano ele morreu (0: sangrou até morrer)
   const leva = (x, q) => {
-    if (eu.morto || eu.escudo > 0 || eu.br && !eu.br.vale || eu.rounds && !eu.rounds.vale || eu.caido && trava > 0) return; eu.vida -= x; sem = 0; tDano = .5; eu.br?.levou(x, q); navigator.vibrate?.(30); if (eu.vida > 0) return; const d = lido.get(q.peer)?.d || 0;
+    if (eu.morto || eu.escudo > 0 || eu.br && !eu.br.vale || eu.rounds && !eu.rounds.vale || eu.caido && trava > 0) return; eu.vida -= x; sem = 0; tDano = .5; eu.aoLevar?.(x); eu.br?.levou(x, q); navigator.vibrate?.(30); if (eu.vida > 0) return; const d = lido.get(q.peer)?.d || 0;
     if (eu.caido) return morre(algoz || q.peer, !algoz || algoz === q.peer ? d : 0); // finalizado: o abate é de quem derrubou
     if (eu.rounds && emPe()) { eu.caido = true; eu.vida = DUELO.caido; eu.vezes++; eu.socorro = 0; trava = DUELO.trava; algoz = q.peer; soma1(derruba, q.peer, d); guardei = B.alvo === 'gelo' ? B.antes : B.alvo || B.antes; remedios?.para(); B.golpe = null; B.comecarCom(''); return; }
     morre(q.peer, d); };
