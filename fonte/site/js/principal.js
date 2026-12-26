@@ -31,7 +31,7 @@ async function iniciar(salvo) {
 
   // ---------- botões ----------
   let auto = false; const correSo = sim => { if (sim === auto) return; auto = sim; if (sim) agacha = false; $('bAuto').setAttribute('aria-pressed', sim); }; toca($('bAuto'), () => correSo(!auto)); // corre sozinho para onde a câmera olha; mexer no analógico desliga
-  let tAgacha = 0, tCorre = 0; toca($('bAgacha'), () => { agacha = !agacha; tAgacha = performance.now(); });
+  let tAgacha = 0, tCorre = 0; toca($('bAgacha'), () => { agacha = !agacha; if (agacha) correSo(false); tAgacha = performance.now(); }); // agachou: para de correr sozinho
   // agachadinha: atirando com o botão de agachar segurado, ele fica abaixando e levantando sozinho; soltou, fica em pé
   let segura = 0, dedoAg = null, danca = 0, camAg = 0; const pegaAg = d => { segura = performance.now(); dedoAg = d; danca = 0; }, largaAg = d => { if (!segura || d !== dedoAg) return; if (danca) agacha = false; segura = 0; };
   $('bAgacha').addEventListener('pointerdown', e => { if (!(e.button > 0)) pegaAg(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => largaAg(e.pointerId));
