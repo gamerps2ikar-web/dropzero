@@ -47,6 +47,12 @@ t('<script src="js/three.min.js"></script>',f'<script src="{G}/js/three.min.js">
 t('<script type="module" src="js/lobby.js"></script>\n',''); t('src="js/inicio.js"',f'src="{V}/jogo.js"')
 from datetime import datetime,timedelta,timezone
 t('<meta name="dz-par"','<meta name="dz-versao" content="'+datetime.now(timezone(timedelta(hours=-3))).strftime('%d/%m %H:%M')+'"><meta name="dz-par"')
+# faltou um arquivo (página antiga guardada, internet que caiu): busca a página nova e recarrega sozinho, no máximo 3 vezes por minuto
+t('<link rel="manifest"',"""<style>html.falta body{visibility:hidden}html.falta{background:#1c68e4}html.falta:after{content:"Atualizando o jogo...";position:fixed;left:0;right:0;top:45%;text-align:center;color:#fff;font:700 20px system-ui,sans-serif}</style>
+<script>function faltou(){var d=document.documentElement;if(d.className.indexOf('falta')>=0)return;d.className+=' falta';var n=[],a=Date.now();try{n=JSON.parse(sessionStorage.dzFalta||'[]').filter(function(t){return a-t<60000})}catch(e){}var v=function(){location.reload()};var vai=function(){try{n.push(Date.now());sessionStorage.dzFalta=JSON.stringify(n)}catch(e){}try{fetch(location.href,{cache:'reload'}).then(v,function(){setTimeout(vai,4000)})}catch(e){v()}};setTimeout(vai,n.length<3?300+n.length*1500:20000)}</script>
+<link rel="manifest\"""")
+for f in ('jogo.css"','antes.js"','jogo.js"','three.min.js"'):
+    k=re.findall(r'<(?:link rel="stylesheet"|script)[^>]*'+re.escape(f)+'>',s); assert len(k)==1,(f,k); t(k[0],k[0][:-1]+' onerror="faltou()">')
 s=re.sub(r'(src=")img/',rf'\1{G}/img/',s); assert 'src="js/' not in s and 'googleapis' not in s and 'claude' not in s.lower(),re.findall('.{40}claude.{20}',s,re.I)
 open(P+'/index.html','w').write(s)
 json.dump({'name':'Drop Zero','short_name':'Drop Zero','lang':'pt-BR','start_url':'./','scope':'./','display':'fullscreen','display_override':['fullscreen','standalone'],'orientation':'landscape','background_color':'#1c68e4','theme_color':'#0c1646','icons':[{'src':'icones/icone-192.png','sizes':'192x192','type':'image/png'},{'src':'icones/icone-512.png','sizes':'512x512','type':'image/png'},{'src':'icones/icone-cheio-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(P+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)

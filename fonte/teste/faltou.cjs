@@ -1,0 +1,15 @@
+// página antiga guardada no aparelho + arquivos dela apagados no site (iPhone do dono, 26/12): o jogo tem que se consertar sozinho. uso: faltou.cjs <pasta>
+const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright'),R=path.join(__dirname,'../publicar/docs'),S=process.argv[2];
+const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const novo=fs.readFileSync(R+'/index.html','utf8'),V=novo.match(/v\/[0-9a-f]{10}/)[0],velho=novo.split(V).join('v/velhavelha');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});let ruim=0;
+const caso=async(nome,op)=>{let paginas=0,falhou=0,fase=0;const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/'){if(q.headers['sec-fetch-dest']==='document')paginas++;r.writeHead(200,{'content-type':T['.html'],'cache-control':'max-age=600'});return r.end(op.velho&&fase===0?velho:novo)}
+if(op.quebra&&u.endsWith(op.quebra)&&(op.sempre||!falhou)){falhou++;r.writeHead(404,{'cache-control':'no-store'});return r.end('x')}const f=path.join(R,u);if(!fs.existsSync(f)){r.writeHead(404);return r.end('x')}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream','cache-control':'max-age=600'});fs.createReadStream(f).pipe(r)});await new Promise(k=>s.listen(0,k));
+const c=await b.newContext({viewport:{width:740,height:360},hasTouch:true,isMobile:true}),p=await c.newPage(),U=`http://localhost:${s.address().port}/${op.q||''}`;
+if(op.velho){await c.route('**/v/velhavelha/*',r=>fase===0?r.fulfill({status:200,contentType:'text/css',body:''}):r.continue());await p.goto(U);await p.goto('about:blank');await c.unroute('**/v/velhavelha/*');fase=1;paginas=0}
+await p.goto(U,{waitUntil:'commit'});let ok=true;if(op.sempre){await p.waitForTimeout(12000);const t=await p.evaluate(()=>({f:document.documentElement.className,v:getComputedStyle(document.body).visibility}));ok=paginas<=4&&/falta/.test(t.f)&&t.v==='hidden';await p.screenshot({path:`${S}/faltou_sempre.png`})}
+else ok=await p.waitForFunction(()=>window.lobby&&getComputedStyle(document.body).margin==='0px'&&!/falta/.test(document.documentElement.className),null,{timeout:40000}).then(()=>true,()=>false);
+const fim=p.url();if(op.q&&!fim.includes(op.q.slice(1)))ok=false;if(!ok)ruim++;console.log(ok?'ok ':'RUIM',nome,'| abriu',paginas,'x |',fim.replace(/.*:\d+/,''));await c.close();s.close()};
+await Promise.all([caso('página antiga guardada, pasta apagada',{velho:1}),caso('visual falhou uma vez',{quebra:'jogo.css'}),caso('three falhou uma vez, com convite',{quebra:'three.min.js',q:'?sala=ABC12'})]);
+await Promise.all([caso('código falhou uma vez',{quebra:'jogo.js'}),caso('antes.js falhou uma vez',{quebra:'antes.js'}),caso('visual fora do ar de vez (não pode ficar piscando)',{quebra:'jogo.css',sempre:1})]);
+await b.close();process.exit(ruim)})().catch(e=>{console.log('PAROU',e.message.slice(0,400));process.exit(1)});
