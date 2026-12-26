@@ -1,3 +1,4 @@
+import { vestir } from './roupa.js';
 // Tudo o que dá para ter no jogo. Para criar uma skin nova: copie uma linha, mude o código, o nome, as cores e o preço (m = moedas, d = diamantes).
 export const ITENS = [
   // código, tipo, nome, cor clara, cor escura, foto, preço, dinheiro, raridade (0 a 3)
@@ -20,11 +21,13 @@ export const ITENS = [
   ['s_fogo', 'pistola', 'Pistola Fogo', '#f2542d', '#3a1512', 'pistola_fogo', 400, 'm', 1],
   ['s_roxo', 'pistola', 'Pistola Neon', '#a65bf0', '#2b1846', 'pistola_roxo', 150, 'd', 2],
   ['s_ouro', 'pistola', 'Pistola Ouro', '#f3bd3a', '#4a3a1c', 'pistola_ouro', 250, 'd', 3],
-].map(([id, tipo, nome, claro, escuro, foto, preco, din, raro]) => ({ id, tipo, nome, claro, escuro, foto: `img/${foto}.webp`, preco, din, raro }));
+  // skins de verdade: a última coisa é a roupa (js/roupa.js). Sempre no fim da lista, porque os outros jogadores recebem o número da linha
+  ['p_noob', 'pele', 'Noob', '#ffffff', '', 'skin_noob', 0, 'm', 0, 'noob'],
+].map(([id, tipo, nome, claro, escuro, foto, preco, din, raro, roupa]) => ({ id, tipo, nome, claro, escuro, foto: `img/${foto}.webp`, preco, din, raro, roupa }));
 export const DESTAQUES = ['p_vermelho', 'f_ouro', 'f_gelo', 'p_azul', 's_roxo', 'f_selva', 'p_roxo'];
 // roleta: o que sai, a chance em % (tem que somar 100) e a cor da fatia
 export const ROLETA = [['100', 20, '#e2452f'], ['fuzil', 5, '#f0a51e'], ['50', 26, '#2f7fe0'], ['pele', 5, '#3f9a52'], ['300', 7, '#8c4fe0'], ['25', 28, '#ea6f24'], ['pistola', 6, '#2aa7a0'], ['500', 3, '#d83b7d']];
 export const REGRAS = { comeco: 300, giro: 200, repetida: 200, eliminacao: 20, vitoria: 100, treinoMax: 50, meta: 5 }; // moedas; meta = eliminações para ganhar o X1
 
 const cores = new WeakMap(); // cor de fábrica do boneco
-export const pintarPele = (b, item) => { const m = b.malha.material; if (!cores.has(m)) cores.set(m, m.color.clone()); if (item?.claro) m.color.set(item.claro); else m.color.copy(cores.get(m)); };
+export const pintarPele = (b, item) => { const m = b.malha.material; if (!cores.has(m)) cores.set(m, m.color.clone()); if (item?.claro) m.color.set(item.claro); else m.color.copy(cores.get(m)); vestir(b, item?.roupa); };

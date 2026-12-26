@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Skins do Drop Zero</title>
+<meta name="claude:search" content="Vitrine 3D das skins de um jogo de tiro para celular: 28 personagens originais em estilo desenho, 28 pinturas de arma e 28 paredes de gelo, todas numeradas. A pessoa gira o boneco, vê ele andar, correr e atirar com a skin, mistura as peças e marca cada uma como grátis, por moeda ou paga. Fundo azul com letras grandes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Passion+One&display=swap">
+<link rel="stylesheet" href="skins.css">
+</head>
+<body>
+<main id="palco">
+  <canvas id="tela" aria-label="Skin em 3D. Arraste para girar."></canvas>
+  <header><h1 id="nome">Skins do Drop Zero</h1><p id="frase">Carregando as skins</p></header>
+  <div id="gestos" class="seg" role="group" aria-label="Movimento do boneco"></div>
+  <label id="qualArma" hidden>Arma <select id="arma"></select></label>
+  <p id="aviso" role="status"></p>
+</main>
+<section id="lado">
+  <nav id="abas" aria-label="Tipo de skin"></nav>
+  <div id="marca"><p id="marcaTxt"></p><div class="seg" role="group" aria-label="Como ganha esta skin" id="tipos"></div></div>
+  <div id="grade"></div>
+  <div id="mistura" hidden></div>
+  <footer><p id="conta"></p><button id="copiar">Copiar minha lista</button><textarea id="texto" hidden readonly aria-label="Sua lista"></textarea></footer>
+</section>
+<script src="js/three.min.js"></script>
+<script type="module" src="js/vitrine.js"></script>
+</body>
+</html>

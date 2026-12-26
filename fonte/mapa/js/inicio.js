@@ -10,13 +10,14 @@ import { criarBots } from './bots.js';
 import { criarAmigos } from './amigos.js';
 import { criarDuelo } from './duelo.js';
 import { aparelho } from './aparelho.js';
+import { partes } from './roupa.js';
 const T = window.THREE, $ = i => document.getElementById(i), L = LADO - .85; let cenario;
 const ORDENS = [['livre', 'livre'], ['vem', 'vem'], ['foge', 'foge'], ['parado', 'parado']];
 // sombra feita com poucos triângulos, e corpo mais simples quando ele está longe
 const prontas = {}, aliviar = (j, b, geo, cena) => {
   const g = i => prontas[i] ||= (() => { const t = atob(j[i]), a = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) a[k] = t.charCodeAt(k); const n = new T.BufferGeometry(); for (const k in geo.attributes) n.setAttribute(k, geo.attributes[k]); n.setIndex(new T.BufferAttribute(new Uint16Array(a.buffer), 1)); return n; })();
   const nova = (geom, mat) => { const m = new T.SkinnedMesh(geom, mat); m.bind(b.malha.skeleton, b.malha.bindMatrix); m.frustumCulled = false; b.raiz.add(m); return m; };
-  const sombra = nova(g('sombra'), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sombra.castShadow = true; b.malha.castShadow = false; b.malha.userData.leve = true; const longe = nova(g('longe'), b.malha.material); longe.receiveShadow = true; longe.visible = false; const minimo = nova(sombra.geometry, b.malha.material); minimo.visible = false;
+  const sombra = nova(g('sombra'), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sombra.castShadow = true; b.malha.castShadow = false; b.malha.userData.leve = true; const longe = nova(g('longe'), b.malha.material); longe.receiveShadow = true; longe.visible = false; const minimo = nova(sombra.geometry, b.malha.material); minimo.visible = false; partes(b, longe, sombra, minimo);
   return (n, leve) => { sombra.visible = !leve; b.malha.visible = n === 0; longe.visible = n === 1; minimo.visible = n === 2; }; // 0 inteiro, 1 simples, 2 bem simples
 };
 comecar({

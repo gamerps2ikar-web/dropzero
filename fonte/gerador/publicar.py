@@ -4,7 +4,7 @@ P='publicar/docs'; shutil.rmtree(P,ignore_errors=True); os.makedirs(P)
 le=lambda f:open(f,encoding='utf-8').read()
 def marca(fs): h=hashlib.sha256(); [h.update(open(f,'rb').read()) for f in sorted(fs)]; return h.hexdigest()[:10]
 # 1. o que é pesado e quase nunca muda: boneco, mapa, fotos, three
-pesado=['interface/js/three.min.js','interface/dados/boneco.json','interface/dados/leve.json']+['interface/img/'+f for f in os.listdir('interface/img')]
+pesado=['interface/js/three.min.js','interface/dados/boneco.json','interface/dados/leve.json','interface/dados/roupa_noob.json']+['interface/img/'+f for f in os.listdir('interface/img')]
 fontes='publicar/modelo/fontes'
 if not os.path.exists(fontes+'/fontes.css'):
     os.makedirs(fontes,exist_ok=True); url=re.search(r'https://fonts\.googleapis\.com/css2[^"]*',le('interface/index.html')).group(0).replace('&amp;','&')
@@ -41,7 +41,7 @@ t(r'<meta name="claude:search"[^>]*>\n','<meta name="description" content="Drop 
 t(r'<link rel="preconnect"[^\n]*\n<link rel="stylesheet" href="https://fonts[^\n]*\n','',True)
 t(r'<link rel="stylesheet" href="estilo\.css">.*?</script>',f'''<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
 <meta name="dz-par" content="{G}/js/par.js"><meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="{V}/jogo.css"><link rel="preload" href="{G}/js/three.min.js" as="script"><link rel="modulepreload" href="{V}/jogo.js"><link rel="preload" href="{G}/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="{G}/dados/leve.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="{V}/jogo.css"><link rel="preload" href="{G}/js/three.min.js" as="script"><link rel="modulepreload" href="{V}/jogo.js"><link rel="preload" href="{G}/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="{G}/dados/leve.json" as="fetch" crossorigin><link rel="preload" href="{G}/dados/roupa_noob.json" as="fetch" crossorigin>
 <script src="{V}/antes.js"></script>''',True)
 t('<script src="js/three.min.js"></script>',f'<script src="{G}/js/three.min.js"></script>')
 t('<script type="module" src="js/lobby.js"></script>\n',''); t('src="js/inicio.js"',f'src="{V}/jogo.js"')

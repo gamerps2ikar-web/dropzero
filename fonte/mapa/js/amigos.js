@@ -1,6 +1,7 @@
 // Jogar com amigos: quem está com a página aberta na mesma hora aparece no mapa. Cada celular manda o que o seu boneco está fazendo
 // (andar, olhar, pular, mirar, atirar) e o outro celular repete os mesmos comandos em um boneco igual, corrigindo a posição aos poucos.
 // O que chega de fora é só número: tudo é conferido antes de usar.
+import { comRosto } from './roupa.js';
 import { tinta } from './aparelho.js';
 import { montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
@@ -12,7 +13,7 @@ const T = window.THREE, { PI, hypot, min, max, abs, exp, round } = Math, ARMAS =
 const n2 = v => round(v * 100) / 100, n3 = v => round(v * 1000) / 1000, lim = (v, a, b) => min(b, max(a, v)), preso = (v, a, b) => typeof v === 'number' && isFinite(v) ? lim(v, a, b) : null;
 
 function criarCorpo(dados, cena) {
-  const pele = tinta({ vertexColors: true, color: '#8f959d', roughness: .62 }), claro = tinta({ color: '#c9ccd0', roughness: .5 }), escuro = tinta({ color: '#33363b', roughness: .5 });
+  const pele = comRosto(tinta({ vertexColors: true, color: '#8f959d', roughness: .62 })), claro = tinta({ color: '#c9ccd0', roughness: .5 }), escuro = tinta({ color: '#33363b', roughness: .5 });
   const b = montar(dados, pele), arma = criarFuzil(claro, escuro), pistola = criarPistola(claro, escuro), coldre = criarColdre(escuro); b.raiz.add(arma, pistola); coldre.casca.position.copy(COLDRE.p); coldre.casca.quaternion.copy(COLDRE.q); b.O.coxaD.add(coldre.casca, coldre.tiras); cena.s.add(b.raiz); arma.userData.mira.ponto.visible = false;
   const B = new Boneco(b, arma, pistola, cena.mundo); b.raiz.add(B.gelo = criarGranada()); const luzes = { fuzil: criarClarao(arma, .026, .522), pistola: criarClarao(pistola, .024, .137, pistola.children[0]) }; B.aoAtirar = q => luzes[q]?.brilha(); return { b, B, luzes };
 }

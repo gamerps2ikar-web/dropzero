@@ -1,4 +1,5 @@
 // O outro boneco: anda sozinho pelo mapa, vem, foge, anda de lado, agacha, pula e faz o movimento de atirar. Não machuca ninguém.
+import { comRosto } from './roupa.js';
 import { tinta } from './aparelho.js';
 import { montar } from './boneco.js';
 import { Boneco, COLDRE } from './movimento.js';
@@ -30,7 +31,7 @@ export class Trilha {
 }
 
 export function criarBot({ dados, cena, jogador }) {
-  const { mundo } = cena, pele = tinta({ vertexColors: true, color: '#8f959d', roughness: .62 }), claro = tinta({ color: '#c9ccd0', roughness: .5 }), escuro = tinta({ color: '#33363b', roughness: .5 });
+  const { mundo } = cena, pele = comRosto(tinta({ vertexColors: true, color: '#8f959d', roughness: .62 })), claro = tinta({ color: '#c9ccd0', roughness: .5 }), escuro = tinta({ color: '#33363b', roughness: .5 });
   const b = montar(dados, pele), arma = criarFuzil(claro, escuro), pistola = criarPistola(claro, escuro), coldre = criarColdre(escuro); b.raiz.add(arma, pistola); coldre.casca.position.copy(COLDRE.p); coldre.casca.quaternion.copy(COLDRE.q); b.O.coxaD.add(coldre.casca, coldre.tiras); cena.s.add(b.raiz); arma.userData.mira.ponto.visible = false;
   const B = new Boneco(b, arma, pistola, mundo), luz = criarClarao(arma, .026, .522); B.aoAtirar = q => { if (q === 'fuzil') luz.brilha(); }; const trilha = new Trilha(mundo);
   const eu = { B, b, trilha, ordem: 'livre', faz: 'passeia', ve: false, dist: 0 }, cmd = { x: 0, z: 0, v: 0, agachado: false, olha: PI, olhaMira: PI, mira: false, tiro: false, alvo: new T.Vector3() }, o = new T.Vector3(), d = new T.Vector3();

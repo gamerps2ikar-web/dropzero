@@ -333,3 +333,12 @@ g = 'astro';
 g = 'espinho'; // pontas para pôr em cima das ombreiras (dragão, lava)
 peca('ombro', 'chifre', une(.006, cone([.205, 1.480, -.024], [.265, 1.600, -.040], .030, .002), cone([.250, 1.450, -.024], [.345, 1.525, -.040], .026, .002), cone([.170, 1.485, -.050], [.190, 1.575, -.090], .022, .002)), fixo(['ombroE', .45], ['bracoE', .55]), { h: .0046, ...LADOS });
 g = 'ninja'; peca('fundo', 'malha', une(.004, soBracos(incha(bracoTodo, .0045)), soPeito(incha(tronco, .002))), pesos.vestido, { h: .0056 });
+g = 'noob'; // a skin de quem acabou de chegar: tigelinha, camiseta com a etiqueta pendurada, meia com chinelo
+peca('cabelo', 'cabelo', H(corta(.007, dobra(elip([0, 1.742, -.014], [.113, .108, .126]), .0016, 80, 1), (x, y, z) => 1.722 - .046 * suave(.050, .015, z) - .020 * suave(-.02, -.08, z) + .004 * sin(x * 95) - y)), fc, { h: .0046 });
+peca('tufo', 'cabelo', H(une(.004, ...tufos([[[0, 1.838, -.030], [-.030, 1.905, -.045], .012], [[.006, 1.838, -.030], [.022, 1.918, -.020], .012], [[.004, 1.836, -.036], [.046, 1.880, -.052], .010]]))), fc, { h: .0038 });
+{ const base = une(.045, tronco, elip([0, 1.02, -.004], [.158, .24, .126]), par(cone(ombro, cotovelo, .050, .066))), cam = dobra(incha(base, .011), .0024, 24, 4);
+  peca('camiseta', 'camiseta', tira(.006, ateBraco(acima(cam, .915), .115), gola(.090, 1.505)), vestidoLongo, { h: .0056 }); }
+peca('etiqueta', 'papel', caixa([.030, 1.385, -.146], [.024, .036, .0022], .001), fixo('peito'), { h: .0030, ao: 0 }); peca('fio', 'fio', une(.001, cone([.012, 1.490, -.112], [.024, 1.440, -.140], .0024, .0024), cone([.024, 1.440, -.140], [.030, 1.415, -.145], .0024, .0024)), fixo('peito'), { h: .0024, ao: 0 });
+peca('meia', 'meia', une(.012, incha(peForma, .0060), entre(dobra(incha(pernaB, .0065), .0016, 60, 1), .07, .235)), pesos.pe, { h: .0046, ...LADOS });
+peca('chinelo', 'sola', corta(.004, incha(peForma, .0170), (x, y) => max(y - .022, .001 - y)), pesos.pe, { h: .0044, ...LADOS });
+peca('tira', 'tira', corta(.003, incha(peForma, .0125), (x, y, z) => max(.012 - y, abs(z - .072 + (y - .05) * .5) - .034)), pesos.pe, { h: .0040, ...LADOS });
