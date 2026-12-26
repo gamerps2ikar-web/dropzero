@@ -87,6 +87,13 @@ async function iniciar(salvo) {
   tela.onpointerup = tela.onpointercancel = e => { if (larga(e)) return; dedos.delete(e.pointerId); pinca = 0; }; tela.onlostpointercapture = e => { dedos.delete(e.pointerId); pinca = 0; };
   addEventListener('wheel', e => { e.preventDefault(); cena.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
+  // iPhone: tocar duas vezes e segurar abre a lupa de escolher texto em cima do jogo, mesmo com a seleção desligada. Na partida o toque é todo do jogo; na tela inicial e nas janelas (que rolam) só o segundo toque seguido no mesmo lugar
+  const noBotao = new Map(); let tq = -1e9, tqx = 0, tqy = 0;
+  addEventListener('touchstart', e => {
+    const a = e.target, t = e.changedTouches[0], dois = e.timeStamp - tq < 400 && hypot(t.clientX - tqx, t.clientY - tqy) < 40; tq = e.timeStamp; tqx = t.clientX; tqy = t.clientY;
+    if (!a.closest || !e.cancelable || a.closest('input,textarea,select,a') || a.closest('#lobby,.folha,#painel') && !dois) return; e.preventDefault(); const b = a.closest('button'); if (b) for (const d of e.changedTouches) noBotao.set(d.identifier, b); // sem o toque do navegador não vem o clique: ele é dado aqui embaixo
+  }, { passive: false, capture: true });
+  addEventListener('touchend', e => { for (const d of e.changedTouches) { const b = noBotao.get(d.identifier); if (!b) continue; noBotao.delete(d.identifier); if (!b.disabled && document.elementFromPoint(d.clientX, d.clientY)?.closest('button') === b) b.click(); } }, true); addEventListener('touchcancel', e => { for (const d of e.changedTouches) noBotao.delete(d.identifier); }, true);
 
   // ---------- mouse no computador (só no jogo com tela inicial): mexer olha, botão esquerdo atira, direito mira ----------
   let mouseTiro = false; const rato = !toque && !!$('lobby'), preso = () => document.pointerLockElement === tela, livreRato = () => document.body.classList.contains('lobby') || document.body.classList.contains('sobre') || controles.editando || cena.livre || !$('veu').hidden; cena.mouse = 1;

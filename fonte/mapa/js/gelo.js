@@ -6,7 +6,7 @@ const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
 export const GELO = { vida: 760, dura: 30, espera: .12, // vida; segundos até derreter; tempo entre uma e outra
   alcance: [[.60, .95], [.25, 1.5], [.08, 2.2], [0, 3.2], [-.14, 7]], limite: -.26 }; // [inclinação da câmera, metros na frente]: olhando para baixo sobe colada, levantando a mira vai para longe; acima do limite fica vermelha e não sai
 const metros = i => { const l = GELO.alcance; if (i >= l[0][0]) return l[0][1]; for (let k = 1; k < l.length; k++) if (i >= l[k][0]) { const [a, m] = l[k - 1], [b, n] = l[k]; return m + (n - m) * (a - i) / (a - b); } return l[l.length - 1][1]; };
-const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 6, n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);
+const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 5, /* quantas cada um pode ter em pé: na sexta a primeira some */ n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);
 
 const forma = () => { // cinco blocos de gelo em pé, cada um de um tamanho, com as quinas cortadas
   const pos = [], cor = [], c = new T.Color(), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0); [[-1.12, 1.80, .10], [-.57, 2.04, -.05], [0, 2.16, .03], [.56, 1.96, .06], [1.12, 1.74, -.09]].forEach(([x, h, g], i) => {
@@ -30,7 +30,7 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   const onde = () => { const g = cena.giroY + PI, fx = sin(g), fz = cos(g); o.set(B.pos.x, B.pos.y + .9, B.pos.z); d.set(fx, 0, fz); const quer = metros(cena.giroX), l = max(.62, min(quer, mundo.raio(o, d, quer + .5, .05) - .22)); /* encostado em alguma coisa ela sobe colada nele, nunca deixa de subir */
     const x = B.pos.x + fx * l, z = B.pos.z + fz * l, y = mundo.chao(x, z, B.pos.y + .6); return { x, y, z, g }; };
   const longe = () => cena.giroX < GELO.limite; B.naoDa = () => { if (!longe()) return false; eu.aoNegar?.(); return true; };
-  eu.usar = () => { if (espera > 0) return false; espera = GELO.espera; const { x, y, z, g } = onde(), minhas = [...lista.values()].filter(w => w.minha); if (minhas.length >= MAX) solta(minhas[0]); poe(meu, ++conta, n2(x), n2(y), n2(z), n2(g % (2 * PI)), eu.skin(null)); return true; };
+  eu.usar = () => { if (espera > 0) return false; espera = GELO.espera; const { x, y, z, g } = onde(), minhas = [...lista.values()].filter(w => w.minha); while (minhas.length >= MAX) solta(minhas.shift()); poe(meu, ++conta, n2(x), n2(y), n2(z), n2(g % (2 * PI)), eu.skin(null)); return true; };
   eu.leva = (w, x) => { if (!lista.has(w.id) || !(x > 0)) return; dei.set(w.id, (dei.get(w.id) || 0) + Math.round(x)); w.pisca = 1; eu.aoBater?.(w.x, w.z); };
   // o que vai para os outros: g = minhas paredes, h = dano que dei em cada uma
   eu.manda = () => ({ g: [...lista.values()].filter(w => w.minha).map(w => [w.n, w.x, w.y, w.z, w.vira]), h: [...dei].slice(-10) });

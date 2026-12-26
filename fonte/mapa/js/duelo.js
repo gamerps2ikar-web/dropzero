@@ -68,7 +68,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
     morre(q.peer, d); };
   eu.levantou = () => { if (!eu.caido) return; eu.caido = false; eu.vida = DUELO.volta1; eu.escudo = 1; eu.socorro = 0; algoz = null; sem = 99; B.usar(guardei || 'pistola'); };
   eu.fora = () => { eu.morto = true; eu.caido = false; eu.vida = 0; eu.atraso = true; }; // chegou no meio do round: espera o próximo
-  eu.novoRound = () => { eu.vida = DUELO.vida; eu.morto = eu.caido = eu.eraCaido = eu.atraso = false; eu.escudo = eu.socorro = 0; algoz = null; sem = 99; B.golpe = null; B.encher(); remedios?.zera(); gelo?.zera(); };
+  eu.novoRound = () => { eu.vida = DUELO.vida; eu.morto = eu.caido = eu.eraCaido = eu.atraso = false; eu.escudo = eu.socorro = 0; algoz = null; sem = 99; B.golpe = null; B.encher(); remedios?.zera(true); gelo?.zera(); };
   const total = (l, id) => { if (!Array.isArray(l)) return 0; for (const p of l.slice(0, 12)) if (Array.isArray(p) && p[0] === id && Number.isFinite(p[1])) return min(1e6, max(0, p[1])); return 0; };
   const nasce = () => { eu.vida = DUELO.vida; eu.morto = false; eu.escudo = DUELO.escudo; sem = 99; B.encher(); remedios?.renasce(); nascer(); };
   amigos.extra = () => ({ v: [Math.ceil(eu.vida), eu.morto ? 1 : eu.caido ? 2 : 0, eu.escudo > 0 ? 1 : 0, eu.rounds?.n || 0, eu.vezes, eu.rounds?.pronto ? 1 : 0], u: [...derruba].slice(-12).map(([p, [n, d]]) => [p, n, d]), d: [...dano].slice(-12), m: [...quem].slice(-12).map(([p, [n, d]]) => [p, n, d]), i: remedios?.ger, ...gelo?.manda(), f: eu.fiz, n: eu.nome || '' });
