@@ -57,9 +57,9 @@ async function iniciar(salvo) {
   toca($('bMira'), () => { if (!podeMirar()) return; mirar = !mirar; if (mirar && !B.alvo) B.usar('fuzil'); });
   bT.onpointerdown = e => { if (tiro !== null || e.button > 0) return; tiro = e.pointerId; toquinho = true; tx = bx = e.clientX; ty = by = e.clientY; bT.setPointerCapture(tiro); bT.classList.add('puxando'); };
   bT.onpointermove = e => { if (e.pointerId !== tiro) return; cena.girar(e.clientX - tx, e.clientY - ty); tx = e.clientX; ty = e.clientY; const ax = tx - bx, ay = ty - by, k = min(1, 95 / (hypot(ax, ay) || 1)); bola.style.translate = `${(ax * k).toFixed(1)}px ${(ay * k).toFixed(1)}px`; }; // o botão acompanha o dedo
-  bT.onpointerup = bT.onpointercancel = bT.onlostpointercapture = e => { if (e.pointerId !== tiro) return; tiro = null; bola.style.translate = ''; bT.classList.remove('puxando'); };
+  const paraTiro = () => { tiro = null; bola.style.translate = ''; bT.classList.remove('puxando'); }; bT.onpointerup = bT.onpointercancel = bT.onlostpointercapture = e => { if (e.pointerId === tiro) paraTiro(); };
   // segundo botão de atirar: fica parado e não gira a câmera, para mirar com o outro dedo
-  let tiro2 = null; const bT2 = $('bTiro2'); if (bT2) { bT2.onpointerdown = e => { if (tiro2 !== null || e.button > 0) return; tiro2 = e.pointerId; toquinho = true; bT2.setPointerCapture(tiro2); bT2.classList.add('puxando'); }; bT2.onpointerup = bT2.onpointercancel = bT2.onlostpointercapture = e => { if (e.pointerId !== tiro2) return; tiro2 = null; bT2.classList.remove('puxando'); }; }
+  let tiro2 = null; const bT2 = $('bTiro2'), paraTiro2 = () => { tiro2 = null; bT2.classList.remove('puxando'); }; if (bT2) { bT2.onpointerdown = e => { if (tiro2 !== null || e.button > 0) return; tiro2 = e.pointerId; toquinho = true; bT2.setPointerCapture(tiro2); bT2.classList.add('puxando'); }; bT2.onpointerup = bT2.onpointercancel = bT2.onlostpointercapture = e => { if (e.pointerId === tiro2) paraTiro2(); }; }
 
   // ---------- pontos de movimento ----------
   const pontos = criarPontos(B, cena, $('pontos'), $('nomePonto')); pontos.abrir(salvo?.aj); let vePontos = false, dedo = null, px = 0, py = 0;
@@ -76,8 +76,8 @@ async function iniciar(salvo) {
   const mexe = e => { let dx = e.clientX - cx, dy = e.clientY - cy; const sai = hypot(dx, dy) - R(); if (sai > 0) { const q = sai / (sai + R()); cx += dx * q; cy += dy * q; poe(); dx = e.clientX - cx; dy = e.clientY - cy; } // passou da borda: o analógico vai atrás do dedo, então inverter o lado é um movimento curto
     const l = hypot(dx, dy) || 1, m = min(1, l / R()); dx = dx / l * m; dy = dy / l * m; jx = m < MORTO ? 0 : dx; jz = m < MORTO ? 0 : dy; if (m >= MORTO && !(cena.livre && voa)) correSo(false); pino.style.transform = `translate(${dx * R()}px,${dy * R()}px)`; base.classList.toggle('corre', m > CORRE); };
   zona.onpointerdown = e => { if (jId !== null || pega(e, zona)) return; jId = e.pointerId; zona.setPointerCapture(jId); cx = e.clientX; cy = e.clientY; poe(); usou = true; $('dica').classList.add('some'); mexe(e); };
-  zona.onpointermove = e => { if (arrasta(e)) return; if (e.pointerId === jId) mexe(e); };
-  zona.onpointerup = zona.onpointercancel = e => { if (larga(e) || e.pointerId !== jId) return; jId = null; jx = jz = 0; pino.style.transform = ''; base.style.left = base.style.bottom = ''; base.classList.remove('corre'); }; zona.onlostpointercapture = zona.onpointerup; // se o celular perder o toque, o analógico não fica preso
+  zona.onpointermove = e => { if (arrasta(e)) return; if (jId === null && e.pointerType === 'touch' && e.buttons) zona.onpointerdown(e); if (e.pointerId === jId) mexe(e); }; // o dedo continua na tela e o analógico estava solto: volta a valer
+  const paraJ = () => { jId = null; jx = jz = 0; pino.style.transform = ''; base.style.left = base.style.bottom = ''; base.classList.remove('corre'); }; zona.onpointerup = zona.onpointercancel = e => { if (!larga(e) && e.pointerId === jId) paraJ(); }; zona.onlostpointercapture = zona.onpointerup; // se o celular perder o toque, o analógico não fica preso
   if (!toque && $('lobby')) $('dica').textContent = 'WASD anda, mouse olha, botão esquerdo atira, direito mira. Espaço pula, C agacha (segure atirando para a agachadinha), R recarrega, 1, 2 e 3 trocam a arma, 4 e 5 curam, G sobe a parede de gelo, Tab abre a mochila, E pega o que está no chão, M abre o mapa, T corre sozinho, V troca a câmera, Esc pausa.'; else if (!toque) $('dica').textContent = 'WASD move, Shift anda devagar, espaço pula, C agacha, 1 fuzil, 2 pistola, Q mira, F atira, R corre sozinho, V câmera ADM. Arraste para girar, roda do mouse aproxima.';
 
   // ---------- câmera ----------
@@ -87,6 +87,17 @@ async function iniciar(salvo) {
   tela.onpointerup = tela.onpointercancel = e => { if (larga(e)) return; dedos.delete(e.pointerId); pinca = 0; }; tela.onlostpointercapture = e => { dedos.delete(e.pointerId); pinca = 0; };
   addEventListener('wheel', e => { e.preventDefault(); cena.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
+  // Às vezes o iPhone não avisa que o dedo saiu (vários dedos juntos, aviso do sistema, foto da tela) e o botão ficava apertado: ele andava ou atirava sozinho, e tocar de novo não soltava.
+  // Todo toque traz a lista dos dedos que ainda estão na tela: quem não está mais nela solta o botão na hora. Sair do jogo solta tudo.
+  const donos = [[zona, () => jId, paraJ], [bT, () => tiro, paraTiro], [bT2, () => tiro2, paraTiro2], [$('bAgacha'), () => segura ? dedoAg : null, () => largaAg(dedoAg)]].filter(d => d[0]).map(([el, quem, para]) => ({ el, quem, para, t: null, de: null, ouve: 0, quer: null }));
+  const larguei = d => { d.para(); d.t = d.de = null; }, tudo = () => { for (const d of donos) if (d.quem() !== null) larguei(d); }, ficou = (e, i) => [...e.touches].some(q => q.identifier === i);
+  cena.soltaDedos = tudo; addEventListener('blur', tudo); addEventListener('pagehide', tudo); document.addEventListener('visibilitychange', () => { if (document.hidden) tudo(); });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') for (const d of donos) if (d.el.contains(e.target)) d.quer = d.quem() === null || d.quem() === e.pointerId ? null : e; }, true); // segundo dedo no mesmo lugar: espera para ver se o primeiro ainda existe
+  addEventListener('touchstart', e => { const agora = performance.now(); for (const d of donos) {
+    const novo = [...e.changedTouches].find(q => d.el.contains(q.target)); if (d.quem() !== d.de) { d.t = null; d.de = d.quem(); } // outro dedo assumiu desde a última vez
+    if (d.quer && novo && d.de !== null && d.de !== d.quer.pointerId && (d.t !== null && !ficou(e, d.t) || agora - d.ouve > 1000)) { const q = d.quer; larguei(d); d.el.onpointerdown?.(q); d.de = d.quem(); }
+    if (d.de !== null && d.t === null && novo) d.t = novo.identifier; if (novo) d.ouve = agora; d.quer = null; if (d.de !== null && d.t !== null && !ficou(e, d.t)) larguei(d); } }, { passive: true, capture: true });
+  const sumiu = e => { for (const d of donos) { if (d.quem() !== d.de) { d.t = null; d.de = d.quem(); } if (d.de === null) continue; if (d.t === null) { const q = [...e.touches].find(q => d.el.contains(q.target)); if (!q) continue; d.t = q.identifier; } if (!ficou(e, d.t)) { larguei(d); continue; } for (const q of e.changedTouches) if (q.identifier === d.t) d.ouve = performance.now(); } }; for (const n of ['touchmove', 'touchend', 'touchcancel']) addEventListener(n, sumiu, { passive: true, capture: true });
   // iPhone: tocar duas vezes e segurar abre a lupa de escolher texto em cima do jogo, mesmo com a seleção desligada. Na partida o toque é todo do jogo; na tela inicial e nas janelas (que rolam) só o segundo toque seguido no mesmo lugar
   const noBotao = new Map(); let tq = -1e9, tqx = 0, tqy = 0;
   addEventListener('touchstart', e => {
