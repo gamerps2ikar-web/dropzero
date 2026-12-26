@@ -21,7 +21,7 @@ export const AJUSTE = {
   corre: .60,      // metros a mais, só para os lados, em que ela já tenta grudar
   tenta: .30,      // segundos até tentar de novo (parado é .8)
   junto: .97,      // parte do andar dele que a mira acompanha
-  // ---- com a mira aberta (botão Mirar) gruda menos: estes números multiplicam os de cima ----
+  // ---- com a mira aberta (botão Mirar), na opção “Precisa”: gruda menos. Estes números multiplicam os de cima ----
   mGruda: .45 / .87, // chance de grudar: mirando fica em 45%
   mRaio: .62,      // distância em que tenta grudar
   mForca: .38,     // velocidade com que a mira encosta nele
@@ -31,9 +31,12 @@ export const AJUSTE = {
   chega: .22,      // segundos para o grude ganhar força: a mira encosta macia, sem tranco
 };
 
+// precisão da mira, como nos jogos do gênero. 0 Padrão: gruda atirando, mirando ou não. 1 Precisa: mirando gruda pouco (os números m… de cima). 2 Controle total: nunca gruda
+export const PADRAO = { mGruda: 1, mRaio: 1, mForca: .80, mSegue: 1, mSolta: .92, mDedo: .12 };
+
 export function criarIma({ cena, jogador, bot, cmd }) {
-  const ima = { ponto: null, sobre: false, grudada: false, capa: false, sorte: random }, A = AJUSTE, gira = cena.girar, lista = PONTOS.map(p => ({ ...p, v: new T.Vector3(), rel: new T.Vector3(9, 9, 9) })), cabeca = lista[0], peito = lista[1], f = new T.Vector3(), d = new T.Vector3();
-  let sx = 0, sy = 0, vx = 0, vs = 0, lat = 0, mov = 0, aq = null, quem = null, tenta = 0, solta = 0, subindo = 9, antesTiro = false, ay = null, tiros = 0, voltou = true, semTiro = 9, puxou = 0, cego = 0, desde = 0; const M = k => 1 + (A[k] - 1) * (cena.perto || 0); // com a mira aberta vale o número m…, no meio do caminho mistura
+  const ima = { modo: 0, ponto: null, sobre: false, grudada: false, capa: false, sorte: random }, A = AJUSTE, gira = cena.girar, lista = PONTOS.map(p => ({ ...p, v: new T.Vector3(), rel: new T.Vector3(9, 9, 9) })), cabeca = lista[0], peito = lista[1], f = new T.Vector3(), d = new T.Vector3();
+  let sx = 0, sy = 0, vx = 0, vs = 0, lat = 0, mov = 0, aq = null, quem = null, tenta = 0, solta = 0, subindo = 9, antesTiro = false, ay = null, tiros = 0, voltou = true, semTiro = 9, puxou = 0, cego = 0, desde = 0; const N = k => (ima.modo ? A : PADRAO)[k], M = k => 1 + (N(k) - 1) * (cena.perto || 0); // com a mira aberta vale o número m…, no meio do caminho mistura
   const larga = t => { ima.grudada = false; ima.ponto = null; ima.capa = false; solta = t; };
   cena.girar = (dx, dy) => {
     sx += dx; sy += dy; if (!ima.grudada || !ima.ponto || cena.livre) return gira(dx, dy); const dist = ima.ponto.d;
@@ -41,13 +44,13 @@ export function criarIma({ cena, jogador, bot, cmd }) {
       if (subindo > .25) { puxou = 0; if (ima.ponto !== cabeca) ima.capa = ima.sorte() < A.capa; } subindo = 0; puxou -= dy;
       // chegou na cabeça (ou ela não segurou e a mira já saiu do peito): o dedo pesa mais, para a mira não escapar se ele continuar puxando
       const p = ima.ponto, alem = p === cabeca || !ima.capa && -p.ex * p.d > .10, k = min(1, .33 / (A.px * .0055 * dist)); return gira(dx * min(.5, 1.5 / dist) * .5, dy * k * (alem ? .28 : 1)); }
-    let k = min(.5, 1.5 / dist); k += (1 - k) * A.mDedo * (cena.perto || 0); gira(dx * k, dy * k); // grudada, o dedo devagar quase não tira a mira
+    let k = min(.5, 1.5 / dist); k += (1 - k) * N('mDedo') * (cena.perto || 0); gira(dx * k, dy * k); // grudada, o dedo devagar quase não tira a mira
   };
   ima.passo = dt => {
     vx += ((abs(sx) > abs(sy) * 1.3 ? abs(sx) : 0) / max(dt, .004) - vx) * (1 - exp(-dt / .05)); vs += (sx / max(dt, .004) - vs) * (1 - exp(-dt / .05)); sx = sy = 0; subindo += dt; tenta -= dt; solta -= dt;
     const O = bot.b.O, cam = cena.cam; if (cena.livre || !jogador.atual || jogador.atual === 'gelo' || dt <= 0) { larga(0); ima.sobre = false; ay = null; return; }
     const atira = cmd.tiro && !jogador.recarga; // recarregando não está atirando
-    if (atira && !antesTiro && !ima.grudada) { tenta = 0; voltou = true; } antesTiro = atira; semTiro = atira ? 0 : semTiro + dt; const firme = atira || ima.grudada && semTiro < .2;
+    if (atira && !antesTiro && !ima.grudada) { tenta = 0; voltou = true; } antesTiro = atira; semTiro = atira ? 0 : semTiro + dt; const firme = ima.modo !== 2 && (atira || ima.grudada && semTiro < .2);
     // quanto ele está passando de lado para mim (vale o meu andar também)
     const by = atan2(bot.B.pos.x - jogador.pos.x, bot.B.pos.z - jogador.pos.z), longe = hypot(bot.B.pos.x - jogador.pos.x, bot.B.pos.z - jogador.pos.z); if (quem !== bot.B) { quem = bot.B; aq = ay = null; lat = 0; } const anda = aq === null ? 0 : volta(by - aq); aq = by; if (abs(anda) < .2) lat += (anda / dt * longe - lat) * (1 - exp(-dt / .12)); mov = max(min(1, max(0, (abs(lat) - 1) / 4)), mov - dt * 1.5); // quando ele inverte o rumo, não some de uma vez
     bot.b.raiz.updateMatrixWorld(true); cam.getWorldDirection(f); const gy = atan2(f.x, f.z), gx = asin(max(-1, min(1, f.y)));
