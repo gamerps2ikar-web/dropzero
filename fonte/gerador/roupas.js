@@ -375,13 +375,15 @@ peca('ponta', 'claro', tubo(curva([[.0215, 1.150, -.184], [.024, 1.176, -.164], 
 
 // ======================================================= personagens de estilo anime: Lila, Téo e Nina =======================================================
 const mexa = (p, a, b, n = 12) => tubo(curva(p, n), [a, b], .004);
-g = 'lila'; // duas marias-chiquinhas, laço, saia de prega por cima do short e meia alta
+g = 'lila'; // duas marias-chiquinhas, laço, saia de prega e meia alta
 peca('cabelo', 'cabelo', H(une(.014, couroCab(1.752, .175, .017), mexa([[-.012, 1.785, .080], [.030, 1.742, .101], [.060, 1.698, .088], [.066, 1.672, .078]], .021, .005), mexa([[-.012, 1.785, .078], [-.040, 1.740, .096], [-.062, 1.695, .084], [-.070, 1.668, .072]], .020, .005), mexa([[.004, 1.785, .082], [.004, 1.740, .106], [-.010, 1.700, .106]], .019, .004), par(mexa([[.072, 1.745, .040], [.092, 1.690, .034], [.092, 1.630, .036], [.084, 1.590, .044]], .016, .004)))), fc, { h: .0046, borda: .6 });
 peca('chiquinha', 'cabelo', H(par(une(.010, elip([.098, 1.768, -.060], [.030, .030, .030]), mexa([[.108, 1.772, -.064], [.165, 1.770, -.080], [.190, 1.690, -.090], [.178, 1.590, -.092], [.196, 1.500, -.084]], .036, .008, 16), mexa([[.108, 1.766, -.074], [.150, 1.740, -.104], [.164, 1.660, -.112], [.150, 1.570, -.108]], .028, .006, 14)))), fc, { h: .0052, borda: .6 });
 peca('laco', 'laco', H(par(une(.004, elip([.106, 1.794, -.046], [.011, .012, .011]), ...[-1, 1].map(l => corta(.004, tira(.003, cone([.106 + l * .004, 1.794, -.046], [.106 + l * .034, 1.808, -.046], .005, .019), elip([.106 + l * .031, 1.807, -.046], [.011, .009, .03])), (x, y, z) => abs(z + .046) - .0085))))), fc, { h: .0032 });
-{ const q = incha(une(.05, cintB, par(pernaC)), .012), roda = (x, y, z) => { const t = suave(.985, .770, y); return q(x, y, z) - .007 - .020 * t - .0045 * t * sin(atan2(z, abs(x) - .085 * t) * 11); };
-  peca('short', 'short', entre(q, .650, .800), pesos.perna, { h: .0056, erro: .0011 });
-  peca('saia', 'saia', entre(roda, .762, 1.005, .003), pesos.perna, { h: .0050, borda: .4 });
+{ const q = incha(une(.05, cintB, par(pernaC)), .016), BAINHA = .668; // saia de verdade: um pano só em volta das duas pernas, oco só na barra (fechada por dentro, não aparece nada no pulo nem agachada)
+  const pano = (x, y, z) => { const t = suave(1.000, .640, y), v = min(1, max(0, (1.000 - y) / .33)), X = max(0, abs(x) - (.040 + .054 * t)); return (hypot(X, z - .004) - (.096 + .038 * v) - .0065 * v * sin(atan2(x * .72, z) * 20)) * .86; }, cheia = une(.022, q, pano);
+  const pesoSaia = p => { const [x, y, z] = p, e = suave(-.040, .040, x), u = suave(-.075, .085, .905 - y + z * .22), m = 2 * min(u, 1 - u), c = max(0, 2 * u - 1), o = max(0, 1 - 2 * u); return [['quadril', o], ['virilE', m * e], ['virilD', m * (1 - e)], ['coxaE', c * e], ['coxaD', c * (1 - e)]]; };
+  peca('coxas', 'pele', entre(par(perna), .425, .745), pesos.perna, { h: .0054, erro: .0010 });
+  peca('saia', 'saia', tira(.004, entre(cheia, BAINHA, 1.005, .003), corta(.004, incha(cheia, -.010), (x, y) => y - BAINHA - .040)), pesoSaia, { h: .0052, borda: .4 });
   peca('cos', 'barra', entre(incha(une(.05, tronco, cintB), .016), .988, 1.022, .006), vestidoLongo, { h: .0050 }); }
 peca('meiao', 'meia', entre(incha(pernaB, .0058), .080, .455), pesos.perna, { h: .0046, ...LADOS }); peca('listra', 'barra', entre(incha(pernaB, .0082), .408, .436, .003), pesos.perna, { h: .0042, ...LADOS });
 g = 'teo'; // coque, barba cheia e óculos
