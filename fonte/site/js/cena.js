@@ -72,13 +72,17 @@ export function criarCena(canvas, op = {}) {
     contra.position.set(p.x + Math.sin(luz + 3.6) * 3, 2.6, p.z + Math.cos(luz + 3.6) * 3); contra.target.position.copy(sol.target.position);
     chao.position.set(p.x, 0, p.z); chao.material.uniforms.centro.value.set(p.x, p.z); sombra.position.x = p.x; sombra.position.z = p.z;
   };
-  // se o celular engasgar, baixa a definição sozinho, em passos; c.nivel conta quantas vezes já baixou
+  // se o celular ficar lento de verdade (uns segundos seguidos, não uma engasgada), baixa a definição sozinho, um degrau por vez; quando volta a rodar bem, ela sobe de novo. c.nivel conta quantos degraus está abaixo
   // se baixar não adiantar, o peso não está na definição: devolve ela e tenta o gráfico bem leve (aoTravar). Se nem isso ajudar (celular em economia de energia trava em 30), desfaz e para de tentar
-  let soma = 0, n = 0, descanso = 1.5, antesM = 0, antesPr = 0, parou = false, tentou = ''; c.nivel = 0; c.fps = 0; c.prMin = op.prMin || 1;
-  const muda = pr => { c.pr = pr; c.w = 0; c.medir(); }; // mede na hora: com largura zero a câmera ficava sem conta por um quadro e a tela piscava
-  c.qualidade = pr => { muda(Math.min(devicePixelRatio || 1, pr)); c.nivel = 0; c.remedir(); }; c.remedir = () => { antesM = 0; tentou = ''; parou = false; soma = n = 0; descanso = 1.5; };
-  c.medirFps = dt => { if ((descanso -= dt) > 0) return; soma += dt; if (++n < 40) return; const m = soma / n; soma = n = 0; c.fps = 1 / m; if (parou) return;
-    if (antesM) { const ajudou = m < 1 / 48 || m < antesM * .92; if (!ajudou && tentou === 'definicao') { muda(antesPr); if (c.aoTravar?.()) { tentou = 'leve'; descanso = 1.2; } else parou = true; return; } if (tentou === 'leve') { c.aoTentar?.(ajudou); if (!ajudou) { parou = true; return; } } antesM = 0; } if (m < 1 / 48) return;
-    descanso = .5; c.nivel++; c.aoAliviar?.(c.nivel); if (c.pr <= c.prMin) { if (c.aoTravar?.()) { tentou = 'leve'; antesM = m; descanso = 1.2; } } else { antesM = m; antesPr = c.pr; tentou = 'definicao'; muda(Math.max(c.prMin, c.pr - (m > 1 / 30 ? .5 : .25))); } };
+  let F = [], descanso = 1.5, antesM = 0, antesPr = 0, parou = false, tentou = '', ruins = 0, bons = 0, folga = 7, subiu = 99, alvo = c.pr; c.nivel = 0; c.fps = 0; c.prMin = op.prMin || 1; c.prFim = 0; // prMin: até onde baixa; prFim: só se continuar abaixo de 30 e não tiver mais o que tirar
+  const muda = pr => { c.pr = pr; c.w = 0; c.medir(); }, chao1 = q => Math.min(q, alvo * .8); // mede na hora: com largura zero a câmera ficava sem conta por um quadro e a tela piscava
+  c.qualidade = pr => { alvo = Math.min(devicePixelRatio || 1, pr); muda(alvo); c.nivel = 0; folga = 7; c.remedir(); }; c.remedir = () => { antesM = 0; tentou = ''; parou = false; F = []; ruins = bons = 0; subiu = 99; descanso = 1.5; };
+  document.addEventListener('visibilitychange', () => { F = []; ruins = 0; descanso = 2; }); // voltou de uma ligação ou de outro aplicativo: os primeiros quadros não contam
+  c.medirFps = dt => { if ((descanso -= dt) > 0) return; F.push(dt); if (F.length < 40) return; const tudo = F.reduce((a, b) => a + b, 0); c.fps = 40 / tudo; const m = F.sort((a, b) => a - b).slice(0, 35).reduce((a, b) => a + b, 0) / 35; F = []; subiu += tudo; // os 5 piores quadros são engasgo, não lentidão
+    if (antesM) { const ajudou = m < 1 / 48 || m < antesM * .92; if (!ajudou && tentou === 'definicao') { muda(antesPr); c.nivel = Math.max(0, c.nivel - 1); if (c.aoTravar?.()) { tentou = 'leve'; descanso = 1.2; } else { parou = true; antesM = 0; } return; } if (tentou === 'leve') { c.aoTentar?.(ajudou); if (!ajudou) { parou = true; antesM = 0; return; } } antesM = 0; }
+    if (m < 1 / 48) { ruins = 0; if (m > 1 / 54) return; bons += tudo; if (c.pr < alvo - .01) { if (bons > folga) { bons = subiu = 0; parou = false; descanso = .4; c.nivel = Math.max(0, c.nivel - 1); c.aoAliviar?.(c.nivel); muda(Math.min(alvo, c.pr + .25)); } } else if (bons > 25 && c.aoVoltar?.()) bons = 0; return; }
+    bons = 0; if (parou || ++ruins < 3) return; ruins = 0; descanso = .5; if (subiu < 15) folga = Math.min(150, folga * 3); // subiu e não aguentou: demora mais para tentar de novo
+    const min = chao1(c.prMin), fim = chao1(c.prFim || c.prMin), baixa = ate => { c.nivel++; c.aoAliviar?.(c.nivel); antesM = m; antesPr = c.pr; tentou = 'definicao'; muda(Math.max(ate, c.pr - .25)); };
+    if (c.pr > min + .01) baixa(min); else if (c.aoTravar?.()) { tentou = 'leve'; antesM = m; descanso = 1.2; } else if (m > 1 / 32 && c.pr > fim + .01) baixa(fim); };
   return c;
 }
