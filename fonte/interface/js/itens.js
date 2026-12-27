@@ -33,13 +33,16 @@ const PELES = [ // código, nome, frase. O desenho de cada um está em dados/rou
   ['rainha', 'Rainha do Gelo', 'Lendária. A parede é só o começo.'],
   ['noob', 'Noob', 'Todo mundo começa assim.'],
   ['caramelo', 'Caramelo', 'O dono da rua. É de quem chama os amigos.'],
+  ['lila', 'Lila', 'Fofa até a partida começar.'],
+  ['teo', 'Téo', 'Café, barba feita e mira certa.'],
+  ['nina', 'Nina', 'Chega sorrindo, sai ganhando.'],
 ];
 // ---- quanto custa ---- o número é o da lista de skins: { número: preço }. Quem não está aqui é pago em diamantes
 const GRATIS = { pele: [1, 2, 29], arma: [1, 2], gelo: [1, 2, 3] };
 const PRESENTE = { pele: [30], arma: [], gelo: [] }; // não se compra: ganha quem compartilha o jogo (din 's')
-const MOEDAS = { pele: { 3: 800, 4: 1000, 5: 1000, 6: 1200, 14: 1500, 17: 1500, 19: 2000 }, arma: { 3: 400, 4: 500, 5: 500, 6: 600, 9: 800 }, gelo: { 4: 300, 5: 400, 7: 500, 10: 600 } };
+const MOEDAS = { pele: { 3: 800, 4: 1000, 5: 1000, 6: 1200, 14: 1500, 17: 1500, 19: 2000, 31: 2000, 32: 1200, 33: 1500 }, arma: { 3: 400, 4: 500, 5: 500, 6: 600, 9: 800 }, gelo: { 4: 300, 5: 400, 7: 500, 10: 600 } };
 const DIAMANTES = { pele: [300, 600], arma: [200, 350], gelo: [160, 280] }, LENDARIAS = { pele: 25, arma: 21, gelo: 22 }; // [paga, lendária]; lendária é desse número em diante
-const poe = (tipo, letra, foto, l) => l.map((x, i) => { const n = i + 1, gratis = GRATIS[tipo].includes(n), moeda = MOEDAS[tipo][n], dado = PRESENTE[tipo].includes(n), lenda = !dado && n >= LENDARIAS[tipo]; return { id: letra + x.id, n, tipo, nome: x.nome, frase: x.frase || '', foto: `img/${foto}_${x.id}.webp`, preco: gratis ? 0 : dado ? 1 : moeda || DIAMANTES[tipo][lenda ? 1 : 0], din: dado ? 's' : gratis || moeda ? 'm' : 'd', raro: gratis ? 0 : dado ? 4 : moeda ? 1 : lenda ? 3 : 2, x }; });
+const poe = (tipo, letra, foto, l) => l.map((x, i) => { const n = i + 1, gratis = GRATIS[tipo].includes(n), moeda = MOEDAS[tipo][n], dado = PRESENTE[tipo].includes(n), lenda = !dado && !moeda && n >= LENDARIAS[tipo]; return { id: letra + x.id, n, tipo, nome: x.nome, frase: x.frase || '', foto: `img/${foto}_${x.id}.webp`, preco: gratis ? 0 : dado ? 1 : moeda || DIAMANTES[tipo][lenda ? 1 : 0], din: dado ? 's' : gratis || moeda ? 'm' : 'd', raro: gratis ? 0 : dado ? 4 : moeda ? 1 : lenda ? 3 : 2, x }; });
 export const ITENS = [
   { id: 'p_cinza', tipo: 'pele', nome: 'Cinza', foto: 'img/skin_cinza.webp', preco: 0, din: 'm', raro: 0 },
   { id: 'a_original', tipo: 'arma', nome: 'Cor original', foto: 'img/a_ak.webp', preco: 0, din: 'm', raro: 0 },

@@ -6,7 +6,9 @@ import { formas as F } from './manequim.js';
 const { abs, max, min, sqrt, hypot, sin, cos, atan2, PI } = Math, fixo = pesos.fixo, LADOS = { espelha: true };
 export const pecas = [];
 let g = ''; const peca = (nome, c, f, peso, o = {}) => pecas.push({ nome: g + '_' + nome, g, c, f, peso, h: .0050, erro: .0009, espelha: false, borda: .30, ...o });
-const { tronco, braco, ante, perna, pernaB, pernaC, cintB, peForma, maoF, pescoco, corpoTodo, tA, tB } = F;
+const { tronco, braco, ante, perna, pernaB, pernaC, cintB, peForma, maoF, pescoco: pescocoTodo, corpoTodo, tA, tB } = F;
+// o pescoço das peças para antes do ombro: debaixo da roupa ele não mexe junto com o braço e a pele aparecia por cima do pano
+const pescoco = corta(.010, pescocoTodo, (x, y, z) => hypot(x, z + .022) - .090 - .30 * max(0, y - 1.485));
 
 // ---------- ferramentas ----------
 const noBraco = (x, y) => -.085 - ((x - ombro[0]) + (y - ombro[1])) * .7071; // negativo = é braço, não é tronco
@@ -183,7 +185,7 @@ g = 'kairo';
   peca('nuca', 'placa2', casca(el, .000, .013, (x, y, z) => max(1.560 - z * .3 - y, y - 1.665 + abs(sin((y) * 150)) * .002, z + .030), .004), fixo('cabeca'), { h: .0046 });
   peca('rabo', 'cabelo', une(.008, esf([0, 1.795, -.090], .022), tubo(curva([[0, 1.800, -.095], [.012, 1.850, -.150], [.020, 1.790, -.215], [.010, 1.690, -.225]], 12), [.020, .006], .01)), fixo('cabeca'), { h: .0046, borda: .5 }); }
 { const mal = incha(bracoTodo, .0045), pt = (x, y, z) => max(1.235 - .05 * suave(.12, 0, abs(x)) - y, y - 1.470 + .10 * max(0, .075 - abs(x)) * 3, abs(x) - .168 + max(0, y - 1.38) * .4);
-  peca('malha', 'malha', une(.012, acima(mal, .95), entre(incha(pescoco, .0065), 1.42, 1.535)), pesos.vestido, { h: .0056 });
+  peca('malha', 'malha', une(.012, acima(mal, .95), entre(incha(pescocoTodo, .0065), 1.42, 1.535)), pesos.vestido, { h: .0056 });
   peca('peito', 'placa', chapa(incha(tronco, .004), (x, y, z) => max(pt(x, y, z), .004 - abs(x) + (z > 0 && y < 1.44 ? 0 : -1)), .015, .007), fixo('peito'), { h: .0046 });
   peca('nucleo', 'neon', une(0, cil([0, 1.348, .098], .012, .017, .003, giro(84, 0, 0))), fixo('peito'), { h: .0034, ao: 0 });
   peca('linhas', 'neon', chapa(incha(tronco, .004), (x, y, z) => max(abs(y - 1.348 - max(0, abs(x) - .045) * .9) - .0035, .028 - abs(x), abs(x) - .118, .02 - z), .0175, .002), fixo('peito'), { h: .0034, ao: 0 });
@@ -326,7 +328,7 @@ g = 'moletom';
 { const base = une(.045, tronco, elip([0, 1.07, -.002], [.138, .18, .108]), mangas(.052, .064, .062, .048)), f = dobra(incha(base, .012), .0050, 23, 11);
   peca('corpo', 'moletom', une(.008, tira(.006, ateBraco(acima(f, .955), .490), gola(.080, 1.515)), tira(.012, une(.02, toro([0, 1.482, -.020], .100, .030, giro(16, 0, 0), 1, .95), elip([0, 1.435, -.122], [.100, .080, .036], giro(14, 0, 0))), (x, y, z) => smax(abs(x) - .030 - (1.50 - y) * .1, .03 - z, .01))), vestidoLongo, { h: .0058 });
   peca('bolso', 'moletom2', casca(incha(base, .012), .000, .010, (x, y, z) => max(abs(x) - .088 + max(0, y - 1.06) * .9, 1.000 - y, y - 1.115, -z), .005), pesos.vestido, { h: .0050 }); peca('cos', 'moletom2', tronquinho(dobra(incha(base, .014), .002, 120, 1), .925, .965, .008), vestidoLongo, { h: .0052 }); peca('punho', 'moletom2', noTrecho(incha(mangas(.05, .05, .052, .040), .006), .486, .532), pesos.braco, { h: .0046 });
-  peca('cordao', 'cordao', par(tubo([[.030, 1.462, .080], [.034, 1.400, .112], [.036, 1.330, .124]], .0042)), fixo('peito'), { h: .0032 }); peca('gola', 'camisa', acima(entre(incha(tronco, .004), 1.30, 1.50), 1.38), pesos.vestido, { h: .0056 }); }
+  peca('cordao', 'cordao', par(tubo([[.030, 1.462, .080], [.034, 1.400, .112], [.036, 1.330, .124]], .0042)), fixo('peito'), { h: .0032 }); peca('gola', 'camisa', une(.006, acima(entre(incha(tronco, .004), 1.30, 1.485), 1.38), toro([0, 1.474, -.010], .064, .010, giro(10, 0, 0), 1.0, .98)), pesos.vestido, { h: .0050 }); }
 g = 'tatico';
 { const base = une(.045, tronco, elip([0, 1.07, -.002], [.126, .17, .096]), mangas(.049, .053, .050, .038));
   peca('camisa', 'camisa', tira(.006, ateBraco(acima(dobra(incha(base, .009), .0036, 26, 12), .95), .510), gola(.070, 1.520, .060)), vestidoLongo, { h: .0056 });
@@ -370,3 +372,24 @@ g = 'caramelo'; // a skin de quem compartilha o jogo: o vira-lata caramelo, de b
   peca('placa', 'ouro', casca(pano, .010, .009, (x, y) => { const a = abs(x), Y = y - 1.400; return min(hypot(a - .0100, Y - .006) - .0135, max((a + abs(Y + .0035)) * .7071 - .0172, Y - .007)); }, .002), fixo('peito'), { h: .0026, ao: 0 }); }
 peca('rabo', 'pelo', tubo(curva([[0, .985, -.095], [.004, 1.010, -.150], [.012, 1.070, -.192], [.020, 1.140, -.190], [.026, 1.185, -.150]], 20), [.022, .030, .036, .032, .012], .01), fixo('quadril'), { h: .0044 });
 peca('ponta', 'claro', tubo(curva([[.0215, 1.150, -.184], [.024, 1.176, -.164], [.027, 1.194, -.140]], 10), [.0325, .027, .010], .01), fixo('quadril'), { h: .0040 });
+
+// ======================================================= personagens de estilo anime: Lila, Téo e Nina =======================================================
+const mexa = (p, a, b, n = 12) => tubo(curva(p, n), [a, b], .004);
+g = 'lila'; // duas marias-chiquinhas, laço, saia de prega por cima do short e meia alta
+peca('cabelo', 'cabelo', H(une(.014, couroCab(1.752, .175, .017), mexa([[-.012, 1.785, .080], [.030, 1.742, .101], [.060, 1.698, .088], [.066, 1.672, .078]], .021, .005), mexa([[-.012, 1.785, .078], [-.040, 1.740, .096], [-.062, 1.695, .084], [-.070, 1.668, .072]], .020, .005), mexa([[.004, 1.785, .082], [.004, 1.740, .106], [-.010, 1.700, .106]], .019, .004), par(mexa([[.072, 1.745, .040], [.092, 1.690, .034], [.092, 1.630, .036], [.084, 1.590, .044]], .016, .004)))), fc, { h: .0046, borda: .6 });
+peca('chiquinha', 'cabelo', H(par(une(.010, elip([.098, 1.768, -.060], [.030, .030, .030]), mexa([[.108, 1.772, -.064], [.165, 1.770, -.080], [.190, 1.690, -.090], [.178, 1.590, -.092], [.196, 1.500, -.084]], .036, .008, 16), mexa([[.108, 1.766, -.074], [.150, 1.740, -.104], [.164, 1.660, -.112], [.150, 1.570, -.108]], .028, .006, 14)))), fc, { h: .0052, borda: .6 });
+peca('laco', 'laco', H(par(une(.004, elip([.106, 1.794, -.046], [.011, .012, .011]), ...[-1, 1].map(l => corta(.004, tira(.003, cone([.106 + l * .004, 1.794, -.046], [.106 + l * .034, 1.808, -.046], .005, .019), elip([.106 + l * .031, 1.807, -.046], [.011, .009, .03])), (x, y, z) => abs(z + .046) - .0085))))), fc, { h: .0032 });
+{ const q = incha(une(.05, cintB, par(pernaC)), .012), roda = (x, y, z) => { const t = suave(.985, .770, y); return q(x, y, z) - .007 - .020 * t - .0045 * t * sin(atan2(z, abs(x) - .085 * t) * 11); };
+  peca('short', 'short', entre(q, .650, .800), pesos.perna, { h: .0056, erro: .0011 });
+  peca('saia', 'saia', entre(roda, .762, 1.005, .003), pesos.perna, { h: .0050, borda: .4 });
+  peca('cos', 'barra', entre(incha(une(.05, tronco, cintB), .016), .988, 1.022, .006), vestidoLongo, { h: .0050 }); }
+peca('meiao', 'meia', entre(incha(pernaB, .0058), .080, .455), pesos.perna, { h: .0046, ...LADOS }); peca('listra', 'barra', entre(incha(pernaB, .0082), .408, .436, .003), pesos.perna, { h: .0042, ...LADOS });
+g = 'teo'; // coque, barba cheia e óculos
+peca('cabelo', 'cabelo', H(une(.012, dobra(couroCab(1.754, .110, .011), .0013, 90, 2), dobra(elip([0, 1.815, -.075], [.036, .034, .036]), .0016, 90, 3))), fc, { h: .0044, borda: .6 }); peca('elastico', 'elastico', H(toro([0, 1.795, -.066], .026, .006, giro(-40, 0, 0))), fc, { h: .0034 });
+peca('barba', 'cabelo', H(tira(.007, une(.012, casca(gente, -.004, .010, (x, y, z) => { const X = abs(x); return max(y - (1.606 + .010 * suave(.020, .050, X) + .060 * suave(.050, .090, X)), -.012 - z + max(0, 1.60 - y) * .5); }, .006), casca(gente, -.004, .0080, (x, y, z) => max(abs(y - 1.6195 + abs(x) * .22) - .0050, abs(x) - .030, -z), .003), elip([0, 1.570, .046], [.030, .020, .028])), elip([0, 1.6065, .098], [.0190, .0070, .030]))), pesos.cabeca, { h: .0036, borda: .5 });
+{ const aro = x => par(toro([.0355, 1.6575, .0915], .0262, .0030, giro(90, 0, -12)));
+  peca('oculos', 'oculos', H(une(.002, aro(), tubo([[-.010, 1.662, .0960], [0, 1.666, .0975], [.010, 1.662, .0960]], .0030), par(cone([.061, 1.662, .0855], [.094, 1.666, -.006], .0032, .0028)))), fc, { h: .0024, erro: .0005, ao: .3 }); }
+{ const dobraG = corta(.004, tira(.003, cone([0, 1.452, -.022], [0, 1.506, -.034], .104, .082), cone([0, 1.445, -.022], [0, 1.520, -.036], .096, .074)), (x, y) => max(y - 1.512, 1.448 - y), (x, y, z) => (z - .034 + max(0, 1.50 - y) * .4) * .9); peca('gola', 'gola', dobraG, fixo('peito'), { h: .0044 }); }
+g = 'nina'; // chanel com franja
+peca('cabelo', 'cabelo', H(une(.012, casca(gente, -.004, .020, (x, y, z) => 1.750 - .185 * suave(.045, .010, z) - y, .010), mexa([[.030, 1.785, .076], [-.010, 1.745, .103], [-.052, 1.700, .090], [-.074, 1.672, .066]], .022, .006), mexa([[.030, 1.785, .076], [.054, 1.745, .088], [.076, 1.700, .068], [.084, 1.668, .050]], .020, .006), mexa([[.026, 1.785, .080], [.022, 1.745, .104], [.010, 1.708, .106]], .017, .004), par(mexa([[.074, 1.745, .030], [.096, 1.680, .026], [.098, 1.610, .030], [.082, 1.562, .046]], .023, .008)), par(mexa([[.050, 1.700, -.080], [.080, 1.620, -.078], [.082, 1.560, -.060]], .034, .012)), mexa([[0, 1.700, -.092], [0, 1.620, -.100], [0, 1.560, -.080]], .040, .014))), fc, { h: .0045, borda: .6 });
+peca('presilha', 'presilha', H(par(cone([.066, 1.738, .082], [.082, 1.716, .068], .0050, .0050))), fc, { h: .0030 });

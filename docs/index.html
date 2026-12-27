@@ -9,9 +9,9 @@
 <style>html.falta body{visibility:hidden}html.falta{background:#1c68e4}html.falta:after{content:"Atualizando o jogo...";position:fixed;left:0;right:0;top:45%;text-align:center;color:#fff;font:700 20px system-ui,sans-serif}</style>
 <script>function faltou(){var d=document.documentElement;if(d.className.indexOf('falta')>=0)return;d.className+=' falta';var n=[],a=Date.now();try{n=JSON.parse(sessionStorage.dzFalta||'[]').filter(function(t){return a-t<60000})}catch(e){}var v=function(){location.reload()};var vai=function(){try{n.push(Date.now());sessionStorage.dzFalta=JSON.stringify(n)}catch(e){}try{fetch(location.href,{cache:'reload'}).then(v,function(){setTimeout(vai,4000)})}catch(e){v()}};setTimeout(vai,n.length<3?300+n.length*1500:20000)}</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
-<meta name="dz-versao" content="26/12 22:50"><meta name="dz-par" content="g/4a94370d46/js/par.js"><meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="v/8f1246bcb7/jogo.css" onerror="faltou()"><link rel="preload" href="g/4a94370d46/js/three.min.js" as="script"><link rel="modulepreload" href="v/8f1246bcb7/jogo.js"><link rel="preload" href="g/4a94370d46/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="g/4a94370d46/dados/leve.json" as="fetch" crossorigin><link rel="preload" href="g/4a94370d46/dados/roupa_noob.json" as="fetch" crossorigin>
-<script src="v/8f1246bcb7/antes.js" onerror="faltou()"></script>
+<meta name="dz-versao" content="26/12 23:06"><meta name="dz-par" content="g/3b3f6c9cd7/js/par.js"><meta name="theme-color" content="#0c1646"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Drop Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="v/fd638389a5/jogo.css" onerror="faltou()"><link rel="preload" href="g/3b3f6c9cd7/js/three.min.js" as="script"><link rel="modulepreload" href="v/fd638389a5/jogo.js"><link rel="preload" href="g/3b3f6c9cd7/dados/boneco.json" as="fetch" crossorigin><link rel="preload" href="g/3b3f6c9cd7/dados/leve.json" as="fetch" crossorigin><link rel="preload" href="g/3b3f6c9cd7/dados/roupa_noob.json" as="fetch" crossorigin>
+<script src="v/fd638389a5/antes.js" onerror="faltou()"></script>
 </head>
 <body class="lobby">
 <canvas id="tela" aria-label="Boneco em 3D. Arraste para girar a câmera."></canvas>
@@ -82,7 +82,7 @@
     <div class="esq tres">
       <button class="card roxo" data-pg="roleta"><span class="roda mini"></span><span><b>Roleta</b><small id="giroTxt"></small></span></button>
       <button class="card laranja" data-vai="arma"><span><b id="armaNome"></b><small>Trocar arma</small></span><img id="armaFoto" alt=""></button>
-      <button class="card verde" id="bBrinde"><span><b>Ganhe o Caramelo</b><small>Compartilhe o jogo</small></span><img src="g/4a94370d46/img/skin_caramelo.webp" alt=""></button>
+      <button class="card verde" id="bBrinde"><span><b>Ganhe o Caramelo</b><small>Compartilhe o jogo</small></span><img src="g/3b3f6c9cd7/img/skin_caramelo.webp" alt=""></button>
       <div id="turma"><span id="gente"></span><button id="bTela" aria-label="Tela cheia" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-pg="amigos" aria-label="Conversa"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM8 9.500h8M8 12.500h5"/></svg><em class="novas" hidden></em></button></div>
     </div>
     <div class="palco" aria-hidden="true"></div>
@@ -96,7 +96,7 @@
   <section class="pg" id="pModo" hidden>
     <div id="ilha"><b>Ilha</b><small>Mapa de 64 metros</small></div>
     <div id="modos"></div>
-    <div id="tipos"><button id="bBR" data-modo="br" aria-pressed="false"><img src="g/4a94370d46/img/battle.webp" alt=""><span><b>Battle Royale</b><small>Todos contra todos, online</small></span></button><div class="escolha" id="modoRounds" role="group" aria-label="Rounds para ganhar"><span>Rounds</span><button data-op="rounds" data-x="7">7</button><button data-op="rounds" data-x="12">12</button><button data-op="rounds" data-x="15">15</button></div><button class="chave" id="bModoGelo" aria-pressed="false"><span>Gelo infinito</span><i aria-hidden="true"></i></button><button class="jogar">Jogar</button></div>
+    <div id="tipos"><button id="bBR" data-modo="br" aria-pressed="false"><img src="g/3b3f6c9cd7/img/battle.webp" alt=""><span><b>Battle Royale</b><small>Todos contra todos, online</small></span></button><div class="escolha" id="modoRounds" role="group" aria-label="Rounds para ganhar"><span>Rounds</span><button data-op="rounds" data-x="7">7</button><button data-op="rounds" data-x="12">12</button><button data-op="rounds" data-x="15">15</button></div><button class="chave" id="bModoGelo" aria-pressed="false"><span>Gelo infinito</span><i aria-hidden="true"></i></button><button class="jogar">Jogar</button></div>
   </section>
 
   <section class="pg" id="pLoja" hidden><div class="abas" id="abasLoja"></div><div class="rola" id="vitrine"></div></section>
@@ -162,7 +162,7 @@
 
 <div id="carga" role="status"><div class="marca" role="img" aria-label="Drop Zero"><b>DROP</b><b>ZER<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13.500"/><path d="M20 1v11M20 28v11M1 20h11M28 20h11"/><circle class="ponto" cx="20" cy="20" r="2.800"/></svg></b></div><h2>Preparando o jogo</h2><div class="barra"><i id="barra"></i></div><p id="cargaTxt">Baixando…</p></div>
 
-<script src="g/4a94370d46/js/three.min.js" onerror="faltou()"></script>
-<script type="module" src="v/8f1246bcb7/jogo.js" onerror="faltou()"></script>
+<script src="g/3b3f6c9cd7/js/three.min.js" onerror="faltou()"></script>
+<script type="module" src="v/fd638389a5/jogo.js" onerror="faltou()"></script>
 </body>
 </html>
