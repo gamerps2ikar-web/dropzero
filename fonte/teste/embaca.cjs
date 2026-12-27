@@ -10,7 +10,8 @@ r=await v(30,'(pr,m,i)=>i%200<8?90:16.7');ok(r.pr===1.25&&!r.mudou.length,'engas
 await v(5,16.7);r=await v(1.6,50);const r2=await v(5,16.7);ok(r.pr===1.25&&r2.pr===1.25&&!r.mudou.length&&!r2.mudou.length,'1,6 s a 20 fps (notificação): não mexe',[r,r2]);
 await zera();await v(5,16.7);r=await v(5,38);const r3=await v(45,16.7);ok(r.pr>=1&&r3.pr===1.25&&r3.modo==='leve','5 s lento e depois normal: volta tudo',[r,r3]);
 await zera();await v(5,16.7);r=await v(9,38);const r4=await v(45,16.7);ok(r.pr>=1&&r4.pr===1.25&&r4.modo==='leve','9 s lento e depois normal: volta tudo',[r,r4]);
-await zera();r=await v(60,33.4);ok(r.pr===1.25&&r.modo==='leve','preso em 30 (economia de energia): fica nítido',r)}
+await zera();r=await v(60,33.4);ok(r.pr===1.25&&r.modo==='leve','preso em 30 (economia de energia): fica nítido',r);
+await zera();await p.evaluate(()=>{jogo.cena.limite=30});r=await v(30,33.4);ok(r.pr===1.25&&!r.mudou.length,'escolheu limite de 30: não mexe',r)}
 else{await zera();r=await v(150,'pr=>12+11*Math.pow(pr/1.25,2)');ok(r.pr===1&&r.modo==='leve'&&r.mudou.length<=5,'aguenta 1,00 mas não 1,25: assenta e quase não fica trocando',r);
 await zera();r=await v(120,'(pr,m)=>m==="turbo"?15:30');ok(r.modo==='turbo'&&r.mudou.length<=7,'celular fraco de verdade: vai para o bem leve e fica',r);const n=await p.evaluate(()=>localStorage.getItem('dz_lento'));ok(+n.split(',')[0]===2,'aprendeu na segunda vez',n);
 await zera();r=await v(60,'(pr,m)=>(m==="turbo"?14:30)+30*pr*pr');ok(r.pr<=.75,'muito fraco: ainda baixa até o fim',r);
