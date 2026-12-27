@@ -31,14 +31,24 @@ peca('bracos', 'pele', soBracos(bracoTodo), pesos.vestido, { h: .0054 }); peca('
 peca('pernas', 'pele', entre(par(perna), .055, .66), pesos.perna, { h: .0054, erro: .0011 });
 peca('mao', 'mao', maoF, pesos.mao, { h: .0034, erro: .0005, ...LADOS });
 dedos.forEach((d, k) => peca('dedo_' + d.nome, 'mao', une(.003, ...d.p.slice(0, 3).map((p, i) => cone(p, d.p[i + 1], d.r[i], d.r[i + 1]))), pesos.dedo(k), { h: .0030, erro: .0007, borda: .2, ...LADOS }));
-const pesc = entre(incha(pescoco, .001), 1.430, 1.62);
-// cabeça de gente, no estilo desenho: testa grande, queixo fino
-const gente = une(.022, une(.045, elip([0, 1.712, -.016], [.0880, .0940, .1010]), elip([0, 1.648, .016], [.0690, .0760, .0760]), elip([0, 1.592, .056], [.0270, .0260, .0250])), cone([0, 1.662, .090], [0, 1.640, .101], .0040, .0075), par(elip([.0880, 1.660, -.010], [.0085, .0270, .0170], giro(0, 18, -6))));
+const fino = m => (x, y, z) => { const k = 1 + m * suave(1.445, 1.525, y); return pescoco(x * k, y, (z + .012) * k - .012) / k; }, pesc = entre(incha(fino(.32), .001), 1.430, 1.62), pescM = entre(incha(fino(.50), .001), 1.430, 1.62);
+// cabeça de gente, no estilo desenho: maçã do rosto, maxilar, queixo, nariz com asa, lábio de leve, arcada do olho e orelha de verdade.
+// crua = só o volume grande (a luz do rosto segue ele, para não sujar a pele com sombrinha); gente = com os detalhes, sem orelha (cabelo e chapéu nascem dela)
+const orelha = par(une(.004, tira(.004, elip([.0900, 1.660, -.012], [.0085, .0270, .0180], giro(0, 24, -8)), elip([.1005, 1.662, -.006], [.0080, .0170, .0105], giro(0, 24, -8))), elip([.0890, 1.638, -.005], [.0062, .0080, .0080])));
+const molde = m => { // m = rosto de moça. Estilo anime: bochecha cheia, queixo fino em V, nariz pequeno, rosto liso (o resto é pintado)
+  const forma = une(.050, une(.040, elip([0, 1.712, -.016], [.0880, .0940, .1010]), elip([0, 1.656, .010], [m ? .0765 : .0770, .0660, .0770])), par(cone([m ? .0440 : .0500, 1.6240, .0000], [m ? .0080 : .0130, m ? 1.5840 : 1.5830, .0400], m ? .0140 : .0175, m ? .0130 : .0170), .01));
+  const crua = elip([0, 1.592, -.022], [.0800, .1900, .1000]); // ovo comprido e liso: só para a luz, assim o rosto fica claro por igual como em desenho
+  const gente = une(.010, tira(.026, forma, par(elip([.0400, 1.6580, .1060], [.0270, .0200, .0160]))), cone([0, 1.6420, .0820], [0, 1.6285, m ? .0862 : .0878], .0028, m ? .0038 : .0046));
+  return [crua, gente]; };
+const [crua, gente] = molde(0), [cruaM, genteM] = molde(1);
 
-const H = f => cresce(f, [0, 1.600, -.008], 1.10), cabeca = H(gente);
+// acima dos olhos a cabeça é encolhida um pouco (testa menor), junto com cabelo e chapéu
+const testa = f => (x, Y, z) => { const u = Y - 1.655, w = .035, q = .19; return f(x, u <= 0 ? Y : Y + q * (u < w ? u * u / (2 * w) : u - w / 2), z) * (u > 0 ? .86 : 1); };
+const H = f => cresce(testa(f), [0, 1.600, -.008], 1.10), semOrelha = f => tira(.007, f, incha(orelha, .0015)), cabeca = une(.014, H(une(.004, gente, orelha)), pesc), cabecaLisa = une(.014, H(gente), pesc), cabecaM = une(.014, H(une(.004, genteM, orelha)), pescM);
+const tufos = l => l.map(([a, b, r, q = .003]) => { const m = soma(esc(soma(a, b), .5), [0, .010, 0]); return une(.008, cone(a, m, r, r * .65), cone(m, b, r * .65, q)); });
 // ---------- 1. Raio: lutador de cabelo elétrico ----------
 g = 'raio';
-peca('cabeca', 'rosto', une(.012, cabeca, pesc), pesos.cabeca, { h: .0040, erro: .0004, borda: .1 });
+peca('cabeca', 'rosto', cabeca, pesos.cabeca, { h: .0034, erro: .00028, borda: 0, ao: .16, crua: H(crua) });
 { const cap = casca(gente, -.004, .020, (x, y, z) => { const linha = 1.728 + .030 * suave(.0, .06, abs(x)) - 1.35 * suave(.03, -.07, z) * .12 - (abs(x) > .06 && z > -.02 && z < .035 ? .035 : 0); return linha - y; }, .010);
   const P = [ // [base, ponta, raio]: tudo soprado para trás e para a esquerda, como um raio
     [[-.040, 1.775, .055], [-.085, 1.842, .150], .030], [[.020, 1.785, .055], [.030, 1.880, .150], .034], [[.060, 1.765, .045], [.135, 1.800, .125], .028],
@@ -46,7 +56,7 @@ peca('cabeca', 'rosto', une(.012, cabeca, pesc), pesos.cabeca, { h: .0040, erro:
     [[-.070, 1.750, -.050], [-.165, 1.850, -.075], .036], [[.000, 1.785, -.050], [.030, 1.950, -.110], .042], [[.075, 1.745, -.040], [.185, 1.840, -.060], .036],
     [[-.045, 1.730, -.090], [-.095, 1.800, -.205], .038], [[.045, 1.730, -.090], [.100, 1.815, -.210], .038], [[.000, 1.690, -.095], [.010, 1.690, -.215], .036], [[-.060, 1.670, -.070], [-.125, 1.655, -.155], .028], [[.060, 1.670, -.070], [.125, 1.660, -.155], .028]];
   const pontas = P.map(([a, b, r]) => { const m = soma(esc(soma(a, b), .5), [0, .012, 0]); return une(.010, cone(a, m, r, r * .62), cone(m, b, r * .62, .0025)); });
-  peca('cabelo', 'cabelo', H(une(.014, cap, ...pontas)), fixo('cabeca'), { h: .0048, erro: .0007, borda: .6 });
+  peca('cabelo', 'cabelo', H(une(.014, cap, une(.008, ...tufos([[[-.052, 1.772, .078], [-.066, 1.692, .092], .0170], [[-.018, 1.778, .092], [-.030, 1.700, .112], .0165], [[.018, 1.778, .092], [.006, 1.714, .116], .0150], [[.050, 1.772, .080], [.040, 1.704, .106], .0160], [[.068, 1.760, .060], [.078, 1.680, .072], .0160]])), ...pontas)), fixo('cabeca'), { h: .0048, erro: .0007, borda: .6 });
   peca('fita', 'fita', H(une(.004, casca(incha(gente, .018), -.002, .008, (x, y, z) => abs(y - 1.738 + z * .05) - .012, .003), cone([.03, 1.735, -.135], [.085, 1.660, -.215], .010, .013), cone([.02, 1.735, -.135], [.050, 1.630, -.200], .010, .013))), fixo('cabeca'), { h: .0042 }); }
 { const base = une(.045, tronco, elip([0, 1.07, -.002], [.124, .17, .094]), par(cone(ombro, cotovelo, .051, .056))), V = (x, y, z) => smax(1.225 + abs(x) * 2.55 - y, .01 - z, .006);
   const gi = ateBraco(dobra(incha(base, .011), .0022, 24, 1), .100), corpo = tira(.006, acima(gi, .955), gola(.080, 1.515, .072));
@@ -63,16 +73,16 @@ peca('cabeca', 'rosto', une(.012, cabeca, pesc), pesos.cabeca, { h: .0040, erro:
 
 // ---------- 2. Capitã Maré: pirata ----------
 g = 'mare';
-peca('cabeca', 'rosto', une(.012, cabeca, pesc), pesos.cabeca, { h: .0040, erro: .0004, borda: .1 });
+peca('cabeca', 'rosto', cabecaM, pesos.cabeca, { h: .0034, erro: .00028, borda: 0, ao: .16, crua: H(cruaM) });
 { const cap = casca(gente, -.004, .018, (x, y, z) => { const a = abs(x); return 1.735 - .22 * suave(.045, -.03, z) - .02 * suave(.03, .08, a) - y; }, .010);
   const mecha = (pts, r1, r2) => tubo(curva(pts, 10), [r1, r2], .004);
-  peca('cabelo', 'cabelo', H(une(.016, cap, par(mecha([[.070, 1.745, .050], [.098, 1.690, .040], [.100, 1.620, .030], [.088, 1.555, .040]], .018, .006)), mecha([[-.02, 1.765, .070], [.040, 1.752, .098], [.088, 1.725, .062]], .018, .012),
+  peca('cabelo', 'cabelo', H(une(.016, cap, par(mecha([[.070, 1.745, .050], [.098, 1.690, .040], [.100, 1.620, .030], [.088, 1.555, .040]], .018, .006)), mecha([[-.030, 1.765, .072], [.030, 1.738, .100], [.072, 1.700, .078], [.086, 1.665, .056]], .020, .008), mecha([[-.030, 1.768, .070], [-.060, 1.735, .080], [-.082, 1.690, .058]], .019, .008), mecha([[-.010, 1.768, .080], [.006, 1.735, .102], [.030, 1.708, .102]], .015, .005),
     par(mecha([[.050, 1.700, -.080], [.075, 1.610, -.095], [.080, 1.530, -.090], [.100, 1.475, -.085]], .036, .008)), mecha([[0, 1.690, -.090], [0, 1.590, -.115], [.010, 1.490, -.120]], .042, .012))), fixo('cabeca'), { h: .0048, borda: .6 });
   const aba = R => (x, y, z) => { const Z = z + .008, r = hypot(x, Z), u = .5 + .5 * cos(3 * atan2(x, Z)), h = 1.772 + max(0, r - .088) * (.10 + 1.45 * (1 - u)); return max((abs(y - h) - .0075) / 1.75, r - R - .05 * u, .070 - r); };
   peca('chapeu', 'chapeu', H(une(.012, corta(.01, elip([0, 1.772, -.010], [.112, .088, .122]), (x, y) => 1.756 - y), aba(.170))), fixo('cabeca'), { h: .0050 });
   peca('galao', 'ouro', H(corta(.002, incha(aba(.172), .0035), (x, y, z) => { const r = hypot(x, z + .008), u = .5 + .5 * cos(3 * atan2(x, z + .008)); return .158 + .05 * u - r; })), fixo('cabeca'), { h: .0042 });
   peca('fitaChapeu', 'faixa', H(casca(elip([0, 1.772, -.010], [.112, .088, .122]), -.002, .007, (x, y) => abs(y - 1.792) - .012, .003)), fixo('cabeca'), { h: .0044 });
-  peca('pena', 'pena', H(corta(.004, tubo(curva([[.085, 1.800, -.030], [.125, 1.900, -.060], [.110, 1.985, -.120], [.050, 2.000, -.190]], 14), [.016, .022], .006), (x, y, z) => abs(x - .118 + (y > 1.9 ? (y - 1.9) * .5 : 0) + max(0, -.10 - z) * .55) - .012)), fixo('cabeca'), { h: .0048 }); }
+  peca('pena', 'pena', H(corta(.004, tubo(curva([[.085, 1.800, -.030], [.125, 1.900, -.060], [.110, 1.985, -.120], [.050, 2.000, -.190]], 14), [.016, .022], .006), (x, y, z) => abs(x - .124 + max(0, 1.88 - y) * .45 + 3.9 * max(0, -.055 - z) ** 2) - .013)), fixo('cabeca'), { h: .0048 }); }
 { const camisa = une(.04, tronco, elip([0, 1.07, 0], [.120, .16, .090]), par(une(.03, cone(ombro, cotovelo, .050, .062), cone(cotovelo, soma(cotovelo, esc(dAnte, .16)), .064, .058), cone(soma(cotovelo, esc(dAnte, .16)), pulso, .056, .030))));
   const fofa = dobra(incha(camisa, .005), .0045, 30, 2), V = (x, y, z) => smax(1.330 + abs(x) * 2.6 - y, .01 - z, .006);
   peca('camisa', 'camisa', tira(.005, ateBraco(acima(fofa, .95), .512), gola(.076, 1.515), V), vestidoLongo, { h: .0056 });
@@ -197,11 +207,10 @@ g = 'kairo';
   peca('sola2', 'sola', corta(.003, incha(peForma, .0135), (x, y) => max(y - .024, .001 - y)), pesos.pe, { h: .0044, ...LADOS }); }
 
 // ======================================================= mais cabeças =======================================================
-const cab = (nome, f, o = {}) => peca(nome, 'rosto', une(.012, f, pesc), pesos.cabeca, { h: .0042, erro: .0005, borda: .1, ...o }), fc = fixo('cabeca'), couroCab = (y0, desce, esp = .012, tras = .0) => casca(gente, -.004, esp, (x, y, z) => y0 - desce * suave(.045, -.03, z) - tras * suave(-.04, -.09, z) - y, .008);
-const tufos = l => l.map(([a, b, r, q = .003]) => { const m = soma(esc(soma(a, b), .5), [0, .010, 0]); return une(.008, cone(a, m, r, r * .65), cone(m, b, r * .65, q)); });
-g = 'gente'; cab('cabeca', cabeca); // a mesma cabeça para todos: o que muda é o rosto pintado
+const cab = (nome, f, o = {}) => peca(nome, 'rosto', f, pesos.cabeca, { h: .0042, erro: .0005, borda: .1, ...o }), fc = fixo('cabeca'), couroCab = (y0, desce, esp = .012, tras = .0) => semOrelha(casca(gente, -.004, esp, (x, y, z) => y0 - desce * suave(.045, -.03, z) - tras * suave(-.04, -.09, z) - y, .008));
+g = 'gente'; { const o = { h: .0034, erro: .00028, ao: .16, borda: 0, crua: H(crua) }; cab('cabeca', cabeca, o); cab('lisa', cabecaLisa, o); cab('moca', cabecaM, { ...o, crua: H(cruaM) }); } // a mesma cabeça para todos: o que muda é o rosto pintado
 g = 'bone';
-peca('cabelo', 'cabelo', H(dobra(couroCab(1.760, .150, .011), .0015, 90, 1)), fc, { h: .0046 });
+peca('cabelo', 'cabelo', H(une(.008, dobra(couroCab(1.760, .150, .011), .0015, 90, 1), par(...tufos([[[.079, 1.735, .034], [.083, 1.668, .026], .0140]])), ...tufos([[[.050, 1.748, .056], [.074, 1.698, .061], .0140], [[.024, 1.750, .072], [.052, 1.694, .084], .0145], [[-.010, 1.750, .075], [.016, 1.702, .095], .0135], [[-.044, 1.748, .061], [-.064, 1.694, .073], .0145]]))), fc, { h: .0044, borda: .6 });
 { const copa = corta(.006, elip([0, 1.738, -.014], [.104, .092, .118]), (x, y, z) => 1.742 - z * .06 - y);
   peca('bone', 'bone', H(une(.006, copa, elip([0, 1.830, -.014], [.012, .006, .012]))), fc, { h: .0050 });
   peca('aba', 'aba', H(corta(.004, elip([0, 1.748, .100], [.092, .300, .098]), (x, y, z) => abs(y - 1.752 + 4.2 * x * x + (z - .1) * .16) - .0052, (x, y, z) => .060 - z)), fc, { h: .0046 });
@@ -302,7 +311,7 @@ g = 'dragao';
   peca('chifres', 'chifre', une(0, par(tubo(curva([[.050, 1.775, -.030], [.085, 1.850, -.080], [.110, 1.890, -.170], [.090, 1.960, -.240]], 14), [.024, .004], .003)), par(tubo(curva([[.085, 1.690, -.040], [.135, 1.690, -.080], [.155, 1.720, -.140]], 10), [.018, .003], .003)), ...[[1.790, .020], [1.800, -.030], [1.780, -.080], [1.735, -.115]].map(([y, z], i) => cone([0, y, z], [0, y + .050 - i * .008, z - .040 - i * .008], .015, .002)), cone([0, 1.700, .170], [0, 1.740, .180], .012, .002)), fc, { h: .0044, borda: .6 });
   peca('dentes', 'dente', par(une(0, ...[0, 1, 2, 3].map(i => cone([.044 - i * .006, 1.654, .110 + i * .026], [.045 - i * .006, 1.630, .112 + i * .026], .0060, .001)))), fc, { h: .0028 }); }
 g = 'rainha';
-{ const m = (p, a, b) => tubo(curva(p, 12), [a, b], .004); peca('cabelo', 'cabelo', H(une(.016, couroCab(1.745, .190, .016), par(m([[.030, 1.790, .070], [.085, 1.755, .066], [.104, 1.690, .030], [.094, 1.600, .030], [.110, 1.530, .046]], .020, .007)), ...[0, 1, 2, 3, 4].map(i => elip([.012 * sin(i * 2), 1.700 - i * .048, -.108 - i * .006], [.046 - i * .005, .034, .036 - i * .003])))), fc, { h: .0048, borda: .6 });
+{ const m = (p, a, b) => tubo(curva(p, 12), [a, b], .004); peca('cabelo', 'cabelo', H(une(.016, couroCab(1.745, .190, .016), m([[-.020, 1.790, .080], [.030, 1.745, .100], [.070, 1.705, .078], [.086, 1.670, .054]], .019, .007), m([[-.020, 1.790, .078], [-.056, 1.745, .084], [-.080, 1.695, .058]], .018, .007), par(m([[.030, 1.790, .070], [.085, 1.755, .066], [.104, 1.690, .030], [.094, 1.600, .030], [.110, 1.530, .046]], .020, .007)), ...[0, 1, 2, 3, 4].map(i => elip([.012 * sin(i * 2), 1.700 - i * .048, -.108 - i * .006], [.046 - i * .005, .034, .036 - i * .003])))), fc, { h: .0048, borda: .6 });
   peca('coroa', 'cristal', H(une(.003, casca(gente, .008, .010, (x, y, z) => max(abs(y - 1.772 + z * .10) - .008, -.05 - z), .002), ...[-3, -2, -1, 0, 1, 2, 3].map(i => { const a = i * .42, r = .092, h = .115 - abs(i) * .022, q = 1.768 - cos(a) * .008; return corta(0, cone([sin(a) * r, q, cos(a) * r - .010], [sin(a) * (r + .026), q + h, cos(a) * (r + .026) - .010], .013, .0015), () => -1); }))), fc, { h: .0040, ao: .3 });
   peca('joia', 'joia', H(elip([0, 1.768, .108], [.011, .015, .008])), fc, { h: .0030, ao: 0 }); }
 g = 'tubarao';

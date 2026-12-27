@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { MeshoptSimplifier } from 'meshoptimizer/meshopt_simplifier.module.js';
-import { malha, clamp, mix } from './sdf.js';
+import { malha, clamp, mix, suave, grad, unit } from './sdf.js';
 import { ossos, quatro, espelhaPesos, indice } from './esqueleto.js';
 import { pecas } from './roupas.js';
 
@@ -61,7 +61,8 @@ function trabalha(p, m, eu) {
     let oc = 0; for (let k = 0; k < 5; k++) { const h = HS[k], d = cena(x + a * h, y + b * h, z + c * h); oc += WS[k] * clamp((h - d) / h, 0, 1.15); }
     const sombra = 1 - clamp(oc / W * 1.15) * .74 * (p.ao ?? 1);
     const e = .0042, conv = clamp((p.f(x - a * e, y - b * e, z - c * e) + e) / e - .10, 0, .7);
-    luz[i] = clamp(sombra * (1 + conv * p.borda * .55), 0, 1.45);
+    if (p.crua) { const k = .88 * suave(-.02, .05, z) * suave(1.545, 1.585, y), G = unit(grad(p.crua, x, y, z, .004)), n = unit([0, 1, 2].map(j => mix(nor[i * 3 + j], G[j], k))); for (let j = 0; j < 3; j++) nor[i * 3 + j] = n[j]; } // rosto: luz lisa
+    luz[i] = clamp(sombra * (1 + conv * p.borda * .55) * (p.crua ? 1.08 : 1), 0, 1.45);
     const q = quatro(p.peso([x, y, z])); for (let k = 0; k < 4; k++) { px.push(q[k]?.[0] ?? 0); pw.push(q[k]?.[1] ?? 0); }
   }
   let viradas = 0; for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => idx[i + k] * 3), u = [0, 1, 2].map(k => pos[b + k] - pos[a + k]), w = [0, 1, 2].map(k => pos[c + k] - pos[a + k]); if ((u[1] * w[2] - u[2] * w[1]) * nor[a] + (u[2] * w[0] - u[0] * w[2]) * nor[a + 1] + (u[0] * w[1] - u[1] * w[0]) * nor[a + 2] < 0) viradas++; }
