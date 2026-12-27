@@ -46,8 +46,8 @@ export function criarBots({ cena, jogador, amigos, duelo, gelo, trilha, BASE }) 
     // o tiro saiu: acerta ou não, conforme a distância e se o alvo corre
     a.disparou = () => {
       const F = B.ficha[slotA()], q = alvo; if (!q || q.morto || !F || RR() && !RR().vale) return; o.set(p.x, p.y + 1.5 - .5 * B.agacha, p.z); d.set(q.B.pos.x, q.B.pos.y + alt(q), q.B.pos.z).sub(o); const l = d.length(); d.divideScalar(l || 1); const x = (F.dano || 20) * BOTS.forca * (1 - .5 * min(1, max(0, (l - (F.longe?.[0] || 30)) / 40)));
-      if (mundo.raio(o, d, l, .02) < l - .1) { if (mundo.pego?.gelo) gelo.leva(mundo.pego.gelo, x); return; } if (q.escudo) return;
-      if (random() > max(BOTS.minimo, BOTS.acerta - BOTS.cai * l) * (hypot(q.B.vel.x, q.B.vel.z) > 3 ? BOTS.correndo : 1)) return; const y = round(x * (random() < BOTS.capa ? 2 : 1)); if (q.bot?.leva && q.bot.cabeca) q.bot.leva(y, peer); else M.d.set(q.peer, (M.d.get(q.peer) || 0) + y);
+      const cheio = F.muro ? F.muro / F.dano : 1; /* na cabeça e no gelo vale o dano cheio da arma */ if (mundo.raio(o, d, l, .02) < l - .1) { if (mundo.pego?.gelo) gelo.leva(mundo.pego.gelo, x * cheio); return; } if (q.escudo) return;
+      if (random() > max(BOTS.minimo, BOTS.acerta - BOTS.cai * l) * (hypot(q.B.vel.x, q.B.vel.z) > 3 ? BOTS.correndo : 1)) return; const y = round(x * (random() < BOTS.capa ? 2 * cheio : 1)); if (q.bot?.leva && q.bot.cabeca) q.bot.leva(y, peer); else M.d.set(q.peer, (M.d.get(q.peer) || 0) + y);
     };
     a.cabeca = dt => {
       // ---- o que os outros fizeram com ele, e quem ele derrubou ----
