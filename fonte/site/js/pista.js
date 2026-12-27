@@ -39,6 +39,7 @@ const EP = { d: 0, x: 0, z: 0 }, encosta = (s, x, z, y) => { // distância (nega
     if (f > 0) { if (dentro) { dentro = false; EP.d = 1e9; } const u = lim(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), dx = x - a[0] - ex * u, dz = z - a[1] - ez * u, d = hypot(dx, dz); if (d < EP.d) { EP.d = d; EP.x = d > 1e-6 ? dx / d : nx; EP.z = d > 1e-6 ? dz / d : nz; } } else if (dentro && f > m) { m = f; EP.d = f; EP.x = nx; EP.z = nz; } }
   return EP; };
 
+const CX = { x0: 0, x1: 0, z0: 0, z1: 0 };
 export class Mundo {
   constructor(solidos = PISTA) {
     this.S = solidos; this.gx = this.gz = 0; this.vazio = []; this.Q = new Map(); this.pego = null; // quadrados de 4 m: só confere o que está perto
@@ -54,6 +55,10 @@ export class Mundo {
     if (s.pedra) return alturaP(s, x, z); if (s.de === undefined) return s.y1; const t = lim(s.eixo === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (z - s.z0) / (s.z1 - s.z0), 0, 1), h = s.ate - s.de; if (!s.degraus) return s.de + h * t;
     const n = s.degraus, H = abs(h), u = h > 0 ? t : 1 - t; const b = min(s.de, s.ate); return b + (pe ? min(n, floor(u * n + 1e-6) + 1) * H / n : min(H, u * H + H / n / 2));
   }
+  // escada e rampa vazadas (vao = grossura): altura da parte de baixo neste ponto
+  fundo(s, x, z) { return s.vao === undefined ? s.y0 : max(s.y0, s.de + (s.ate - s.de) * lim(s.eixo === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (z - s.z0) / (s.z1 - s.z0), 0, 1) - s.vao); }
+  // onde um corpo que vai até a altura y1 encosta nela: só da ponta baixa até onde a parte de baixo passa por cima da cabeça. Devolve em CX os limites
+  _baixa(s, y1) { CX.x0 = s.x0; CX.x1 = s.x1; CX.z0 = s.z0; CX.z1 = s.z1; if (s.vao === undefined) return CX; const X = s.eixo === 'x', a = X ? s.x0 : s.z0, b = X ? s.x1 : s.z1, h = s.ate - s.de, t = lim((y1 + s.vao - s.de) / h, 0, 1), m = a + (b - a) * t; if (h > 0) { if (X) CX.x1 = m; else CX.z1 = m; } else if (X) CX.x0 = m; else CX.z0 = m; return CX; }
   // chão mais alto embaixo de um círculo, sem passar de "ate"; deixa a inclinação em gx/gz
   chao(x, z, ate, raio = 0, pe = false, ateRampa = ate) {
     let g = 0; this.gx = this.gz = 0; this.escada = false;
@@ -68,21 +73,22 @@ export class Mundo {
   // meio do degrau que está neste ponto (ou nada, se não for escada)
   degrau(x, z, y) { for (const s of this.perto(x, z)) if (s.degraus && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && abs(this.topo(s, x, z) - y) < .9) { const X = s.eixo === 'x', a = X ? s.x0 : s.z0, c = ((X ? s.x1 : s.z1) - a) / s.degraus; return { x: X, m: a + (floor(((X ? x : z) - a) / c) + .5) * c }; } return null; }
   encosta(s, x, z, y) { return encosta(s, x, z, y); }
-  teto(x, z, y, raio = .22) { let t = 999; for (const s of this.perto(x, z)) if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio) t = s.y0; return t; }
+  teto(x, z, y, raio = .22) { let t = 999; for (const s of this.perto(x, z)) { if (s.vao === undefined) { if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio) t = s.y0; continue; } const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (hypot(px - x, pz - z) >= raio) continue; const f = this.fundo(s, px, pz); if (f > y && f < t) t = f; } return t; }
   // empurra o círculo para fora do que está entre o joelho e a cabeça; soma a direção da batida em o.nx/nz
   bater(p, y0, y1, r, o, rampa = 0) {
     o.nx = o.nz = 0;
     for (let v = 0; v < 3; v++) { let mexeu = false;
       for (const s of this.perto(p.x, p.z)) {
         if (s.pedra) { if (y0 >= s.y1 || p.x < s.x0 - r || p.x > s.x1 + r || p.z < s.z0 - r || p.z > s.z1 + r) continue; const e = encosta(s, p.x, p.z, y0); if (!e || e.d >= r - 1e-4) continue; p.x += e.x * (r - e.d); p.z += e.z * (r - e.d); o.nx += e.x; o.nz += e.z; mexeu = true; continue; }
-        if (s.y0 >= y1) continue; const px = lim(p.x, s.x0, s.x1), pz = lim(p.z, s.z0, s.z1); let dx = p.x - px, dz = p.z - pz; const d = hypot(dx, dz); if (d >= r || this.topo(s, px, pz) <= y0 + (s.de === undefined ? 0 : rampa)) continue;
-        let f; if (d > 1e-6) { dx /= d; dz /= d; f = r - d; } else { const q = [[p.x - s.x0, -1, 0], [s.x1 - p.x, 1, 0], [p.z - s.z0, 0, -1], [s.z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; dx = q[1]; dz = q[2]; f = q[0] + r; }
+        if (s.y0 >= y1) continue; const v = s.vao === undefined, k = v ? s : this._baixa(s, y1), px = lim(p.x, k.x0, k.x1), pz = lim(p.z, k.z0, k.z1); let dx = p.x - px, dz = p.z - pz; const d = hypot(dx, dz); if (d >= r || this.topo(s, px, pz) <= y0 + (s.de === undefined ? 0 : rampa)) continue;
+        let f; if (d > 1e-6) { dx /= d; dz /= d; f = r - d; } else { const a = p.x - k.x0, b = k.x1 - p.x, c = p.z - k.z0, e = k.z1 - p.z, m = min(a, b, c, e); dx = m === a ? -1 : m === b ? 1 : 0; dz = dx ? 0 : m === c ? -1 : 1; f = m + r; }
         p.x += dx * f; p.z += dz * f; o.nx += dx; o.nz += dz; mexeu = true;
       } if (!mexeu) break; }
     const l = hypot(o.nx, o.nz); if (l > 1e-6) { o.nx /= l; o.nz /= l; } return l > 1e-6;
   }
   // cabe um corpo aqui (sem empurrar nada)?
-  livre(x, z, y0, y1, r) { for (const s of this.perto(x, z)) if (s.pedra ? s.y1 > y0 && (encosta(s, x, z, y0)?.d ?? 9) < r : s.y0 < y1 && s.y1 > y0 && hypot(x - lim(x, s.x0, s.x1), z - lim(z, s.z0, s.z1)) < r) return false; return true; }
+  livre(x, z, y0, y1, r) { for (const s of this.perto(x, z)) if (s.pedra ? s.y1 > y0 && (encosta(s, x, z, y0)?.d ?? 9) < r : s.y0 < y1 && s.y1 > y0 && this._toca(s, x, z, y1, r)) return false; return true; }
+  _toca(s, x, z, y1, r) { const k = this._baixa(s, y1); return hypot(x - lim(x, k.x0, k.x1), z - lim(z, k.z0, k.z1)) < r; }
   // janela ou mureta fina na direção (dx, dz). y0 = altura do pé, piso = altura do chão. Devolve por onde passar, ou nada
   janela(x, z, dx, dz, y0, piso, alcance, noAr = false) {
     let m = null; const L = new Set([...this.perto(x, z), ...this.perto(x + dx * alcance, z + dz * alcance)]);
@@ -122,7 +128,7 @@ export class Mundo {
     return m;
   }
 }
-const planosDe = s => { const l = []; if (s.pedra) l.push(...s.pedra.lados); if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; l.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); } return l; };
+const planosDe = s => { const l = []; if (s.pedra) l.push(...s.pedra.lados); if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; l.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); if (s.vao !== undefined) l.push([X ? k / n : 0, -1 / n, X ? 0 : k / n, (k * a0 + s.vao - s.de) / n]); } return l; };
 
 // o desenho: tudo numa malha só, cinza liso
 export function criarPista(T, solidos = PISTA) {
