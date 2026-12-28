@@ -139,7 +139,7 @@ vec3 t=mix(vec3(.62,.41,.215),vec3(.74,.53,.30),b);t*=.93+.13*d;t=mix(t,t*.80,st
 v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);vec3 f=mix(v,t,m)*(1.-.40*k.g);${rico ? 'f=tx(f*1.12,p/2.6,m>.5?10.:9.);' : ''}diffuseColor.rgb=f;}`, '', '', SOLAR)); chao.receiveShadow = true; s.add(chao);
 
   // grafite, sol pela janela, poças, poeira e folhas
-  const ar = criarAr(s, DIR, RUIDO), daqui = new T.Group(); s.add(daqui); ar.grafites(alvo.arte, daqui); ar.raios(alvo.jan, [[-24.5, -24, 1.4, 4.6], [-27, -11, 1.2, 4.6], [25.5, 24.5, 1.4, 4.6], [-11.5, 24, 1.2, 4.6]], daqui); ar.aguas([[2.6, -10.2, 1.0, 1.4], [-15.4, .9, 1.2, 1.5], [1.2, 22.4, 1.1, .8], [14.8, -6.0, .9, 1.5]], daqui); let alivio = 0;
+  const ar = criarAr(s, DIR, RUIDO), daqui = new T.Group(); s.add(daqui); ar.grafites(alvo.arte, daqui); ar.raios([], [[-24.5, -24, 1.4, 4.6], [-27, -11, 1.2, 4.6], [25.5, 24.5, 1.4, 4.6], [-11.5, 24, 1.2, 4.6]], daqui); ar.aguas([[2.6, -10.2, 1.0, 1.4], [-15.4, .9, 1.2, 1.5], [1.2, 22.4, 1.1, .8], [14.8, -6.0, .9, 1.5]], daqui); let alivio = 0;
 
   // tufos de grama e flores
   let grama = null;
