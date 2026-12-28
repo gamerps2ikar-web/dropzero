@@ -139,7 +139,7 @@ vec3 t=mix(vec3(.62,.41,.215),vec3(.74,.53,.30),b);t*=.93+.13*d;t=mix(t,t*.80,st
 v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);vec3 f=mix(v,t,m)*(1.-.40*k.g);${rico ? 'f=tx(f*1.12,p/2.6,m>.5?10.:9.);' : ''}diffuseColor.rgb=f;}`, '', '', SOLAR)); chao.receiveShadow = true; s.add(chao);
 
   // grafite, sol pela janela, poças, poeira e folhas
-  const ar = criarAr(s, DIR, RUIDO), daqui = new T.Group(); s.add(daqui); ar.grafites(alvo.arte, daqui); ar.raios([], [[-24.5, -24, 1.4, 4.6], [-27, -11, 1.2, 4.6], [25.5, 24.5, 1.4, 4.6], [-11.5, 24, 1.2, 4.6]], daqui); ar.aguas([[2.6, -10.2, 1.0, 1.4], [-15.4, .9, 1.2, 1.5], [1.2, 22.4, 1.1, .8], [14.8, -6.0, .9, 1.5]], daqui); let alivio = 0;
+  const ar = criarAr(s, DIR, RUIDO), daqui = new T.Group(); s.add(daqui); ar.grafites(alvo.arte, daqui); ar.aguas([[2.6, -10.2, 1.0, 1.4], [-15.4, .9, 1.2, 1.5], [1.2, 22.4, 1.1, .8], [14.8, -6.0, .9, 1.5]], daqui); let alivio = 0;
 
   // tufos de grama e flores
   let grama = null;
@@ -179,9 +179,9 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);vec3 f=mix(v,t,m)*(1.-.40*k.g);${rico ?
     const grao = new T.CanvasTexture(c); grao.wrapS = grao.wrapT = T.RepeatWrapping;
     foto = new T.MeshBasicMaterial({ map: rt.texture }); foto.onBeforeCompile = x => { x.uniforms.grao = { value: grao }; if (rico) x.uniforms.texs = texs; x.fragmentShader = 'uniform sampler2D grao;\n' + (rico ? TEX : '') + x.fragmentShader.replace('#include <map_fragment>', rico ? `vec3 q=texture2D(map,vMapUv).rgb;q*=q;diffuseColor.rgb*=tx(q,vMapUv*${LADO * 2 / 2.6},q.g>q.r*1.12?9.:10.);` : 'vec3 q=texture2D(map,vMapUv).rgb;diffuseColor.rgb*=q*q*(.72+.56*texture2D(grao,vMapUv*14.).r);'); };
   };
-  const manchas = []; { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, '#000'); d.addColorStop(.45, '#000a'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T.PlaneGeometry(.95, 1.25).rotateX(-PI / 2);
+  let mancha; const manchas = []; { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, '#000'); d.addColorStop(.45, '#000a'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const m = mancha = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), q = new T.PlaneGeometry(.95, 1.25).rotateX(-PI / 2);
     for (let i = 0; i < 8; i++) { const o = new T.Mesh(q, m); o.visible = false; o.rotation.y = Math.atan2(DIR.x, DIR.z); s.add(o); manchas.push(o); } }
-  const usaLeve = () => { if (leve && !foto) fotografar(); chao.material = leve ? foto : chaoCheio; perto.visible = !leve; for (const o of manchas) o.visible = leve; };
+  const usaLeve = () => { if (leve && !foto) fotografar(); chao.material = leve ? foto : chaoCheio; perto.visible = !leve; mancha.opacity = leve ? .5 : .30; for (const o of manchas) if (!leve) o.visible = false; };
   // modo bem leve: cada ponta do mapa já sai com a luz pronta, sem conta por ponto da tela; some a grama e as nuvens, e o mar vira cor lisa
   let turbo = false, mapaLeve = null, marLeve = null; const marCheio = mar.material;
   const usaTurbo = () => {
@@ -197,7 +197,7 @@ v*=1.-.28*smoothstep(.12,.42,k.r)*(1.-m);vec3 f=mix(v,t,m)*(1.-.40*k.g);${rico ?
     if (n === 1) { s.traverse(o => { if (!mapa.includes(o) && o.castShadow && o.isMesh) { semSombra.push(o); o.castShadow = false; } }); return; } // 1º quadro: só o mapa entra na sombra fixa
     if (n === 2) { sol.shadow.autoUpdate = false; for (const o of mapa) o.castShadow = false; for (const o of semSombra) o.castShadow = !o.userData.leve; }
     if (n === 3) { usaLeve(); usaTurbo(); }
-    if (leve) { for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b && !b.ceu && b.raiz.visible; /* sem corpo, sem mancha */ if (o.visible) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (.18 + a * .6), b.solo + .015, b.pos.z - DIR.z * (.18 + a * .6)); o.scale.setScalar(max(.4, 1 - a * .4)); } } return; }
+    { const des = leve ? .18 : .03, vai = leve ? .6 : .1, tam = leve ? 1 : .82; /* a mancha no pé vale em todos os gráficos: sem ela, na sombra de uma casa o boneco parecia flutuar */ for (let i = 0; i < 8; i++) { const b = api.corpos[i], o = manchas[i]; o.visible = !!b && !b.ceu && b.raiz.visible; /* sem corpo, sem mancha */ if (o.visible) { const a = max(0, b.pos.y - b.solo); o.position.set(b.pos.x - DIR.x * (des + a * vai), b.solo + .015, b.pos.z - DIR.z * (des + a * vai)); o.scale.setScalar(max(.4, 1 - a * .4) * tam); } } if (leve) return; }
     // a sombra que se mexe cobre ele e, se couber, o outro boneco
     let q = 5; meio.copy(p); for (const b of api.bonecos) { const d = b.distanceTo(p); if (d < 34) { meio.lerp(b, .5); q = d < 6 ? 6 : d < 16 ? 11 : 20; } } const k = perto.shadow.camera; if (k.right !== q) { k.left = k.bottom = -q; k.right = k.top = q; k.updateProjectionMatrix(); }
     perto.target.position.copy(meio); perto.position.copy(meio).addScaledVector(DIR, 28);
