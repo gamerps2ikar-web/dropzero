@@ -118,10 +118,10 @@ g = 'verao';
   peca('vies', 'barra', tira(.002, corta(.003, incha(reg, .0032), (x, y, z) => min(gol(x, y, z), cava(x, y, z)) - .011), incha(gol, -.0022), incha(cava, -.0022)), vestidoLongo, { h: .0044 });
   g = 'gelada'; peca('malha', 'malha', une(.012, tira(.005, acima(incha(base, .0060), .98), cava), entre(incha(pescocoTodo, .0065), 1.42, 1.535)), pesos.vestido, { h: .0056 }); g = 'verao';
   peca('munheca', 'couro', noTrecho(incha(mangas(.05, .05, .050, .034), .006), .462, .530), pesos.braco, { h: .0044 }); }
-{ const sh = dobra(une(.018, incha(cintB, .0085), par(incha(pernaC, .0080), .012)), .0014, 26, 6), BARRA = .700;
+{ const sh = dobra(une(.018, incha(cintB, .0085), par(incha(pernaC, .0080), .012)), .0014, 26, 6), BARRA = .745;
   peca('shorts', 'calca', entre(sh, BARRA, 1.030), pesos.perna, { h: .0056, erro: .0011 });
   peca('barraShorts', 'calca2', entre(incha(sh, .0032), BARRA - .004, BARRA + .018, .003), pesos.perna, { h: .0046 });
-  peca('pernas', 'pele', entre(par(perna), .055, .755), pesos.perna, { h: .0054, erro: .0010 }); peca('coxas', 'pele', entre(par(perna), .360, .755), pesos.perna, { h: .0054, erro: .0010 }); }
+  peca('pernas', 'pele', entre(par(perna), .055, .800), pesos.perna, { h: .0054, erro: .0010 }); peca('coxas', 'pele', entre(par(perna), .360, .800), pesos.perna, { h: .0054, erro: .0010 }); }
 
 // ---------- 3. Minerim: gente de blocos ----------
 g = 'bloco';
