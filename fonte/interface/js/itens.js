@@ -4,7 +4,7 @@ import { PINTURAS, geometriaArma } from './armas.js';
 import { GELOS, geometriaGelo } from './gelos.js';
 const PELES = [ // código, nome, frase. O desenho de cada um está em dados/roupa_<código>.json (feito por gerador/roupa_jogo.mjs)
   ['ze', 'Zé Treino', 'Boné, camiseta e disposição.'],
-  ['bia', 'Bia', 'Moletom novo, black alinhado.'],
+  ['bia', 'Bia', 'Black alinhado e pronta pra correr.'],
   ['cabo', 'Cabo Bravo', 'Chegou primeiro e já marcou posição.'],
   ['raio', 'Raio', 'Luta com a força da tempestade.'],
   ['mare', 'Capitã Maré', 'O mar inteiro é o mapa dela.'],
