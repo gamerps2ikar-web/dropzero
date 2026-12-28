@@ -99,9 +99,14 @@ export const DANOS = a => [Math.round(a.dano * (a.balas || 1)), Math.round(a.dan
 export const JEITO = { auto: 'automática', um: 'um tiro por toque', tres: 'rajada de 3' };
 export const IDS = Object.keys(ARMAS);
 
-// põe uma arma num boneco, no lugar da que estava ali. lugar: 'fuzil' (principal), 'pistola' (secundária) ou 'faca'
+// põe uma arma num boneco, no lugar da que estava ali. lugar: 'fuzil' (a arma longa em uso, primária ou secundária), 'pistola' ou 'faca'
 export function equipar(B, lugar, id, skin) {
   const A = ARMAS[id]; if (!A || A.lugar !== lugar) return; const campo = lugar === 'fuzil' ? 'arma' : lugar; let g = B[campo]; if (!g) { g = B[campo] = new T.Group(); g.userData.mira = {}; B.raiz.add(g); } const u = g.userData, d = LISTA[id], chave = id + (skin?.geo ? skin.id : skin?.claro || '');
   if (u.chave === chave) return; u.chave = chave; if (!u.modelo) { for (const o of g.children) if (o !== u.clarao && o !== u.mira.ponto) o.visible = false; u.modelo = new T.Mesh(undefined, mat); u.modelo.castShadow = u.modelo.receiveShadow = true; g.add(u.modelo); u.ferrolho = null; } u.modelo.geometry = geometria(id, skin); if (B.ficha[lugar] !== A) { delete B.carga[lugar]; if (B.recarga?.qual === lugar) B.recarga = null; } B.ficha[lugar] = A; if (lugar === 'faca') return;
   u.luneta = d.luneta || 0; u.boca = [d.y || .024, d.z]; if (u.clarao) u.clarao.position.set(0, d.y || .024, d.z - .012); if (lugar === 'fuzil') { u.mira.y = d.luneta ? .104 : .088 + (d.mira || 0); if (u.mira.ponto) u.mira.ponto.position.y = u.mira.y; const m = d.mao || [.023, -.010, .290]; B.pega = { D: PEGA.D, E: { ...PEGA.E, c: new T.Vector3(...m) } }; }
+}
+// a outra arma longa: vai nas costas, só o modelo, até ele trocar por ela
+export function equiparOutra(B, id, skin) {
+  const A = ARMAS[id]; let g = B.outra; if (!A || A.lugar !== 'fuzil') { if (g) g.visible = false; B.ficha2 = null; B.pente2 = undefined; return; } if (!g) { g = B.outra = new T.Group(); const m = g.userData.modelo = new T.Mesh(undefined, mat); m.castShadow = m.receiveShadow = true; g.add(m); B.raiz.add(g); }
+  g.visible = true; const chave = id + (skin?.geo ? skin.id : skin?.claro || ''); if (g.userData.chave !== chave) { g.userData.chave = chave; g.userData.modelo.geometry = geometria(id, skin); } if (B.ficha2 !== A) { B.ficha2 = A; B.pente2 = undefined; }
 }

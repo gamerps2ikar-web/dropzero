@@ -51,7 +51,7 @@ export const ITENS = [
   ...poe('gelo', 'g_', 'gelo', GELOS).map(i => i.n === 1 ? i : ({ ...i, geo: () => geometriaGelo(i.x), cor: i.x.a.c })),
 ];
 // onde cada skin vai: a mesma skin de arma pode ficar em uma, em duas ou nas três
-export const LUGARES = { pele: ['pele', 'p_noob', 'Personagem'], fuzil: ['arma', 'a_original', 'Principal'], pistola: ['arma', 'a_original', 'Secundária'], corte: ['arma', 'a_original', 'Faca'], parede: ['gelo', 'g_comum', 'Gelo'] };
+export const LUGARES = { pele: ['pele', 'p_noob', 'Personagem'], fuzil: ['arma', 'a_original', 'Arma longa'], pistola: ['arma', 'a_original', 'Pistola'], corte: ['arma', 'a_original', 'Mão'], parede: ['gelo', 'g_comum', 'Gelo'] };
 // as cores antigas saíram da loja: quem tinha comprado recebe o que pagou de volta
 export const VELHOS = { p_verde: [400, 'm'], p_azul: [600, 'm'], p_preto: [800, 'm'], p_roxo: [220, 'd'], p_vermelho: [300, 'd'], p_ouro: [450, 'd'], f_selva: [300, 'm'], f_gelo: [500, 'm'], f_fogo: [700, 'm'], f_roxo: [250, 'd'], f_ouro: [450, 'd'], s_selva: [200, 'm'], s_gelo: [300, 'm'], s_fogo: [400, 'm'], s_roxo: [150, 'd'], s_ouro: [250, 'd'] };
 export const DESTAQUES = ['p_dragao', 'a_dragao', 'p_mare', 'g_palacio', 'a_xadrez', 'p_kairo', 'g_flores'];

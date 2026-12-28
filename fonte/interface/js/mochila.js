@@ -1,20 +1,21 @@
-// Mochila (inventário), tela cheia como nos jogos do gênero: itens em quadradinhos à esquerda, o boneco no meio e as armas empilhadas à direita.
+// Mochila (inventário), tela cheia como nos jogos do gênero: itens em quadradinhos à esquerda, o boneco no meio e as armas empilhadas à direita: primária, secundária, pistola e mão.
 // Arrastar uma arma para cima ou para baixo troca a ordem; arrastar para fora guarda. Tocar põe na mão. A partida continua andando.
 import { ARMAS, DANOS } from './arsenal.js';
 import { LOJINHA } from './lojinha.js';
-const BOTAO = { fuzil: 'bArma', pistola: 'bPistola', faca: 'bFaca' }, VAZIO = { fuzil: 'Sem arma principal', pistola: 'Sem pistola', faca: 'Sem arma branca' }, ITENS = [['kit', 'Kit médico', 'bKit'], ['inala', 'Inalador', 'bInala'], ['gelo', 'Parede de gelo', 'bGelo']], ESPACOS = 6;
+const BOTAO = { fuzil: 'bArma', fuzil2: 'bArma2', pistola: 'bPistola', faca: 'bFaca' }, NOME = { fuzil: 'Primária', fuzil2: 'Secundária', pistola: 'Pistola', faca: 'Mão' }, VAZIO = { fuzil: 'Vazio', fuzil2: 'Vazio', pistola: 'Vazio', faca: 'Soco' }, ITENS = [['kit', 'Kit médico', 'bKit'], ['inala', 'Inalador', 'bInala'], ['gelo', 'Parede de gelo', 'bGelo']], ESPACOS = 6;
 // a cor da arma, da mais simples à melhor: cinza, verde, azul, roxo e laranja
 const COR = id => { const p = LOJINHA.preco[id]; return p === undefined ? 1 : p >= 1300 ? 5 : p >= 1000 ? 4 : p >= 600 ? 3 : p >= 300 ? 2 : 1; };
 export function criarMochila({ $, cria, conf, guarda, tenho, cena, remedios, sons, avisa, aoMudar, fecha, mao, pega, br = () => null }) { // br: na ilha do Battle Royale a arma tirada cai no chão, e aparecem o colete e o capacete
-  const eu = { fora: new Set() }, { fora } = eu; if (!Array.isArray(conf.ordem) || [...conf.ordem].sort().join() !== 'faca,fuzil,pistola') conf.ordem = ['fuzil', 'pistola', 'faca'];
-  // a mesma ordem vale para os botões da tela e para as teclas 1, 2 e 3
-  const arruma = () => { cena.ordem = conf.ordem.map(l => BOTAO[l]); conf.ordem.forEach((l, i) => { const b = $(BOTAO[l]), t = b.querySelector('i'); b.style.order = i + 1; t.dataset.tecla = cena.teclas?.tecla('arma' + (i + 1), true) ?? i + 1; if (!cena.manete?.usando) t.textContent = t.dataset.tecla; }); }; eu.arruma = arruma;
-  const passa = (l, i) => { const o = conf.ordem.filter(k => k !== l); o.splice(Math.max(0, Math.min(2, i)), 0, l); if (o.join() === conf.ordem.join()) return; conf.ordem = o; guarda(); arruma(); mostra(); };
+  const eu = { fora: new Set() }, { fora } = eu;
+  const confere = () => { const o = Array.isArray(conf.ordem) ? [...conf.ordem] : [], k = [...o].sort().join(); if (k === 'faca,fuzil,pistola') { o.splice(o.indexOf('fuzil') + 1, 0, 'fuzil2'); conf.ordem = o; } else if (k !== 'faca,fuzil,fuzil2,pistola') conf.ordem = ['fuzil', 'fuzil2', 'pistola', 'faca']; }; // quem tinha a ordem de três armas ganha a secundária logo depois da primária
+  // a mesma ordem vale para os botões da tela e para as teclas de 1 a 4
+  const arruma = () => { confere(); cena.ordem = conf.ordem.map(l => BOTAO[l]); conf.ordem.forEach((l, i) => { const b = $(BOTAO[l]), t = b.querySelector('i'); b.style.order = i + 1; t.dataset.tecla = cena.teclas?.tecla('arma' + (i + 1), true) ?? i + 1; if (!cena.manete?.usando) t.textContent = t.dataset.tecla; }); }; eu.arruma = arruma;
+  const passa = (l, i) => { const o = conf.ordem.filter(k => k !== l); o.splice(Math.max(0, Math.min(3, i)), 0, l); if (o.join() === conf.ordem.join()) return; conf.ordem = o; guarda(); arruma(); mostra(); };
   eu.leva = (l, sim) => { const ilha = br(); if (ilha) { if (!ilha.solta(l)) { sons.nao(); avisa('Essa fica com você', 2); return false; } mostra(); return true; } if (sim) fora.delete(l); else { if (!conf.ordem.some(k => k !== l && tenho(k) && !fora.has(k))) { sons.nao(); avisa('Fique com pelo menos uma arma', 2.2); return false; } fora.add(l); } aoMudar(); mostra(); return true; };
   eu.zera = () => { fora.clear(); };
   const arma = (l, i) => {
     const id = tenho(l), a = ARMAS[id], guardada = fora.has(l), c = cria('div', `mch c${id ? COR(id) : 0}` + (guardada || !id ? ' fora' : '') + (id && !guardada && mao() === l ? ' mao' : '')), f = cria('button', 'foto'), t = cria('div', 'diz'), pe = cria('div', 'acao'); c.dataset.l = l;
-    f.append(cria('em', '', i + 1)); if (a) { const m = cria('img'); m.src = a.foto; m.alt = ''; m.draggable = false; f.append(m); } f.setAttribute('aria-label', a ? `Usar ${a.nome}` : VAZIO[l]); f.disabled = !id || guardada;
+    f.append(cria('em', '', `${i + 1} ${NOME[l]}`)); if (a) { const m = cria('img'); m.src = a.foto; m.alt = ''; m.draggable = false; f.append(m); } f.setAttribute('aria-label', `${NOME[l]}: ${a ? 'usar ' + a.nome : VAZIO[l].toLowerCase()}`); f.disabled = !id || guardada;
     t.append(cria('b', '', a ? a.nome : VAZIO[l])); if (a) t.append(...(guardada ? ['Guardada'] : a.pente ? [`Corpo ${DANOS(a)[0]}`, `Cabeça ${DANOS(a)[1]}`] : [`Dano ${a.dano}`]).map(x => cria('small', '', x)));
     const s = cria('button', 'seta'), d = i ? -1 : 1, k = cria('button', 'leva', guardada ? 'Pegar' : br() ? 'Largar' : 'Tirar'); s.append(cria('i', d < 0 ? 'sobe' : 'desce')); s.setAttribute('aria-label', d < 0 ? 'Subir na ordem' : 'Descer na ordem'); s.onclick = () => passa(l, i + d); k.disabled = !id; k.onclick = () => eu.leva(l, guardada); pe.append(s, k); c.append(f, t, pe);
     let q = null, x0 = 0, y0 = 0, foi = false; const solta = () => { q = null; c.classList.remove('pega', 'larga'); c.style.transform = ''; }, area = [f, t];

@@ -40,7 +40,7 @@ async function iniciar(salvo) {
   $('bAgacha').addEventListener('pointerdown', e => { if (!(e.button > 0)) pegaAg(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => largaAg(e.pointerId));
   addEventListener('blur', () => largaAg(dedoAg));
   cena.levanta = () => { agacha = deita = false; }; const pula = () => { if (deita) { deita = agacha = false; return; } agacha = false; B.pular(); }; toca($('bPula'), pula); // agachado, ele levanta e pula
-  toca($('bArma'), () => B.alternar('fuzil')); toca($('bPistola'), () => B.alternar('pistola')); if ($('bFaca')) toca($('bFaca'), () => B.alternar('faca'));
+  toca($('bArma'), () => cena.pegaLonga ? cena.pegaLonga('fuzil') : B.alternar('fuzil')); if ($('bArma2')) toca($('bArma2'), () => cena.pegaLonga?.('fuzil2')); /* primária e secundária */ toca($('bPistola'), () => B.alternar('pistola')); if ($('bFaca')) toca($('bFaca'), () => B.alternar('faca'));
   const grupo = (id, f) => { const l = [...$(id).children], poe = e => { l.forEach(o => o.setAttribute('aria-pressed', o === e)); f(e); }; for (const e of l) toca(e, () => poe(e)); return () => poe(l[0]); };
   const tempoNormal = grupo('tempo', e => { escala = +e.dataset.t; });
 
@@ -121,14 +121,14 @@ async function iniciar(salvo) {
     frente: andou('c'), tras: andou('b'), esquerda: andou('e'), direita: andou('d'), corre: [() => { tecla.corre = true; ligado = !ligado; }, () => { tecla.corre = false; }], corresozinho: [() => correSo(!auto)],
     pula: [() => { if (cena.livre) sobe = 1; else pula(); }, () => { sobe = 0; }], agacha: [() => { pegaAg('c'); clica('bAgacha'); }, () => largaAg('c')], atira: [() => { mouseTiro = toquinho = true; }, () => { mouseTiro = false; }],
     mira: [() => { if (miraFica()) clica('bMira'); else abreMira(); }, () => { if (!miraFica()) mirar = false; }], recarrega: [() => $('bRecarrega') ? B.recarregar() : correSo(!auto)], pega: [() => cena.pega?.() || $('bLevanta') && !$('bLevanta').hidden && clica('bLevanta')],
-    camera: [() => clica($('bCamera') ? 'bCamera' : 'bAdm')], ...Object.fromEntries([0, 1, 2].map(i => ['arma' + (i + 1), [() => clica((cena.ordem || ['bArma', 'bPistola', 'bFaca'])[i])]]))
+    camera: [() => clica($('bCamera') ? 'bCamera' : 'bAdm')], ...Object.fromEntries([0, 1, 2, 3].map(i => ['arma' + (i + 1), [() => { const b = (cena.ordem || ['bArma', 'bPistola', 'bFaca'])[i]; if (b) clica(b); }]]))
   });
   if ($('bDeita')) teclas.faz.deita = [() => clica('bDeita')]; if ($('bGestos')) teclas.faz.gestos = [() => clica('bGestos')]; if ($('lobby')) teclas.faz.olha = [() => cena.espiar(true), () => cena.espiar(false)];
   addEventListener('keydown', e => { if (cena.livre && e.code === 'KeyX') sobe = -1; }); addEventListener('keyup', e => { if (e.code === 'KeyX') sobe = 0; });
 
   // mouse (só no jogo com tela inicial): mexer olha, e os botões fazem o que estiver escolhido. A tecla de soltar o mouse mostra a setinha sem pausar; clicar no jogo prende de novo
-  const rato = !toque && !!$('lobby'), preso = () => document.pointerLockElement === tela, livreRato = () => document.body.classList.contains('lobby') || document.body.classList.contains('sobre') || controles.editando || cena.livre || !$('veu').hidden;
-  if (rato) { document.body.classList.add('pc'); addEventListener('pointerdown', e => document.body.classList.toggle('pc', e.pointerType === 'mouse'), true); let solto = false, falhas = 0, solta = false, quis = false; // notebook com tela de toque: tocou, os botões aparecem
+  const rato = !toque, preso = () => document.pointerLockElement === tela, livreRato = () => document.body.classList.contains('lobby') || document.body.classList.contains('sobre') || controles.editando || cena.livre || !$('veu').hidden;
+  const ligaRato = () => { if (!$('lobby') || cena.prender) return; document.body.classList.add('pc'); addEventListener('pointerdown', e => document.body.classList.toggle('pc', e.pointerType === 'mouse'), true); let solto = false, falhas = 0, solta = false, quis = false; // notebook com tela de toque: tocou, os botões aparecem
     // solto: o navegador não deixou prender o mouse; aí a câmera segue o mouse e continua girando quando ele chega na beirada. solta: a pessoa pediu para soltar
     const marca = sim => { solta = sim; document.body.classList.toggle('ratosolto', sim); }, falhou = () => { solto = true; falhas++; };
     let mx = innerWidth / 2, my = innerHeight / 2, visto = false; const vira = (x, y) => cena.girar(x * MOUSE[0], y * MOUSE[1]), prende = () => { marca(false); if (manete.usando || preso()) return; try { const p = tela.requestPointerLock?.({ unadjustedMovement: false }); if (p?.catch) p.catch(falhou); else if (!tela.requestPointerLock) falhou(); } catch { falhou(); } }; cena.prender = prende;
@@ -140,11 +140,11 @@ async function iniciar(salvo) {
     addEventListener('mouseup', e => { teclas.largou('M' + e.button); if (e.button > 2 && !document.body.classList.contains('lobby')) e.preventDefault(); }); // os botões do lado voltariam a página
     let tRoda = 0; addEventListener('wheel', e => { if (livreRato() || !e.deltaY || performance.now() - tRoda < 110) return; tRoda = performance.now(); const c = e.deltaY < 0 ? 'RC' : 'RB'; teclas.apertou(c); teclas.largou(c); }, { passive: true });
     document.addEventListener('pointerlockerror', falhou); document.addEventListener('pointerlockchange', () => { if (preso()) { solto = false; falhas = 0; quis = false; if (livreRato()) cena.soltarMouse(); return; } largaMouse(); mirar = false; if (!livreRato() && !solta && !quis) cena.aoSoltarMouse?.(); quis = false; });
-  }
+  }; if (rato) ligaRato(); else for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => { if (e.pointerType === 'mouse' && !window.dzSemRato) ligaRato(); }, true); // celular com mouse de verdade (mobilador no cabo ou no Bluetooth): começa a valer no primeiro movimento
 
   // ---------- controle de Xbox ou PlayStation: o que cada botão faz ----------
   let livreAuto = false, viraT = 0, eraMao = false;
-  const FAZ = { 0: pula, 1: () => { clica('bAgacha'); pegaAg('mao'); }, 2: () => cena.pega?.() || ($('bLevanta') && !$('bLevanta').hidden ? clica('bLevanta') : B.recarregar?.()), 3: () => clica(!B.sem.pistola && (B.alvo === 'fuzil' || B.sem.fuzil && B.alvo !== 'pistola') ? 'bPistola' : 'bArma'), 4: () => clica(B.alvo === 'faca' ? 'bArma' : 'bFaca'), 5: () => clica('bGelo'), 6: () => { if (podeMirar()) { mirar = true; if (!B.alvo) B.usar('fuzil'); } }, 7: () => { toquinho = true; }, 9: () => clica('bPausa'), 10: () => { correSo(!auto); livreAuto = true; }, 11: () => clica('bDeita'), 12: () => clica('bCamera'), 13: () => clica('bMochila'), 14: () => clica('bKit'), 15: () => clica('bInala') };
+  const FAZ = { 0: pula, 1: () => { clica('bAgacha'); pegaAg('mao'); }, 2: () => cena.pega?.() || ($('bLevanta') && !$('bLevanta').hidden ? clica('bLevanta') : B.recarregar?.()), 3: () => clica(cena.proxima?.() || (!B.sem.pistola && (B.alvo === 'fuzil' || B.sem.fuzil && B.alvo !== 'pistola') ? 'bPistola' : 'bArma')), 4: () => clica(B.alvo === 'faca' || B.sem.faca && !B.alvo ? cena.longa === 'fuzil2' ? 'bArma2' : 'bArma' : 'bFaca'), 5: () => clica('bGelo'), 6: () => { if (podeMirar()) { mirar = true; if (!B.alvo) B.usar('fuzil'); } }, 7: () => { toquinho = true; }, 9: () => clica('bPausa'), 10: () => { correSo(!auto); livreAuto = true; }, 11: () => clica('bDeita'), 12: () => clica('bCamera'), 13: () => clica('bMochila'), 14: () => clica('bKit'), 15: () => clica('bInala') };
   const leManete = real => { // devolve [lado, frente] do analógico esquerdo
     manete.ler(real); for (const i of manete.solta) { if (i === 1) largaAg('mao'); if (i === 6) mirar = false; } if (!manete.usando) { if (eraMao) { eraMao = mirar = false; largaAg('mao'); } return null; } eraMao = true;
     if (controles.editando) { if (manete.aperta.includes(1) || manete.aperta.includes(9)) controles.editar(false); return null; } if (!naPartida()) { manete.menu(real); return null; }
@@ -182,9 +182,9 @@ async function iniciar(salvo) {
     cena.r.render(cena.s, cena.cam); pontos.desenhar(); hud(); cena.conta = (cena.conta || 0) * .95 + (performance.now() - t0) * .05;
   };
   let hAntes = ''; const hud = () => {
-    if (!podeMirar()) mirar = false; const h = B.alvo + agacha + deita + pontos.mudou + mirar; if (h === hAntes) return; hAntes = h;
+    if (!podeMirar()) mirar = false; const h = B.alvo + (cena.longa || '') + B.sem.faca + agacha + deita + pontos.mudou + mirar; if (h === hAntes) return; hAntes = h;
     $('bMira').setAttribute('aria-pressed', mirar); $('bMira').setAttribute('aria-disabled', !podeMirar()); $('bZerar').hidden = $('bCopiar').hidden = !pontos.mudou;
-    $('bAgacha').setAttribute('aria-pressed', agacha); $('bDeita')?.setAttribute('aria-pressed', deita); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca' || B.sem.faca && !B.alvo); { const q = String(!B.alvo && !B.cura && !B.danca); if (bT.dataset.soco !== q) { bT.dataset.soco = q; const b = $('bTiro2'); if (b) b.dataset.soco = q; } } /* sem nada na mão o botão de atirar vira um punho */ $('bGelo')?.setAttribute('aria-pressed', B.alvo === 'gelo');
+    $('bAgacha').setAttribute('aria-pressed', agacha); $('bDeita')?.setAttribute('aria-pressed', deita); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil' && cena.longa !== 'fuzil2'); $('bArma2')?.setAttribute('aria-pressed', B.alvo === 'fuzil' && cena.longa === 'fuzil2'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca' || B.sem.faca && !B.alvo); { const q = String(!B.alvo && !B.cura && !B.danca); if (bT.dataset.soco !== q) { bT.dataset.soco = q; const b = $('bTiro2'); if (b) b.dataset.soco = q; } } /* sem nada na mão o botão de atirar vira um punho */ $('bGelo')?.setAttribute('aria-pressed', B.alvo === 'gelo');
   };
   cena.medir(); B.atualizar(1 / 60, cmd); $('carga').classList.add('some'); window.jogo = { B, pontos, cena, controles }; const aCada = op.depois?.({ B, cena, dados: malha, cmd }); requestAnimationFrame(t => { antes = t; quadro(t); });
 }
