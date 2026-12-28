@@ -222,7 +222,7 @@ export class Boneco {
     p.quadR.premultiply(giro(inc * .7, 0, tom * .8, _q)); p.peitoR.premultiply(giro(inc * 1.05 - golpe * 10 + mexe, 0, tom, _q)); p.cabR.premultiply(giro(inc * .30 - golpe * 4.500 + mexe * .35, 0, tom * .45, _q)); for (const s of LADOS) { const m = p.mao[s].p, k = .9; m.x += S3.x.v * k; m.y += S3.y.v * k; m.z += S3.z.v * k * 1.6; } p.quadP.x += tom * -.0016; p.quadP.z += inc * -.0012;
     this._olhar(p, cmd, gm, ar, dt); if (this.primeira) this._olhos(c, gm, v); if (this.miraS > 0) this._mirar(p, c, gm); if (this.p1) this._peitoNoOlhar(p);
     if (ar) this._pesNoAr(p, w, trav, apoio, c, v, dt); else { this._pes(dt, p, w, trav, apoio, c, v); if (J > 0 && J < 1) this._empurra(p, J, dt); }
-    if (this.bruco > 0 || this.rampa) this._deBrucos(p, v, dt);
+    if (this.bruco > 0 || this.rampa || this.caido > 0) this._deBrucos(p, v, dt);
     this._bracos(dt, p, w, gm, c); if (this.bruco > 0) this._cotovelos(p);
     { const alvo = this.danca && !this.atual && !this.gesto ? 1 : 0; this.dancaK = clamp(this.dancaK + clamp(alvo - this.dancaK, -dt / .16, dt / .22)); if (this.danca) { const D = this.danca, g = GESTOS[D.n]; if (alvo) D.t += dt; this.dancaQ = D; if (!this.remoto && D.t > g.dura) this.pararDanca(); } if (this.dancaK > 0 && this.dancaQ) { const q = this.pq ||= novaPose(); GESTOS[this.dancaQ.n].faz(q, this.dancaQ.t, this.corpo, this.passoD ||= {}); misturar(p, q, suave(0, 1, this.dancaK), p); } }
     this.caido += clamp((this.caidoQ ? 1 : 0) - this.caido, -dt / .50, dt / .38); this.deita += clamp((this.deitaQ ? 1 : 0) - this.deita, -dt / .3, dt / .45); if (this.caido > 0) this._engatinha(p, v, dt);
@@ -253,7 +253,7 @@ export class Boneco {
   // ---------- de bruços: barriga no chão, peito levantado nos cotovelos, pernas para trás; rastejando, os joelhos abrem um de cada vez ----------
   _deBrucos(p, v, dt) {
     const K = suave(0, 1, this.bruco), q = this.pd ||= novaPose(), g = suave(.05, .5, v) * K, m = this.miraS, r = sin(this.t * 1.9), PASSO = .95; this.faseB = ((this.faseB || 0) + v * dt / PASSO * (cos(this.rumo) < -.2 ? -1 : 1) + 1) % 1;
-    { const M = this.mundo, d = .95, x = this.pos.x - sin(this.vira) * d, z = this.pos.z - cos(this.vira) * d; let a = 0; if (K > .02 && !this.primeira?.k) { const h = M.chao(x, z, this.pos.y + .7, .12); a = clamp(atan2(this.pos.y - h, d), -.62, .62); if (abs(this.pos.y - h) > .75) a = 0; } this.rampa += (a * K - this.rampa) * exp(dt, .09); if (abs(this.rampa) < .002 && !a) this.rampa = 0; } if (K <= 0) return; // no morro o corpo deita junto com o chão
+    { const M = this.mundo, d = .95, x = this.pos.x - sin(this.vira) * d, z = this.pos.z - cos(this.vira) * d; let a = 0; const KR = max(K, this.caido); if (KR > .02 && !this.primeira?.k) { const h = M.chao(x, z, this.pos.y + .7, .12); a = clamp(atan2(this.pos.y - h, d), -.62, .62); if (abs(this.pos.y - h) > .75) a = 0; } this.rampa += (a * KR - this.rampa) * exp(dt, .09); if (abs(this.rampa) < .002 && !a) this.rampa = 0; } if (K <= 0) return; // no morro o corpo deita junto com o chão
     const b = sin(this.faseB * DOISPI) * g, h = this.miraH, sv = this.miraV;
     q.quadP.set(b * .030, .150 + abs(b) * .014, -.340); giro(83, b * 7, b * 5, q.quadR); giro(50 - sv * .30 + r * .5 - this.tranco * 1.5, h * .45 - 7 + b * -7, b * -5, q.peitoR); giro(8 - sv * .85, h * .92 * (.35 + .65 * m), 4 * m, q.cabR);
     for (const s of LADOS) { const k = s === 'E' ? 1 : -1, e = q.pe[s], f = (this.faseB + (k > 0 ? 0 : .5)) % 1, sobe = max(0, sin(f * DOISPI)) * g; // sobe: o joelho abre para o lado e puxa
