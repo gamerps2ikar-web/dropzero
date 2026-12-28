@@ -75,6 +75,8 @@ export class Mundo {
     }
     return g;
   }
+  // em cima de que ele está neste ponto (o sólido mais alto que não passa do pé), ou nada se for o chão do mapa
+  embaixo(x, z, y) { let r = null, g = .012; for (const s of this.perto(x, z)) { if (x < s.x0 - .1 || x > s.x1 + .1 || z < s.z0 - .1 || z > s.z1 + .1 || s.giro) continue; const h = this.topo(s, x, z); if (h > g && h < y + .2 && h > y - .5) { g = h; r = s; } } return r; }
   // meio do degrau que está neste ponto (ou nada, se não for escada)
   degrau(x, z, y) { for (const s of this.perto(x, z)) if (s.degraus && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && abs(this.topo(s, x, z) - y) < .9) { const X = s.eixo === 'x', a = X ? s.x0 : s.z0, c = ((X ? s.x1 : s.z1) - a) / s.degraus; return { x: X, m: a + (floor(((X ? x : z) - a) / c) + .5) * c }; } return null; }
   encosta(s, x, z, y) { return encosta(s, x, z, y); }
