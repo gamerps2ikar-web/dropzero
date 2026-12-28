@@ -1,9 +1,10 @@
-// Parede de gelo: sobe na frente de quem usa, segura tiro e gente, racha com o dano e quebra.
+// Parede de gelo: abre na frente de quem usa (já segura tiro no mesmo instante; só o desenho abre do meio para os lados), segura tiro e gente, racha com o dano e quebra.
 // Cada um manda a lista das suas paredes e o total de dano que já deu em cada uma. Todos somam do mesmo jeito, então ela quebra igual para todo mundo.
 import { comPano } from './tecido.js';
+import { nevoa } from './cura.js';
 const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
 // ---- o que mexer ----
-export const GELO = { vida: 760, dura: 30, espera: .12, // vida; segundos até derreter; tempo entre uma e outra
+export const GELO = { vida: 760, dura: 30, espera: .12, abre: .17, // vida; segundos até derreter; tempo entre uma e outra; segundos que ela leva para abrir
   alcance: [[.60, .95], [.25, 1.5], [.08, 2.2], [0, 3.2], [-.14, 7]], limite: -.26 }; // [inclinação da câmera, metros na frente]: olhando para baixo sobe colada, levantando a mira vai para longe; acima do limite fica vermelha e não sai
 const metros = i => { const l = GELO.alcance; if (i >= l[0][0]) return l[0][1]; for (let k = 1; k < l.length; k++) if (i >= l[k][0]) { const [a, m] = l[k - 1], [b, n] = l[k]; return m + (n - m) * (a - i) / (a - b); } return l[l.length - 1][1]; };
 const LARGO = 1.3, ALTO = 2.08, CURVA = .20, MAX = 5, /* quantas cada um pode ter em pé: na sexta a primeira some */ n2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v);
@@ -19,11 +20,18 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   const meu = 't' + amigos.t, solta = w => { for (const s of w.solidos) mundo.tira(s); w.m.visible = false; livres.push(w.m); lista.delete(w.id); };
   const nova = () => new T.Mesh(geo, comPano(new T.MeshLambertMaterial({ vertexColors: true, emissive: '#4fb4e6', emissiveIntensity: .22, transparent: true, opacity: .93 }), .22)); eu.guarda = () => { const m = nova(), sk = eu.skin(null); if (sk) m.geometry = sk.geo(); m.visible = false; cena.s.add(m); livres.push(m); }; // já deixa uma parede pronta
   eu.skin = () => null; // lobby.js diz qual é a skin de cada um: { geo, cor }, ou nada para o gelo comum
+  // o estalo: névoa gelada que corre para os lados, lascas e a geada que fica no chão
+  const FRIO = document.createElement('canvas'); FRIO.width = FRIO.height = 128; { const g = FRIO.getContext('2d'), r = g.createRadialGradient(64, 64, 6, 64, 64, 62); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(214,241,255,.55)'); r.addColorStop(1, 'rgba(190,232,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.6; for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI + (i % 3) * .1, l = 34 + (i * 37 % 24); g.beginPath(); g.moveTo(64 + cos(a) * 12, 64 + sin(a) * 12); g.lineTo(64 + cos(a) * l, 64 + sin(a) * l); for (const q of [.55, .8]) for (const s of [-1, 1]) { const x = 64 + cos(a) * l * q, z = 64 + sin(a) * l * q; g.moveTo(x, z); g.lineTo(x + cos(a + s * .7) * 7, z + sin(a + s * .7) * 7); } g.stroke(); } }
+  const geadaT = new T.CanvasTexture(FRIO);
+  const geadas = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: geadaT, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.visible = false; m.userData.t = 0; cena.s.add(m); return m; }); let gi = 0;
+  const estala = w => { const c = cos(w.vira), s = sin(w.vira), cor = w.sk?.cor || '#d9f3ff'; for (let i = 0; i < 12; i++) { const u = (i + .5) / 6 - 1, f = i % 2 ? 1 : -1; nevoa.solta(w.x + c * u * .35 + s * f * .10, w.y + .10 + random() * .5 + (i % 3) * .55, w.z - s * u * .35 + c * f * .10, c * u * 7 + s * f * 1.1, .15 + random() * .5, -s * u * 7 + c * f * 1.1, .55, 1.25 + random() * .6, .36 + random() * .24, i % 3 ? '#ffffff' : cor); }
+    for (let i = 0; i < 7; i++) lasca(w, (random() * 2 - 1) * LARGO, .3 + random() * 1.7, .55, 2.6); const g = geadas[gi = (gi + 1) % geadas.length]; g.position.set(w.x, w.y + .015, w.z); g.rotation.y = w.vira + random(); g.userData.t = 1.5; g.visible = true; };
+  const lasca = (w, a, y, tam, forca) => { const c = cacos[ci = (ci + 1) % CACOS]; c.p.set(w.x + cos(w.vira) * a, w.y + y, w.z - sin(w.vira) * a); c.v.set((random() - .5) * forca, .6 + random() * forca * .8, (random() - .5) * forca); c.g = random() * 6; c.s = tam * (.6 + random() * .8); c.t = .5; pedras.setColorAt(ci, COR.set(w.sk?.cor || '#e2f7ff')); pedras.instanceColor.needsUpdate = true; pedras.visible = true; };
   const poe = (dono, n, x, y, z, vira, sk) => {
-    const id = dono + ':' + n, m = livres.pop() || nova(); if (!m.parent) cena.s.add(m); m.visible = true; m.position.set(x, y, z); m.rotation.y = vira; m.scale.set(1, 1, 1); m.geometry = sk ? sk.geo() : geo; m.material.emissive.set(sk ? '#ffffff' : '#4fb4e6'); m.material.opacity = sk ? 1 : .93; m.material.emissiveIntensity = sk ? .3 : .72; // aparece inteira de uma vez, com um brilho rápido
+    const id = dono + ':' + n, m = livres.pop() || nova(); if (!m.parent) cena.s.add(m); m.visible = true; m.position.set(x, y, z); m.rotation.y = vira; m.scale.set(.10, 1, .30); m.geometry = sk ? sk.geo() : geo; m.material.emissive.set(sk ? '#ffffff' : '#4fb4e6'); m.material.opacity = sk ? 1 : .93; m.material.emissiveIntensity = sk ? .3 : .72; // aparece na hora, já na altura certa, e estala abrindo do meio para os lados
    
     const w = { id, dono, minha: dono === meu, n, x, y, z, vira, m, idade: 0, levou: 0, pisca: 1, sk, solidos: [] }; for (let i = -4; i <= 4; i++) { const u = i / 4, a = u * LARGO, f = -CURVA * u * u, px = x + cos(vira) * a + sin(vira) * f, pz = z - sin(vira) * a + cos(vira) * f, s = { x0: px - .19, x1: px + .19, z0: pz - .19, z1: pz + .19, y0: y - .4, y1: y + ALTO, gelo: w }; w.solidos.push(s); mundo.poe(s); }
-    lista.set(id, w); eu.aoSubir?.(x, z); return w; };
+    lista.set(id, w); estala(w); eu.aoSubir?.(x, z); return w; };
   const quebra = w => { quebradas.add(w.id); if (quebradas.size > 80) quebradas.delete(quebradas.values().next().value); solta(w); for (let i = 0; i < 16; i++) { const c = cacos[ci = (ci + 1) % CACOS], a = (random() * 2 - 1) * LARGO; c.p.set(w.x + cos(w.vira) * a, w.y + random() * 1.8, w.z - sin(w.vira) * a); c.v.set((random() - .5) * 4, 1 + random() * 3, (random() - .5) * 4); c.g = random() * 6; c.s = .6 + random() * 1.3; c.t = .8; pedras.setColorAt(ci, COR.set(w.sk?.cor || '#c9f0ff')); } pedras.instanceColor.needsUpdate = true; pedras.visible = true; eu.aoQuebrar?.(w.x, w.z); };
 
   // onde ela vai subir: na frente dele, virada para onde a câmera olha
@@ -47,8 +55,9 @@ export function criarGelo({ cena, jogador: B, amigos }) {
     for (const w of [...lista.values()]) {
       w.idade += dt; const minha = w.minha, a = minha ? null : amigos.lista.find(q => q.gelo?.has(w.id)); w.levou = soma.get(w.id) || 0;
       if (w.levou >= GELO.vida) { quebra(w); continue; } if (minha ? w.idade > GELO.dura : !a) { solta(w); continue; }
-      const falta = GELO.dura - w.idade, dano = w.levou / GELO.vida; w.m.scale.y = falta < 1 ? max(.05, falta) : 1; w.pisca = max(0, w.pisca - dt * 6); w.m.material.opacity = (w.sk ? 1 : .93) - dano * .38; w.m.material.emissiveIntensity = w.sk ? w.pisca * .3 + dano * .05 : .22 + w.pisca * .5 + dano * .12;
+      const falta = GELO.dura - w.idade, dano = w.levou / GELO.vida; w.m.scale.y = falta < 1 ? max(.05, falta) : 1; if (!w.aberta) { const u = min(1, w.idade / GELO.abre), v = 1 - u, k = 1 - v * v * v + sin(u * PI) * .07 * u; w.m.scale.x = .10 + .90 * k; w.m.scale.z = .30 + .70 * k; if (u >= 1) { w.aberta = true; w.m.scale.x = w.m.scale.z = 1; } } w.pisca = max(0, w.pisca - dt * 6); w.m.material.opacity = (w.sk ? 1 : .93) - dano * .38; w.m.material.emissiveIntensity = w.sk ? w.pisca * .3 + dano * .05 : .22 + w.pisca * .5 + dano * .12;
     }
+    for (const g of geadas) if (g.visible) { const d = g.userData, t = d.t -= dt, u = min(1, (1.5 - t) / .16), k = 1.4 + 3.4 * (1 - (1 - u) * (1 - u)); g.scale.set(k, 1, k * .62); g.material.opacity = min(.85, max(0, t) * 1.1); if (t <= 0) g.visible = false; }
     if (pedras.visible) { let vivo = false; cacos.forEach((c, i) => { if (c.t > 0) { c.t -= dt; vivo = true; c.v.y -= 12 * dt; c.p.addScaledVector(c.v, dt); if (c.p.y < .05) { c.p.y = .05; c.v.set(0, 0, 0); } } const s = c.t > 0 ? c.s * min(1, c.t * 4) : 0; pedras.setMatrixAt(i, M.compose(c.p, Q.setFromEuler(E.set(c.g + c.t * 5, c.g, 0)), S.set(s, s, s))); }); pedras.instanceMatrix.needsUpdate = true; pedras.visible = vivo; }
   };
   return eu;

@@ -39,6 +39,11 @@ export const SACAR = { dur: .84, pega: .28 };
 // cada linha: onde vai o pulso (em relação ao peito), para onde apontam os dedos, a palma e o cotovelo
 export const LEVAR = { dur: .56, pega: .24, joga: .22, solta: .46 }; const ml = (p, d, n, c) => ({ p: V(...p), d: V(...d).normalize(), n: V(...n).normalize(), c: V(...c) });
 const GELO_CINTO = ml([-.235, -.390, -.040], [.10, -.95, .25], [.92, .10, -.05], [-.55, .05, -.85]), GELO_SEGURA = ml([-.175, -.130, .285], [.30, .42, .86], [.42, .72, -.52], [-.55, -.82, -.10]), GELO_FECHA = [40, 46, 48, 52, 30];
+// kit e inalador. Inalador: a direita tira da cintura, leva até a boca e aperta duas vezes, com a cabeça indo para trás. Kit: a esquerda segura a maleta aberta na frente da barriga e a direita enrola a faixa no braço dela
+// BOCA e MALETA: onde cada coisa fica (a boca vem da cabeça dele; a maleta, do pulso) e como a mão pega nela
+export const CURAR = { cinto: .15, boca: .34, sai: .88, aperta: [.44, .66], voltas: 5 };
+const BOCA = ml([-.012, -.170, .070], [.42, .88, -.20], [.72, -.18, -.67], [-.50, -.95, -.05]), BOCA_FECHA = [34, 38, 42, 46, 26];
+const MALETA = ml([.150, -.190, .250], [-.62, .02, .78], [.02, .98, -.10], [.72, -.66, -.22]), MALETA_FECHA = [12, 16, 18, 22, 6], NA_MALETA = V(-.030, .034, .072);
 const GELO_JOGA = [[0, GELO_SEGURA, 0], [.26, ml([-.330, .190, -.030], [.10, .90, -.42], [.15, .40, .90], [-.88, -.20, -.42]), -27], [.46, ml([-.130, .100, .490], [.10, .42, .90], [.10, -.90, .42], [-.72, -.68, .05]), 14], [.68, ml([.030, -.230, .390], [.35, -.62, .70], [.45, -.62, -.64], [-.70, -.70, .10]), 24], [1, null, 0]];
 const sacaCorpo = curva([[0, 0, 0, 0, 0, 0, 0, 0], [.15, 3, -4, 4, 6, -7, -3, -.012], [.28, 4, -6, 6, 9, -9, -5, -.020], [.50, 2, -3, 2, 4, -3, -1, -.008], [.84, 0, 0, 0, 0, 0, 0, 0]]);
 const dirDe = (vira, sobe, o) => o.set(sin(vira * G) * cos(sobe * G), sin(sobe * G), cos(vira * G) * cos(sobe * G));
@@ -74,7 +79,7 @@ const puloArma = curva([[0, 0, 0, 0, 0, 0, 0, 0], [.5, -.012, -.046, .012, 5, -2
 const ASA = { frente: [[82, 50, 16, 8, 18, 0], [46, 24, 48, 6, 10, 0]], tras: [[4, 80, 40, 12, 22, 0], [-24, 34, 52, 8, 14, 0]] };
 
 // quantas vezes mais rápido que o gesto desenhado acima: o fuzil sai em 0,46 s e a pistola em 0,34 s; trocando de uma para a outra, guardar é mais rápido ainda
-export const PRESSA = { fuzil: 2.5, pistola: 2.5, faca: 2.4, gelo: 6, troca: 1.5, gelo2: 5, volta: 1.6 }; // gelo2: guardar a arma para pegar o gelo; volta: puxar a arma depois de jogar. Tudo na pressa: é no meio do tiro
+export const PRESSA = { fuzil: 2.5, pistola: 2.5, faca: 2.4, gelo: 6, troca: 1.5, gelo2: 5, cura: 2.4, volta: 1.6 }; // gelo2: guardar a arma para pegar o gelo; volta: puxar a arma depois de jogar. Tudo na pressa: é no meio do tiro
 // cad: segundos entre um tiro e outro; tranco: quanto ele balança; sobe: quanto a câmera sobe a cada tiro
 export const FICHA = { fuzil: { cad: .115, tranco: 52, sobe: .0035 }, pistola: { cad: .21, tranco: 74, sobe: .007 }, faca: { cad: .6, tranco: 0, sobe: 0 }, gelo: { cad: .4, tranco: 0, sobe: 0, classe: 'corpo' } };
 
@@ -94,7 +99,7 @@ export const CEU = { cai: 27, mergulha: 15, desce: 7.5, anda: 11, abre: 42 };
 export class Boneco {
   constructor(b, arma, pistola, mundo = new Mundo([])) {
     this.mundo = mundo; this.solo = 0; this.resto = 0; this.ladeira = 0; this.parede = false; this.baixo = false; this.bate = { nx: 0, nz: 0 }; // solo: altura do chão embaixo dele
-    this.b = b; this.pistola = pistola; this.raiz = b.raiz; this.corpo = new Corpo(b); this.arma = arma; this.faca = null; this.gelo = null; this.antes = 'fuzil'; this.jogou = 0; this.gTiros = 0; this.gMais = 0; /* toques guardados: quantos gelos jogar e quantos pegar de novo */ this.tGelo = 0; this.voltando = false; this.geloFica = null; this.ficha = { ...FICHA }; this.pega = PEGA; this.golpe = null; this.folgaF = 0; this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.primeira = null; this.olho = V(); this.encosta = 0; /* câmera em primeira pessoa */
+    this.b = b; this.pistola = pistola; this.raiz = b.raiz; this.corpo = new Corpo(b); this.arma = arma; this.faca = null; this.gelo = null; this.antes = 'fuzil'; this.jogou = 0; this.gTiros = 0; this.gMais = 0; /* toques guardados: quantos gelos jogar e quantos pegar de novo */ this.tGelo = 0; this.voltando = false; this.geloFica = null; this.ficha = { ...FICHA }; this.pega = PEGA; this.golpe = null; this.cura = null; this.curaK = 0; this.curaQ = ''; this.itens = null; this.criaItens = null; this.folgaF = 0; this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.primeira = null; this.olho = V(); this.encosta = 0; /* câmera em primeira pessoa */
     this.p = novaPose(); this.pa = novaPose(); this.pb = novaPose(); this.pc = novaPose(); this.pulo = null; this.puloFila = false;
     this.pos = V(); this.vel = V(); this.vira = 0; this.t = 0; this.fase = 0;
     this.agacha = 0; this.agachaV = new Mola(0, 6.6, .95); this.agachaL = 0; this.quer = { x: 0, z: 0, v: 0 }; this.marcha = 0; this.andando = false; this.rapidez = 0; this.rumo = 0; this.sentido = 1; this.eixo = 0; this.cruza = 0; /* tem que nascer com valor: pular antes do primeiro passo deixava a pose inválida e o corpo sumia */
@@ -112,13 +117,16 @@ export class Boneco {
   // 'gelo' é a parede de gelo: depois de jogar ele volta sozinho para a arma que estava antes
   get semFuzil() { return this.sem.fuzil; } set semFuzil(v) { this.sem.fuzil = !!v; }
   _tem(q) { return this.sem[q] ? ['fuzil', 'pistola', 'faca'].find(k => !this.sem[k]) || '' : q; }
-  usar(qual) { qual = this._tem(qual); if (qual === 'gelo' && this.alvo !== 'gelo') { this.antes = this.alvo || 'fuzil'; this.fila = false; this.recarga = null; } this.alvo = qual; }
+  // se curando: guarda a arma, usa o kit ou o inalador e, no fim ou se parar no meio, puxa a mesma arma de novo
+  curar(tipo, dur) { if (this.alvo !== 'gelo') this.antes = this.alvo; this.alvo = ''; this.recarga = null; this.fila = false; this.gTiros = 0; this.cura = { tipo, t: 0, dur, livre: -1, foi: 0 }; this.itens ||= this.criaItens?.() || null; }
+  pararCura() { if (!this.cura) return; this.cura = null; if (!this.alvo && !this.remoto && this.antes) { this.alvo = this._tem(this.antes); this.voltando = true; } }
+  usar(qual) { qual = this._tem(qual); if (qual) this.cura = null; if (qual === 'gelo' && this.alvo !== 'gelo') { this.antes = this.alvo || 'fuzil'; this.fila = false; this.recarga = null; } this.alvo = qual; }
   alternar(qual) { if (this.sem[qual]) return; this.alvo = this.alvo === qual ? '' : qual; }
   // munição: só vale para arma com pente na ficha (as outras atiram sem parar)
   recarregar() { const F = this.ficha[this.atual]; if (this.recarga || this.gesto || !F?.pente || this.alvo !== this.atual || !this.remoto && (this.carga[this.atual] ?? F.pente) >= F.pente) return false; this.recarga = { t: 0, dur: F.recarga, qual: this.atual }; this.rajada = 0; this.fila = false; this.aoRecarregar?.(0); return true; }
   encher() { this.carga = {}; this.recarga = null; this.rajada = 0; this.vazia = 0; this.fila = false; }
   balas(qual) { const F = this.ficha[qual]; return F?.pente ? this.carga[qual] ?? F.pente : null; }
-  comecarCom(qual) { qual = this._tem(qual); this.recarga = null; this.rajada = 0; this.atual = this.alvo = qual; this.gesto = null; this.pesoArma = qual === 'fuzil' ? 1 : 0; }
+  comecarCom(qual) { qual = this._tem(qual); this.cura = null; this.curaK = 0; this.recarga = null; this.rajada = 0; this.atual = this.alvo = qual; this.gesto = null; this.pesoArma = qual === 'fuzil' ? 1 : 0; }
   pular() { if (this.baixo) return; const q = this.pulo; if (q?.janela) return; if ((!q || q.fase === 'cai') && this._janela(true)) return; if (!q || q.fase === 'cai' && q.t > .06) this.pulo = { fase: 'dobra', t: 0 }; else if (q.fase === 'ar' && q.u > .35 || q.fase === 'cai') this.puloFila = true; }
   get naJanela() { return !!this.pulo?.janela; }
   // tem janela (ou mureta fina) na frente? Então ele passa por ela em vez de só pular. firme: veio do botão, vale de mais longe
@@ -514,7 +522,7 @@ export class Boneco {
     const { corpo } = this; if (!this.gesto && this.atual !== this.alvo && !this.golpe?.gelo) /* o arremesso termina antes de trocar */ this.gesto = this.atual ? { tipo: 'guardar', qual: this.atual, t: 0 } : { tipo: 'puxar', qual: this.alvo, t: 0 };
     const g = this.gesto, qual = g ? g.qual : this.atual, fuzil = qual === 'fuzil', corta = qual === 'faca', gelo = qual === 'gelo', M = fuzil ? PUXAR : corta ? PEGAR : gelo ? LEVAR : SACAR; let gt = 0, naMao = !!qual;
     if (g) {
-      g.t += dt * PRESSA[qual] * (g.tipo === 'guardar' && this.alvo ? this.alvo === 'gelo' ? PRESSA.gelo2 : PRESSA.troca : this.voltando && qual !== 'gelo' ? PRESSA.volta : 1); const u = clamp(g.t / (M.dur * (g.tipo === 'puxar' ? 1 : 1.05))); gt = (g.tipo === 'puxar' ? u : 1 - u) * M.dur; naMao = gt > M.pega;
+      g.t += dt * PRESSA[qual] * (g.tipo === 'guardar' && this.cura ? PRESSA.cura : g.tipo === 'guardar' && this.alvo ? this.alvo === 'gelo' ? PRESSA.gelo2 : PRESSA.troca : this.voltando && qual !== 'gelo' ? PRESSA.volta : 1); const u = clamp(g.t / (M.dur * (g.tipo === 'puxar' ? 1 : 1.05))); gt = (g.tipo === 'puxar' ? u : 1 - u) * M.dur; naMao = gt > M.pega;
       const o = corta ? puxaCorpo(gt * PUXAR.dur / PEGAR.dur) : (fuzil ? puxaCorpo : sacaCorpo)(gelo ? gt * SACAR.dur / LEVAR.dur : gt), forca = corta ? .6 : fuzil ? .80 - .25 * gm : .85 + .4 * gm; // mais rápido, o corpo balança um pouco menos
       p.peitoR.multiply(giro(o[0] * forca, o[1] * forca, o[2] * forca, _q)); p.cabR.multiply(giro(o[3], o[4], o[5], _q)); p.quadP.y += o[6];
       if (u >= 1) { this.atual = g.tipo === 'puxar' ? qual : ''; this.gesto = null; if (this.atual) this.voltando = false; }
@@ -522,7 +530,7 @@ export class Boneco {
     this.pesoArma += ((fuzil && (!g || g.tipo === 'puxar') ? 1 : 0) - this.pesoArma) * exp(dt, .16); this.naMao = naMao ? qual : '';
     const golpe = corta && !g && this.golpe ? this.golpe.t : -1; if (golpe >= 0) { const q = entreGolpe(golpe); p.peitoR.multiply(giro(4 * q.k, q.vira, 0, _q)); p.cabR.multiply(giro(0, -q.vira * .55, 0, _q)); }
     const joga = gelo && this.golpe?.gelo ? this.golpe.t : -1; if (joga > LEVAR.solta) this.naMao = ''; if (joga >= 0) { const q = entreJoga(joga); p.peitoR.multiply(giro(q.vira > 0 ? q.vira * .45 : q.vira * .18, q.vira, 0, _q)); p.cabR.multiply(giro(0, -q.vira * .7, 0, _q)); }
-    this.folgaF += ((this.naMao === 'fuzil' ? 0 : 1) - this.folgaF) * exp(dt, .06); if (this.p1) this._ombrosNoOlhar(p); this._peito(p); this._desviar(dt, p); // base para levar as mãos do "espaço do peito" para o espaço do boneco
+    const cura = this.cura || this.curaK > .001 ? this._corpoCura(p, dt, qual) : 0; this.folgaF += ((this.naMao === 'fuzil' ? 0 : 1) - this.folgaF) * exp(dt, .06); if (this.p1) this._ombrosNoOlhar(p); this._peito(p); this._desviar(dt, p); // base para levar as mãos do "espaço do peito" para o espaço do boneco
     if (qual) {
       // jeito de segurar agora
       const h = _hold, S = fuzil ? SEGURA : corta ? SEGURA_F : SEGURA_P, F = this.fase, jeito = (n, k) => { const q = S[n]; for (let i = 0; i < 12; i++) h[i] += q[i] * k; }; h.fill(0);
@@ -534,7 +542,7 @@ export class Boneco {
       if (this.miraS > 0) this._armaMirando(p, this.miraS); if (this.p1) this._armaDoOlho(p, qual, gm * (w.correr + w.correrAgachado), g);
       if (gelo) this._maosGelo(p, g ? gt : M.dur, (1 - this.p1) * gm * (.35 * (w.andar + w.andarAgachado) + w.correr + w.correrAgachado), joga); else if (corta) this._maosFaca(p, g ? gt : M.dur, (1 - this.p1) * gm * (.35 * (w.andar + w.andarAgachado) + w.correr + w.correrAgachado), golpe); else (fuzil ? this._maosFuzil : this._maosPistola).call(this, p, g ? gt : M.dur, gm * (w.correr + w.correrAgachado) * (1 - max(this.miraS, this.p1)) * (this.recarga ? 1 - suave(0, .10, this.recarga.t) * (1 - suave(.90, 1, this.recarga.t)) : 1)); if (this.recarga && !corta && !gelo && !g) this._maoNoPente(p, fuzil, this.recarga.t);
     }
-    if (this.pulo?.janela) this._maoNoPeitoril(p, this.pulo);
+    if (cura) this._maosCura(p, cura); if (this.pulo?.janela) this._maoNoPeitoril(p, this.pulo);
     for (const s of LADOS) { const m = p.mao[s]; m.p.applyQuaternion(p.peitoR).add(this.peitoP); m.r.premultiply(p.peitoR); m.polo.applyQuaternion(p.peitoR); }
   }
   // o braço solto sente o corpo: se a mão ou o antebraço forem entrar no quadril, na coxa, no coldre ou no peito, desviam por fora
@@ -612,6 +620,29 @@ export class Boneco {
     const vai = t <= LEVAR.pega, k = vai ? suave(0, LEVAR.pega, t) : 1 - suave(LEVAR.pega, LEVAR.dur, t); poe(GELO_CINTO, _m2); if (!vai) { mD.p.copy(_m1.p); mD.r.copy(_m1.r); mD.polo.copy(_pd); }
     mD.p.lerp(_m2.p, k); mD.p.x -= sin(PI * k) * .060; mD.p.z += sin(PI * k) * (vai ? .02 : .05); mD.r.slerp(_m2.r, k); mD.polo.normalize().lerp(GELO_CINTO.c, k); _dedos(p.dedos.D, GELO_FECHA, vai ? suave(.7, 1, k) : 1);
   }
+  // quanto da cura já foi (0 a 1, contando de quando a mão ficou livre), a cabeça e o peito dele; devolve a força do gesto
+  _corpoCura(p, dt, qual) {
+    const c = this.cura; if (c) { c.t += dt; if (!qual && c.livre < 0) c.livre = c.t; if (c.livre >= 0) c.u = clamp((c.t - c.livre) / max(.2, c.dur - c.livre)); this.curaQ = c.tipo; this.curaU = c.u || 0; }
+    const alvo = c && c.livre >= 0 ? 1 : 0; this.curaK += clamp(alvo - this.curaK, -dt / .10, dt / .09); const k = suave(0, 1, this.curaK), u = this.curaU; if (k <= 0) return 0;
+    if (this.curaQ === 'inala') { let e = 0; for (const a of CURAR.aperta) e = max(e, suave(a - .02, a + .06, u) * (1 - suave(a + .10, a + .20, u))); const b = suave(CURAR.cinto, CURAR.boca, u) * (1 - suave(CURAR.sai, 1, u)); this.inspira = e; p.cabR.multiply(giro((-5 - 9 * e) * b * k, 0, 0, _q)); p.peitoR.multiply(giro(-4 * e * b * k, 0, 0, _q)); const n = CURAR.aperta.filter(a => u > a + .03).length; if (c && n > c.foi) { c.foi = n; this.aoInalar?.(this); } }
+    else { const b = suave(.03, .12, u) * (1 - suave(.92, 1, u)); p.cabR.multiply(giro(17 * b * k, -9 * b * k, 0, _q)); p.peitoR.multiply(giro(5 * b * k, 0, 0, _q)); }
+    return k;
+  }
+  _maosCura(p, k) {
+    const { corpo } = this, mD = p.mao.D, mE = p.mao.E, u = this.curaU, p1 = this.p1, vai = (m, L, o, w) => { corpo.maoGiro(m === mD ? 'D' : 'E', _v.copy(L.d), _w.copy(L.n), _q3); m.p.lerp(o, w); m.r.slerp(_q3, w); m.polo.normalize().lerp(_v.copy(L.c), w); };
+    if (this.curaQ === 'inala') {
+      const cinto = suave(0, CURAR.cinto, u) * k, boca = suave(CURAR.cinto + .01, CURAR.boca, u) * (1 - suave(CURAR.sai, 1, u)) * k, e = this.inspira || 0; vai(mD, GELO_CINTO, GELO_CINTO.p, cinto * (1 - suave(CURAR.boca, CURAR.boca + .02, u)));
+      // onde está a boca agora, com a cabeça do jeito que ela está
+      const iq = _q4.copy(p.peitoR).invert(); _aq.slerpQuaternions(p.peitoR, p.cabR, .42).premultiply(iq); _x.copy(corpo.off.cabeca).applyQuaternion(_aq).add(corpo.off.pescoco); _aq.copy(p.cabR).premultiply(iq); _y.copy(BOCA.p).add(_z.set(0, .045 - .006 * e, .085)).applyQuaternion(_aq).add(_x); if (p1) _y.lerp(_z.set(-.055, .115 - .010 * e, .370), p1); /* em primeira pessoa fica onde ele enxerga */
+      vai(mD, BOCA, _y, boca); mD.p.z += sin(PI * boca) * .035 * (boca < 1 ? 1 : 0); _dedos(p.dedos.D, BOCA_FECHA, max(cinto, boca)); if (e > 0) { p.dedos.D[0] += 14 * e * boca; p.dedos.D[1] += 8 * e * boca; } return;
+    }
+    const tem = suave(.01, .10, u) * (1 - suave(.93, 1, u)) * k, F = CURAR.voltas * 2 * PI * suave(.26, .82, u), enrola = suave(.20, .27, u) * (1 - suave(.80, .86, u)), bate = max(0, sin(PI * 3 * clamp((u - .84) / .09))) * suave(.84, .85, u);
+    _y.copy(MALETA.p); _y.y += .330 * p1 + sin(this.t * 1.7) * .003; _y.z += .200 * p1; vai(mE, MALETA, _y, tem); _dedos(p.dedos.E, MALETA_FECHA, tem);
+    // a direita: pega a faixa na maleta, dá as voltas no braço e aperta no fim
+    const D = _x.copy(MALETA.d), meio = _z.copy(_y).addScaledVector(D, -.105), pega = suave(.10, .17, u) * (1 - suave(.20, .27, u)); _y.addScaledVector(D, .085); _y.y += .130; _y.x -= .085; _y.z -= .03; // em cima da maleta
+    _ap.copy(meio); _ap.x += -.112 + cos(F) * .040; _ap.y += .050 + sin(F) * .058 - bate * .022; _ap.z += -.010 + .030 * suave(.26, .82, u); // em volta do braço
+    _ap.lerp(_y, pega); vai(mD, FAIXA, _ap, tem * suave(.07, .15, u)); mD.r.multiply(giro(0, 0, sin(F) * 16 * enrola, _q)); _dedos(p.dedos.D, BOCA_FECHA, tem * suave(.07, .15, u));
+  }
   _maosPistola(p, t, corre) {
     const { corpo } = this, mD = p.mao.D, mE = p.mao.E, uma = suave(.25, .85, corre), F = _m3;
     // jeito final da mão direita: duas mãos na frente ou, correndo, o balanço do próprio braço
@@ -640,12 +671,16 @@ export class Boneco {
     if (this.arma) this.naMao === 'fuzil' ? armaNaMao(this.corpo, P.maoD, W.maoD, this.arma.position, this.arma.quaternion) : guarda(this.arma, 'peito', COSTAS);
     if (this.pistola) this.naMao === 'pistola' ? armaNaMao(this.corpo, P.maoD, W.maoD, this.pistola.position, this.pistola.quaternion, PEGA_P) : guarda(this.pistola, 'coxaD', COLDRE);
     if (this.faca) { if (this.naMao === 'faca') armaNaMao(this.corpo, P.maoD, W.maoD, this.faca.position, this.faca.quaternion); else { _cg.p.copy(COSTAS_F.p); _cg.p.z -= .045 * this.folgaF; guarda(this.faca, 'peito', _cg); } }
+    const I = this.itens; if (I) { const u = this.curaU, s = this.curaK > .5, na = (m, q, s, P0, L) => { L.q ||= this.corpo.maoGiro(s, L.d, L.n, Q()).invert(); m.quaternion.copy(W[q]).multiply(L.q); m.position.copy(P0).applyQuaternion(m.quaternion).add(P[q]); };
+      const i = s && this.curaQ === 'inala' && u > CURAR.cinto * .8 && u < .97, k = s && this.curaQ === 'kit' && u > .04 && u < .96, f = k && u > .27; if (I.inala.visible !== i) I.inala.visible = i; if (I.kit.visible !== k) I.kit.visible = k; if (I.faixa.visible !== f) I.faixa.visible = f;
+      if (i) na(I.inala, 'maoD', 'D', NO_PUNHO, BOCA); if (k) na(I.kit, 'maoE', 'E', NA_MALETA, MALETA); if (f) { const a = P.anteE, b = P.maoE; I.faixa.position.lerpVectors(a, b, .56); I.faixa.quaternion.setFromUnitVectors(_cima, _v.subVectors(b, a).normalize()); I.faixa.scale.set(1, .25 + 1.35 * suave(.27, .82, u), 1); } }
     if (this.gelo && (this.gelo.visible = this.naMao === 'gelo')) { const m = this.corpo.maoBind.D; this.gelo.quaternion.copy(W.maoD); this.gelo.position.copy(m.D).multiplyScalar(.092).addScaledVector(m.N, .062).applyQuaternion(W.maoD).add(P.maoD); } // na palma
   }
 }
 // primeira pessoa: onde a arma fica no olhar [direita, altura, frente, vira, sobe, tomba, quanto o tranco levanta]
 export const VISTA = { fuzil: [.105, -.165, .330, 1.5, 0, 0, 1.6], pistola: [.085, -.135, .440, 1.5, 1, 0, 7], faca: [.190, -.200, .430, 22, 58, -10, 0], gelo: [.150, -.215, .370, 0, 0, 0, 0] };
 const entreJoga = t => { let i = 0; while (i < GELO_JOGA.length - 2 && t > GELO_JOGA[i + 1][0]) i++; const a = GELO_JOGA[i], b = GELO_JOGA[i + 1], x = clamp((t - a[0]) / (b[0] - a[0])), u = i === 1 ? x * x * (2 - x) : i === 2 ? x * (2 - x) : suave(0, 1, x); return { a: a[1], b: b[1], u, vira: mix(a[2], b[2], u) }; };
+const NO_PUNHO = V(.030, .088, -.012), FAIXA = ml([0, 0, 0], [.90, .10, .42], [-.18, -.92, .20], [-.72, -.60, -.10]); // o inalador em relação ao pulso; a mão que enrola a faixa
 const COTOVELO = V(-.55, -.80, -.10), _qo = Q(), _cima = V(0, 1, 0);
 const _pente = { E: { c: V(), palma: null, dedos: null, fecha: null } }, PALMA = V(-.35, .94, 0).normalize(), DEDOS = V(-.93, -.34, .12).normalize();
 const _cp = V(), _cg = { p: V(), q: COSTAS_F.q };
