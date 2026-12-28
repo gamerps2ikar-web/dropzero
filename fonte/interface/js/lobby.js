@@ -14,6 +14,7 @@ import { criarMochila } from './mochila.js';
 import { criarBR } from './br.js';
 import { criarCarreira, PADRAO } from './carreira.js';
 import { REMEDIOS } from './remedios.js';
+import { criarConta } from './conta.js';
 const T = window.THREE, $ = id => document.getElementById(id), todos = (q, e = document) => [...e.querySelectorAll(q)], { PI, sin, cos, min, max, hypot } = Math, corpo = document.body;
 const cria = (tag, classe = '', texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto !== undefined) e.textContent = texto; return e; };
 const din = (tipo, n) => { const s = cria('span', 'preco'); if (tipo === 's') { s.textContent = 'Compartilhe'; return s; } s.innerHTML = `<svg><use href="#${tipo === 'd' ? 'dia' : 'moeda'}"/></svg>`; s.append(n.toLocaleString('pt-BR')); return s; };
@@ -23,14 +24,19 @@ const EQUIPES = { x1: { n: 1 }, '2x2': { n: 2 }, '3x3': { n: 3 }, '4x4': { n: 4 
 
 // ---------- o que fica guardado neste aparelho ----------
 const PUNHO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ffd7b0" stroke="#0a1440" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4.200 10.200V9a1.900 1.900 0 0 1 3.800-.4V7.700a1.950 1.950 0 0 1 3.900 0 1.950 1.950 0 0 1 3.900 0v.7a1.900 1.900 0 0 1 3.800.4v5.400c0 3.300-2.500 5.800-5.900 5.800H10c-3.300 0-5.800-2.400-5.800-5.600zM8 8.600v2.100M11.900 7.700v3M15.800 8.400v2.300M4.200 12.600c0-1.300 1-2.200 2.300-2.200h5.300a1.750 1.750 0 0 1 0 3.500H9.600"/></svg>'); // desenho do soco, no lugar da arma branca
-const conf = { nome: 'Jogador', arma: 'fuzil', a_fuzil: 'ak', a_pistola: 'deagle', a_faca: 'katana', modo: 'treino', moedas: REGRAS.comeco, dia: 0, tem: [], noob: 0, pele: 'p_noob', fuzil: 'a_original', pistola: 'a_original', corte: 'a_original', parede: 'g_comum', giro: '', vGeral: 80, vTiros: 70, vPassos: 80, vMenu: 60, sens: 100, sensY: 0, sensMira: 100, sensMiraY: 0, cor: '#ffffff', miraG: 0, fps: 0, limite: 0, teclas: {}, teclasN: {}, pcCorre: 0, pcMira: 0, pcAg: 0, giroT: 0, texto: 0, dalt: 0, calmo: 0, camera: 0, lado: 0, gelo: 0, bots: 1, rounds: 7, ordem: ['fuzil', 'pistola', 'faca'], geloFica: 0, precisao: 0, mao: 100, maoInv: 0, treme: 1, semDano: 0, pegaSo: 0, recMao: 0, miraSeg: 0, agSeg: 0, olhar: 1, sensLun: 100, sensOlho: 100, ...PADRAO };
+const conf0 = { nome: 'Jogador', arma: 'fuzil', a_fuzil: 'ak', a_pistola: 'deagle', a_faca: 'katana', modo: 'treino', moedas: REGRAS.comeco, dia: 0, tem: [], noob: 0, pele: 'p_noob', fuzil: 'a_original', pistola: 'a_original', corte: 'a_original', parede: 'g_comum', giro: '', vGeral: 80, vTiros: 70, vPassos: 80, vMenu: 60, sens: 100, sensY: 0, sensMira: 100, sensMiraY: 0, cor: '#ffffff', miraG: 0, fps: 0, limite: 0, teclas: {}, teclasN: {}, pcCorre: 0, pcMira: 0, pcAg: 0, giroT: 0, texto: 0, dalt: 0, calmo: 0, camera: 0, lado: 0, gelo: 0, bots: 1, rounds: 7, ordem: ['fuzil', 'pistola', 'faca'], geloFica: 0, precisao: 0, mao: 100, maoInv: 0, treme: 1, semDano: 0, pegaSo: 0, recMao: 0, miraSeg: 0, agSeg: 0, olhar: 1, sensLun: 100, sensOlho: 100, ...PADRAO }, conf = JSON.parse(JSON.stringify(conf0));
 try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g && typeof g === 'object') for (const k in conf) if (typeof g[k] === typeof conf[k]) conf[k] = g[k]; } catch { /* sem memória: usa o padrão */ }
+const DE_FABRICA = JSON.stringify(conf0), confere = () => {
 for (const [l, p] of [['fuzil', 'ak'], ['pistola', 'deagle'], ['faca', 'katana']]) if (!Object.hasOwn(ARMAS, conf['a_' + l]) || ARMAS[conf['a_' + l]].lugar !== l) conf['a_' + l] = p; if (!['fuzil', 'pistola', 'faca'].includes(conf.arma)) conf.arma = 'fuzil';
 conf.tem = Array.isArray(conf.tem) ? [...new Set(conf.tem)].filter(i => { if (Object.hasOwn(VELHOS, i)) { const [n, d] = VELHOS[i]; conf[d === 'd' ? 'dia' : 'moedas'] += n; return false; } return item(i); }) : []; for (const i of ITENS) if (!i.preco && !conf.tem.includes(i.id)) conf.tem.push(i.id); if (!conf.noob) { conf.noob = 1; if (conf.pele === 'p_cinza') conf.pele = 'p_noob'; } // toda conta começa de Noob; quem já jogava com o cinza troca uma vez só
 for (const t in LUGARES) if (item(conf[t])?.tipo !== LUGARES[t][0] || !conf.tem.includes(conf[t])) conf[t] = LUGARES[t][1]; adianta(item(conf.pele).roupa);
 if (!['fuzil', 'pistola'].includes(conf.arma)) conf.arma = 'fuzil'; if (!MODOS.some(m => m[0] === conf.modo)) conf.modo = 'treino'; if (!ROUNDS.metas.includes(conf.rounds)) conf.rounds = 7; if (!/^#[0-9a-f]{6}$/.test(conf.cor)) conf.cor = '#ffffff';
 for (const k of ['moedas', 'dia']) conf[k] = min(9999999, max(0, Math.floor(conf[k]) || 0)); for (const k of ['sens', 'sensMira']) { conf[k] = min(300, max(10, conf[k] || 100)); conf[k + 'Y'] = min(300, max(10, conf[k + 'Y'] || conf[k])); } /* X e Y separados; quem ainda não mexeu no Y fica com o mesmo do X */ for (const k of ['sensLun', 'sensOlho']) conf[k] = min(300, max(10, conf[k] || 100)); for (const k of ['vGeral', 'vTiros', 'vPassos', 'vMenu']) conf[k] = min(100, max(0, conf[k] || 0));
-const guarda = () => { try { localStorage.setItem(CHAVE, JSON.stringify(conf)); } catch { /* segue sem guardar */ } };
+};
+confere();
+let aoGuardar = null; const grava = () => { try { localStorage.setItem(CHAVE, JSON.stringify(conf)); } catch { /* segue sem guardar */ } }, guarda = () => { grava(); aoGuardar?.(); };
+// o que é da pessoa vai para a conta igual em todo lugar; o que é do aparelho (sensibilidade, teclas, botões, som) fica separado: celular com celular, computador com computador
+const DA_PESSOA = ['nome', 'arma', 'a_fuzil', 'a_pistola', 'a_faca', 'modo', 'moedas', 'dia', 'tem', 'noob', 'pele', 'fuzil', 'pistola', 'corte', 'parede', 'giro', 'giroT', 'cor', 'ordem', 'rounds', 'xp', 'nivel', 'num', 'mis', 'pres'], DO_APARELHO = Object.keys(conf0).filter(k => !DA_PESSOA.includes(k) && !['viu', 'fps', 'limite'].includes(k));
 const limpa = (s, n) => String(s).replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n), hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 // roleta em desenho: a primeira fatia fica embaixo da seta
@@ -41,6 +47,12 @@ window.criarLobby = ({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, bo
   const eu = { conf }, sons = criarSons(t => conf.vGeral / 100 * conf[{ tiros: 'vTiros', passos: 'vPassos', menu: 'vMenu' }[t]] / 100), lobby = $('lobby'), v = new T.Vector3(), d = new T.Vector3();
   let fpsPartida = 0, onde = 'lobby', pagina = 'inicio', az = -.28, vaz = 0, dedo = null, px = 0, falta = 0, tempo = 0, tiros0 = 0, acertos = 0, capas = 0, fim = null, tFim = 0, fiz = 0, levei = 0, aberta = null, depois = null, sobre = false, tAviso = 0, foca = 0, girando = false;
   const parado = () => aberta || sobre || corpo.classList.contains('editando');
+  // ---------- conta do Google ----------
+  const tipo = corpo.classList.contains('pc') ? 'pc' : 'cel', TIPO = () => tipo, separa = l => Object.fromEntries(l.map(k => [k, conf[k]]));
+  const conta = criarConta({ avisa: (t, s) => avisa(t, s), pode: () => onde === 'lobby' && !girando && !aberta?.startsWith('fTecla'), mudou: () => mostraConta(), conta: { total: c => car.nivel.total(c), parte: t => car.nivel.parte(t) }, nuvem: window.dzNuvem,
+    tira: () => { grava(); return JSON.parse(JSON.stringify({ ...separa(DA_PESSOA), [TIPO()]: { ...separa(DO_APARELHO), hud: window.jogo?.controles?.conf() || null } })); }, // o aparelho grava antes, para a conta nunca saber mais do que ele
+    usa: d => { const p = d[TIPO()] || {}; for (const [l, q] of [[DA_PESSOA, d], [DO_APARELHO, p]]) for (const k of l) if (typeof q[k] === typeof conf[k]) conf[k] = JSON.parse(JSON.stringify(q[k])); confere(); car.arruma(); if (p.hud) window.jogo?.controles?.usar(p.hud); grava(); cena.teclas.ler(conf.teclas, conf.teclasN); mostraTeclas(); moc.arruma?.(); veste(); mostra(); mostraGelo(); vai(pagina); } }); eu.conta = conta;
+  const mostraConta = () => { const l = conta.ligada, d = l && conta.dentro; $('bGoogle').hidden = !l || d; $('ctFora').hidden = !l || d; $('ctDentro').hidden = !d; if (d) { $('ctNome').textContent = conta.nome ? `Conta de ${conta.nome}` : 'Conta do Google ligada'; $('ctEstado').textContent = conta.estado || 'Seu progresso fica guardado na internet.'; } };
 
   // ---------- avisos e folhas que abrem por cima ----------
   let br = null, moc = { fora: new Set() }; const avisa = (t, s = 3) => { $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => { $('aviso').hidden = true; }, s * 1000); };
@@ -213,6 +225,9 @@ window.criarLobby = ({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, bo
 
   // ---------- apelido ----------
   const salvaNome = () => { muda('nome', limpa($('campoNome').value.replace(/[^\p{L}\p{N} _.-]/gu, ''), 12) || 'Jogador'); fecha(); };
+  for (const b of [$('bGoogle'), $('ctEntrar')]) b.onclick = () => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); conta.entrar(); };
+  const perguntaConta = apaga => { $('cqTit').textContent = apaga ? 'Apagar a conta?' : 'Sair da conta?'; $('cqTxt').textContent = apaga ? 'Suas moedas, skins e nível são apagados da internet e deste aparelho, e não voltam.' : 'Seu progresso fica guardado. Este aparelho volta a ser de um jogador novo até alguém entrar de novo.'; const s = $('cqSim'); s.textContent = apaga ? 'Apagar tudo' : 'Sair'; s.disabled = false; abre('fConta'); s.onclick = async () => { s.disabled = true; s.textContent = 'Só um momento'; let ok = false; try { if (apaga) { await conta.apagar(); ok = true; } else ok = await conta.sair(); } catch { /* sem internet */ } if (!ok) { fecha(); avisa('Sem internet agora. Tente de novo quando voltar.', 5); return; } aoGuardar = null; const z = JSON.parse(DE_FABRICA); for (const k of DA_PESSOA) conf[k] = z[k]; guarda(); location.reload(); }; };
+  $('ctSair').onclick = () => perguntaConta(false); $('ctApagar').onclick = () => perguntaConta(true);
   $('bNome').onclick = () => { $('campoNome').value = conf.nome === 'Jogador' ? '' : conf.nome; abre('fNome', () => { car.perfil(); abre('fPerfil'); }); }; $('bNomeOk').onclick = salvaNome; $('campoNome').onkeydown = e => { if (e.key === 'Enter') salvaNome(); };
 
   const mostra = (moedas = conf.moedas) => { $('bBrinde').hidden = tem(BRINDE.id); car.mostra();
@@ -317,7 +332,7 @@ window.criarLobby = ({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, bo
     if (duelo.vida < vidaA && onde === 'partida') M.vibra(.8, .5, duelo.morto ? 420 : 140); vidaA = duelo.vida; if (caiuA !== !!duelo.caido) { caiuA = !!duelo.caido; if (caiuA && onde === 'partida') sons.caiu(); } sons.ceu(...(onde === 'partida' ? br.barulho() : [0, 0]));
     if (morreu !== !!duelo.morto) { morreu = !!duelo.morto; if (onde === 'partida') solta(); } // morreu ou voltou: desliga o correr sozinho, a mira aberta e o agachado
     cena.primeira = !!conf.camera && onde !== 'lobby' && !duelo.morto && !duelo.caido && !B.ceu && !(br.ativo && br.fase > 3); if (onde === 'lobby') cena.p1 = 0; // eliminado, a câmera sai dos olhos para ele ver a queda
-    if (eu.arrumando && !corpo.classList.contains('editando')) eu.arrumando = false;
+    if (eu.arrumando && !corpo.classList.contains('editando')) { eu.arrumando = false; conta.mexeu(); }
     if ((rede += real) > .5) { rede = 0; const n = pessoas.length, k = Object.keys(LUGARES).map(t => conf[t]), w = L3.map(l => posse(l) ? IDS.indexOf(posse(l)) : -2), s = duelo.nome + k + w + conf.nivel + amigos.estado; $('rede').textContent = amigos.estado === 'dentro' ? n ? '' : (SALA ? 'Ninguém além de você nesta sala.' : 'Ninguém além de você agora. Para chamar alguém, convide pelo e-mail no botão Compartilhar do Claude.') : amigos.estado === 'fora' ? 'Sem conexão. Para ver os amigos, entre na sua conta do Claude e abra pelo convite.' : SALA?.cheia ? 'Essa sala está cheia. Crie outra ou entre com outro código.' : 'Conectando…'; if (amigos.estado === 'dentro' && s !== mandei) { mandei = s; amigos.manda({ n: duelo.nome || '', nv: conf.nivel, k, w, ...(minhas.length && !SALA?.longe ? { c: minhas } : {}) }); } }
     if (espera && aberta !== 'fEspera') saiEspera(); if (onde === 'lobby') { filma(real); return true; }
     if (duelo.equipe) lojaPasso(); else if (onde === 'conta') { falta -= real; const n = Math.ceil(falta); if (n > 0 && n !== bipe) { bipe = n; sons.tique(); } $('conta').textContent = n > 0 ? n : ''; if (n <= 0) { onde = 'partida'; tiros0 = B.tiros; } }
@@ -329,5 +344,6 @@ window.criarLobby = ({ B, cena, cmd, bot, ima, amigos, duelo, remedios, gelo, bo
     if ((tFim -= real) <= 0) acaba(fim);
     return false;
   };
+  aoGuardar = () => conta.mexeu(); mostraConta(); if (conta.ligada) { const t = setInterval(() => { if (window.jogo) { clearInterval(t); conta.comeca(); } }, 200); }
   return eu;
 };

@@ -56,5 +56,5 @@ export function criarControles(aoMudar) {
   addEventListener('resize', () => { acomoda(); if (editando) { sel = null; dedo = null; P.classList.remove('some'); mostra(); saiDaFrente(true); } });
   $('cMenos').onclick = () => tamanho(-.1); $('cMais').onclick = () => tamanho(.1); $('cVe').onclick = () => some(-10); $('cEsconde').onclick = () => some(10);
   $('cPadrao').onclick = () => { conf[lado()] = {}; conf.some = 0; sel = null; acomoda(); mostra(); guarda(); }; $('cPronto').onclick = () => editar(false); if ($('cLiga')) $('cLiga').onclick = () => { if (!sel || FIXOS.includes(sel)) return; const c = de(sel); conf[lado()][sel] = { ...c, off: !c.off }; aplicar(); mostra(); guarda(); };
-  acomoda(); return { editar, acomoda, get editando() { return editando; }, conf: () => conf };
+  acomoda(); return { editar, acomoda, get editando() { return editando; }, conf: () => conf, usar: d => { ler(d); guarda(); acomoda(); } };
 }

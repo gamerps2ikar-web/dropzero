@@ -1,5 +1,7 @@
 // No endereço próprio: liga os jogadores pela sala (código de 5 letras) e cuida da tela cheia. Entra no lugar da sala do Claude.
 (() => {
+  // voltou da tela do Google: guarda o comprovante para a conta ler, antes que o endereço da sala apague ele
+  if (/[#&](id_token|error)=/.test(location.hash) && /[#&]state=/.test(location.hash)) window.dzVolta = location.hash;
   const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', novo = () => [...crypto.getRandomValues(new Uint8Array(5))].map(n => LETRAS[n % LETRAS.length]).join('');
   const limpa = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 5 ? c : ''; };
   const guarda = c => { try { localStorage.setItem('dz_sala', c); } catch { /* sem memória */ } }, lembra = () => { try { return limpa(localStorage.getItem('dz_sala')); } catch { return ''; } };
@@ -7,7 +9,7 @@
   let codigo = limpa(new URLSearchParams(location.search).get('sala')) || lembra() || novo(), ws = null, id = null, eu = {}, tenta = 0, relogio = 0, dentro = false, bate = 0, ouvi = 0, propria = '', tCasa = 0; const outros = new Map(), pessoas = [], ligacoes = [];
   // o celular pode guardar a página antiga: confere se saiu versão nova e troca sozinho, mas só na tela inicial, sem nada aberto
   const VER = /v\/([0-9a-f]{10})\/jogo\.js/, tenho = VER.exec(document.querySelector('link[rel=modulepreload]')?.href || '')?.[1]; let nova = '', olhei = 0;
-  const troca = () => { if (!nova || !document.body?.classList.contains('lobby') || document.body.classList.contains('editando') || document.querySelector('.folha:not([hidden])') || /^(input|textarea)$/i.test(document.activeElement?.tagName)) return; try { if (sessionStorage.getItem('dz_nova') === nova) { nova = ''; return; } sessionStorage.setItem('dz_nova', nova); } catch { return; } location.reload(); };
+  const troca = () => { if (!nova || window.dzVolta || !document.body?.classList.contains('lobby') || document.body.classList.contains('editando') || document.querySelector('.folha:not([hidden])') || /^(input|textarea)$/i.test(document.activeElement?.tagName)) return; try { if (sessionStorage.getItem('dz_nova') === nova) { nova = ''; return; } sessionStorage.setItem('dz_nova', nova); } catch { return; } location.reload(); };
   const olha = async () => { if (!tenho || nova || Date.now() - olhei < 20000) return; olhei = Date.now(); try { const v = VER.exec(await (await fetch(location.href, { cache: 'reload' })).text())?.[1]; if (v && v !== tenho) { nova = v; troca(); } } catch { /* sem internet: segue com a que tem */ } };
   setTimeout(olha, 0); setInterval(() => { if (nova) troca(); else if (!document.hidden && Date.now() - olhei > 180000) olha(); }, 3000); addEventListener('visibilitychange', () => { if (!document.hidden) olha(); }); addEventListener('pageshow', olha);
   const pega = () => [...(id ? [{ peer: id, sameTab: true, kind: 'user', presence: eu }] : []), ...[...outros].map(([peer, presence]) => ({ peer, sameTab: false, kind: 'user', presence }))];
