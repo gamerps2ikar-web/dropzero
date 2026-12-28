@@ -1,7 +1,7 @@
 // Battle Royale: cai de mãos vazias, dá soco, acha arma e bala no chão, a bala acaba, recarrega só do que tem. uso: municao.cjs <pasta> [w] [h]
 const {servir,abrir}=require('./foto.cjs'),[,,S,W=844,H=390]=process.argv;(async()=>{const s=await servir(),{b,p}=await abrir(+W,+H,{hasTouch:true,isMobile:true,deviceScaleFactor:2,ignoreHTTPSErrors:true});p.on('pageerror',e=>console.log('ERRADO',e.message));let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(v?'ok':'ERRADO',n,x)};
 await p.goto(`http://localhost:${s.address().port}/interface/index.html`);await p.waitForFunction(()=>window.lobby,null,{timeout:40000});
-await p.evaluate(()=>{lobby.conf.modo='br';document.querySelector('.jogar').click();lobby.br.treina();lobby.br.tp=-.3});await p.waitForFunction(()=>lobby.br.fase===1,null,{timeout:30000});
+await p.evaluate(()=>{lobby.conf.modo='br';document.querySelector('.jogar').click();0;lobby.br.tp=-.3});await p.waitForFunction(()=>lobby.br.fase===1,null,{timeout:30000});
 await p.evaluate(()=>{lobby.br.tp=6;lobby.br.pula();const B=jogo.B;B.ceu=null;const i=lobby.br.ilha.itens.find(i=>!i.fechado)||lobby.br.ilha.itens[0];B.colocar(600,8,0)});await p.waitForFunction(()=>lobby.br.fase===3,null,{timeout:15000});await p.waitForTimeout(300);
 await p.evaluate(()=>{window.bots0=lobby.br.bots;mapa.duelo.escudo=1e9;for(const a of mapa.amigos.lista){a.br&&(a.br.fase=3);a.B.colocar(480+Math.random()*3,-120,0);a.cabeca=()=>{}}});
 const le=()=>p.evaluate(()=>({alvo:jogo.B.alvo,atual:jogo.B.atual,t:jogo.B.tiros,bal:{...lobby.br.balas},kit:{...lobby.br.kit},f:jogo.B.balas('fuzil'),pi:jogo.B.balas('pistola'),txt:[...document.querySelectorAll('.carta em')].map(e=>e.textContent+(e.dataset.r||'')),fala:document.querySelector('#recado')?.textContent}));
