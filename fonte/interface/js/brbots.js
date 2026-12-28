@@ -12,7 +12,7 @@ const total = (l, id) => { if (Array.isArray(l)) for (const p of l) if (Array.is
 class Grade {
   constructor(mundo) {
     const C = this.C = .6, n = this.n = floor((ILHA.L * 2 - 8) / C), ox = this.ox = ILHA.x - n * C / 2, oz = this.oz = ILHA.z - n * C / 2, L = this.livre = new Uint8Array(n * n).fill(1), R = .36; this.g = new Float32Array(n * n); this.de = new Int32Array(n * n);
-    for (const s of mundo.S) { if (s.x1 < ox || s.y0 > 1.7 || s.gelo) continue; const a = max(0, floor((s.x0 - R - ox) / C)), b = min(n - 1, floor((s.x1 + R - ox) / C) + 1), c = max(0, floor((s.z0 - R - oz) / C)), d = min(n - 1, floor((s.z1 + R - oz) / C) + 1); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const x = ox + i * C, z = oz + j * C, px = min(s.x1, max(s.x0, x)), pz = min(s.z1, max(s.z0, z)); if (s.pedra ? (mundo.encosta(s, x, z, .25)?.d ?? 9) < R : hypot(px - x, pz - z) < R && mundo.topo(s, px, pz) > .3) L[i * n + j] = 0; } }
+    for (const s of mundo.S) { if (s.x1 < ox || s.y0 > 1.7 && !s.alto || s.gelo || s.morro) continue; const a = max(0, floor((s.x0 - R - ox) / C)), b = min(n - 1, floor((s.x1 + R - ox) / C) + 1), c = max(0, floor((s.z0 - R - oz) / C)), d = min(n - 1, floor((s.z1 + R - oz) / C) + 1); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const x = ox + i * C, z = oz + j * C, px = min(s.x1, max(s.x0, x)), pz = min(s.z1, max(s.z0, z)); if (s.pedra ? (mundo.encosta(s, x, z, .25)?.d ?? 9) < R : hypot(px - x, pz - z) < R && mundo.topo(s, px, pz) > .3) L[i * n + j] = 0; } }
   }
   cel(x, z) { const l = v => min(this.n - 1, max(0, round(v / this.C))); return l(x - this.ox) * this.n + l(z - this.oz); }
   ponto(k) { return [this.ox + floor(k / this.n) * this.C, this.oz + k % this.n * this.C]; }

@@ -49,6 +49,8 @@ export class Mundo {
     for (const s of solidos) this._quadros(s, l => l.push(s));
   }
   _quadros(s, f) { for (let i = floor((s.x0 - .8) / 4); i <= floor((s.x1 + .8) / 4); i++) for (let j = floor((s.z0 - .8) / 4); j <= floor((s.z1 + .8) / 4); j++) { const k = i * 1000 + j; if (!this.Q.has(k)) this.Q.set(k, []); f(this.Q.get(k)); } }
+  // altura do morro neste ponto (0 = não é morro)
+  morro(x, z) { for (const s of this.perto(x, z)) if (s.morro) { const h = alturaP(s, x, z); if (h > .05) return h; } return 0; }
   // coisas que aparecem e somem no meio do jogo (parede de gelo)
   poe(s) { if (s.gelo) this.gelos = (this.gelos || 0) + 1; this.S.push(s); this._quadros(s, l => l.push(s)); }
   tira(s) { if (s.gelo) this.gelos--; const t = l => { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }; t(this.S); this._quadros(s, t); }
@@ -66,7 +68,7 @@ export class Mundo {
   chao(x, z, ate, raio = 0, pe = false, ateRampa = ate) {
     let g = 0; this.gx = this.gz = 0; this.escada = false;
     for (const s of this.perto(x, z)) {
-      if (s.pedra) { if (x < s.x0 - raio || x > s.x1 + raio || z < s.z0 - raio || z > s.z1 + raio) continue; let h = alturaP(s, x, z); if (h < .02 && raio) h = max(alturaP(s, x - raio, z), alturaP(s, x + raio, z), alturaP(s, x, z - raio), alturaP(s, x, z + raio)); if (h <= g || h > ate) continue; g = h; this.escada = false; this.gx = lim((alturaP(s, x + .12, z) - alturaP(s, x - .12, z)) / .24, -.8, .8); this.gz = lim((alturaP(s, x, z + .12) - alturaP(s, x, z - .12)) / .24, -.8, .8); continue; }
+      if (s.pedra) { if (x < s.x0 - raio || x > s.x1 + raio || z < s.z0 - raio || z > s.z1 + raio) continue; let h = alturaP(s, x, z); if (h < .02 && raio) h = max(alturaP(s, x - raio, z), alturaP(s, x + raio, z), alturaP(s, x, z - raio), alturaP(s, x, z + raio)); if (h <= g || h > ate && !s.morro) continue; g = h; this.escada = false; this.gx = lim((alturaP(s, x + .12, z) - alturaP(s, x - .12, z)) / .24, -.8, .8); this.gz = lim((alturaP(s, x, z + .12) - alturaP(s, x, z - .12)) / .24, -.8, .8); continue; }
       const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (abs(px - x) > raio || abs(pz - z) > raio || hypot(px - x, pz - z) > raio || s.giro && longeG(s.giro, x, z) > raio) continue;
       const h = this.topo(s, px, pz, pe); if (h <= g || h > (s.de === undefined ? ate : ateRampa)) continue;
       g = h; this.gx = this.gz = 0; this.escada = !!s.degraus; if (s.de !== undefined && z >= s.z0 && z <= s.z1 && x >= s.x0 && x <= s.x1 && !(pe && s.degraus)) { if (s.eixo === 'x') this.gx = (s.ate - s.de) / (s.x1 - s.x0); else this.gz = (s.ate - s.de) / (s.z1 - s.z0); }
@@ -82,6 +84,7 @@ export class Mundo {
     o.nx = o.nz = 0;
     for (let v = 0; v < 3; v++) { let mexeu = false;
       for (const s of this.perto(p.x, p.z)) {
+        if (s.morro) continue; // morro não segura ninguém: o chão é que sobe
         if (s.giro) { if (y0 >= s.y1 || s.y0 >= y1) continue; const g = s.giro, dx = p.x - g.x, dz = p.z - g.z, a = dx * g.c - dz * g.s, f = dx * g.s + dz * g.c; let na = a - lim(a, -g.hx, g.hx), nf = f - lim(f, -g.hz, g.hz), d = hypot(na, nf), k; if (d >= r - 1e-4) continue; if (d > 1e-6) { na /= d; nf /= d; k = r - d; } else { na = 0; nf = f < 0 ? -1 : 1; k = g.hz - abs(f) + r; }
           const X = g.c * na + g.s * nf, Z = g.c * nf - g.s * na; p.x += X * k; p.z += Z * k; o.nx += X; o.nz += Z; mexeu = true; continue; }
         if (s.pedra) { if (y0 >= s.y1 || p.x < s.x0 - r || p.x > s.x1 + r || p.z < s.z0 - r || p.z > s.z1 + r) continue; const e = encosta(s, p.x, p.z, y0); if (!e || e.d >= r - 1e-4) continue; p.x += e.x * (r - e.d); p.z += e.z * (r - e.d); o.nx += e.x; o.nz += e.z; mexeu = true; continue; }
@@ -92,7 +95,7 @@ export class Mundo {
     const l = hypot(o.nx, o.nz); if (l > 1e-6) { o.nx /= l; o.nz /= l; } return l > 1e-6;
   }
   // cabe um corpo aqui (sem empurrar nada)?
-  livre(x, z, y0, y1, r) { for (const s of this.perto(x, z)) if (s.pedra ? s.y1 > y0 && (encosta(s, x, z, y0)?.d ?? 9) < r : s.y0 < y1 && s.y1 > y0 && this._toca(s, x, z, y1, r)) return false; return true; }
+  livre(x, z, y0, y1, r) { for (const s of this.perto(x, z)) if (s.morro ? false : s.pedra ? s.y1 > y0 && (encosta(s, x, z, y0)?.d ?? 9) < r : s.y0 < y1 && s.y1 > y0 && this._toca(s, x, z, y1, r)) return false; return true; }
   _toca(s, x, z, y1, r) { if (s.giro) return longeG(s.giro, x, z) < r; const k = this._baixa(s, y1); return hypot(x - lim(x, k.x0, k.x1), z - lim(z, k.z0, k.z1)) < r; }
   // janela ou mureta fina na direção (dx, dz). y0 = altura do pé, piso = altura do chão. Devolve por onde passar, ou nada
   janela(x, z, dx, dz, y0, piso, alcance, noAr = false) {
