@@ -1,4 +1,4 @@
-# desenha as texturas do mapa numa imagem só (interface/img/mapa.webp): 12 quadros de 512, um embaixo do outro, e os grafites (interface/img/grafite.webp). uso: python3 gerador/texturas_mapa.py
+# desenha as texturas do mapa numa imagem só (interface/img/paredes.webp): 12 quadros de 512, um embaixo do outro, e os grafites (interface/img/grafite.webp). uso: python3 gerador/texturas_mapa.py
 # cinza multiplica a cor da peça (128 = igual); colorido (tijolo aparecendo, ferrugem, musgo) entra por cima com a cor dele. Todas emendam nos quatro lados
 import numpy as np, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -73,7 +73,7 @@ def terra():
 def casca(): f = ruido(14, 5, 95) * .5 + ruido(28, 9, 96) * .35 + ruido(60, 20, 97) * .15; v = np.abs(f - .5); return cinza(.50 - .26 * (1 - degrau(.0, .055, v)) + .12 * (ruido(90, 24, 98) - .5) + .05 * nuvem(6, 3, 99))
 Q = [liso, tabua, reboco, tijolo, onda, telha, cimento, pedra, folha, grama, terra, casca]
 tira = np.concatenate([f()[::-1] for f in Q])  # de cabeça para baixo: na placa de vídeo a linha 0 é a de baixo
-Image.fromarray((np.clip(tira, 0, 1) * 255).astype(np.uint8)).save(raiz + '/interface/img/mapa.webp', quality=84, method=6)
+Image.fromarray((np.clip(tira, 0, 1) * 255).astype(np.uint8)).save(raiz + '/interface/img/paredes.webp', quality=84, method=6)
 # ---------- grafites, 4 por 2, 256 cada: letras gordas com contorno, respingo e tinta escorrendo. Tudo desenho nosso ----------
 E = 2; W = 256 * E; F = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'; folhaG = Image.new('RGBA', (W * 4, W * 2))
 def escreve(txt, c1, c2, tam, giro=0, fundo=None, seed=1):
@@ -109,4 +109,4 @@ A = [escreve('DROP', (255, 214, 60), (240, 84, 40), 92, 5, (60, 130, 210), 2), e
 for i, a in enumerate(A): folhaG.paste(a, (i % 4 * W, i // 4 * W))
 g = np.asarray(folhaG.resize((1024, 512), Image.LANCZOS)).astype(float); H = nuvem(24, 4, 7); H = np.tile(H, (1, 2)); g[..., 3] *= .94 * (1 - .75 * degrau(.60, .72, H))  # tinta gasta
 Image.fromarray(g.astype(np.uint8)).save(raiz + '/interface/img/grafite.webp', quality=78, method=6)
-for f in ('mapa', 'grafite'): print(f, os.path.getsize(raiz + f'/interface/img/{f}.webp') // 1024, 'KB')
+for f in ('paredes', 'grafite'): print(f, os.path.getsize(raiz + f'/interface/img/{f}.webp') // 1024, 'KB')
