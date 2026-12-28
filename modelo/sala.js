@@ -2,6 +2,7 @@
 (() => {
   // voltou da tela do Google: guarda o comprovante para a conta ler, antes que o endereço da sala apague ele
   if (/[#&](id_token|error)=/.test(location.hash) && /[#&]state=/.test(location.hash)) window.dzVolta = location.hash;
+  { const p = /[?&]presente=([A-Z0-9]{12,40})/.exec(location.search); if (p) try { localStorage.setItem('dz_presente', p[1]); } catch { /* sem memória */ } } // link de presente: a conta entrega depois (lobby.js)
   const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', novo = () => [...crypto.getRandomValues(new Uint8Array(5))].map(n => LETRAS[n % LETRAS.length]).join('');
   const limpa = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 5 ? c : ''; };
   const guarda = c => { try { localStorage.setItem('dz_sala', c); } catch { /* sem memória */ } }, lembra = () => { try { return limpa(localStorage.getItem('dz_sala')); } catch { return ''; } };

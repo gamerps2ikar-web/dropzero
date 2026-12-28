@@ -13,7 +13,7 @@ export const junta = (base, meu, dela, { total, parte }) => {
   for (const k of Object.keys(meu)) r[k] = !(k in dela) ? copia(meu[k]) : base && !igual(meu[k], b[k]) ? copia(meu[k]) : dela[k];
   const soma = (m, d, a) => base ? Math.max(0, num(d) + num(m) - num(a)) : Math.max(num(m), num(d)); // na primeira vez fica o maior, para não somar em dobro
   r.moedas = soma(meu.moedas, dela.moedas, b.moedas); r.dia = soma(meu.dia, dela.dia, b.dia);
-  r.tem = [...new Set([...(dela.tem || []), ...(meu.tem || [])])];
+  for (const k of ['tem', 'ganhos']) r[k] = [...new Set([...(dela[k] || []), ...(meu[k] || [])])];
   r.num = { ...dela.num }; for (const k in meu.num || {}) r.num[k] = soma(meu.num[k], dela.num?.[k], b.num?.[k]);
   [r.nivel, r.xp] = parte(soma(total(meu), total(dela), base ? total(b) : 0));
   const m = meu.mis || {}, d = dela.mis || {}; r.mis = copia(dia(m.d) > dia(d.d) ? m : dia(m.d) < dia(d.d) ? d : { d: m.d, v: [0, 1, 2].map(i => Math.max(num(m.v?.[i]), num(d.v?.[i]))), g: [0, 1, 2].map(i => Math.max(num(m.g?.[i]), num(d.g?.[i]))) });
@@ -67,5 +67,7 @@ export const criarConta = ({ tira, usa, pode, mudou, avisa, conta: nivel, nuvem 
     } catch (e) { eu.erro = e.message; diz(''); avisa(e instanceof TypeError ? 'Sem internet para entrar. Tente de novo.' : `Não deu para entrar (${String(e.message).slice(0, 70)}).`, 8); } };
   eu.sair = async () => { if (fazendo) await fazendo; if (!await eu.sinc()) return false; clearTimeout(tempo); tempo = 0; sai(); return true; };
   eu.apagar = async () => { if (fazendo) await fazendo; const t = await chave(); await pega(folha(), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); let r = true; try { await manda(`${A}accounts:delete?key=${P.chave}`, { idToken: t }); } catch { r = false; } clearTimeout(tempo); tempo = 0; sai(); diz(''); return r; };
-  eu.comeca = () => { volta().then(() => { window.dzVolta = ''; if (eq && !fazendo && !(eq.t > nasci)) eu.sinc(); }); }; return eu;
+  eu.comeca = () => volta().then(() => { window.dzVolta = ''; if (eq && !(eq.t > nasci)) return eu.sinc(); return eu.dentro; });
+  // de quem é um link de presente: o resumo do código com o e-mail da conta que está dentro
+  eu.presente = async c => { const e = JSON.parse(atob((await chave()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; return resumo(c + ':' + e.toLowerCase()); }; return eu;
 };
