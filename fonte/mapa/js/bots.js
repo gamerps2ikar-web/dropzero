@@ -1,4 +1,5 @@
-// Bots que completam as vagas do 2x2, 3x3 e 4x4.
+// Bots do X1 ao 4x4. Ninguém começa partida com bot: quando alguém sai no meio, o personagem dele continua como bot, no mesmo lugar, com o mesmo nome, roupa, vida e arma (saiu). Se a pessoa volta, o bot dá o lugar.
+// (eu.ligado: completar as vagas com bots, só para os testes)
 // Um celular só comanda todos (o "dono") e manda cada bot como se fosse mais um jogador: os outros nem precisam saber a diferença.
 // Se o dono sair ou travar, outro assume de onde parou: os totais (dano dado, abates) só crescem e todos guardam o maior que já viram.
 import { DUELO } from './duelo.js';
@@ -18,14 +19,14 @@ const total = (l, id) => { if (Array.isArray(l)) for (const p of l.slice(0, 16))
 
 export function criarBots({ cena, jogador, amigos, duelo, gelo, trilha, BASE }) {
   // slots 0 a 3 são do time 0 e 4 a 7 do time 1
-  const { mundo } = cena, eu = { ligado: true, armas: [0], listas: null, rounds: null, dono: false }, mem = new Map(), usados = new Set(); let pa = 0, n = 0, tempo = 0, posse = 0, conta = 0, falta = [0, 0];
+  const { mundo } = cena, saiu = new Map(), eu = { ligado: false, saiu, armas: [0], listas: null, rounds: null, dono: false }, mem = new Map(), usados = new Set(); let pa = 0, n = 0, tempo = 0, posse = 0, conta = 0, falta = [0, 0];
   const o = new T.Vector3(), d = new T.Vector3(), id = i => `b${pa}:${i}`, humanos = () => amigos.lista.filter(a => !a.bot), agora = () => performance.now();
   const lembra = i => { let m = mem.get(i); if (!m) mem.set(i, m = { d: new Map(), m: new Map(), u: new Map(), f: 0, lido: null, viu: null }); return m; };
   const meuD = () => duelo.saida?.() || {}, fontes = () => [[amigos.meu || 'eu', meuD()], ...humanos().map(a => [a.peer, a.dados || {}])];
 
   const RR = () => eu.rounds?.ativo ? eu.rounds : null, soma1 = (M, k, d) => M.set(k, [(M.get(k)?.[0] || 0) + 1, d]);
   // com que arma ele começa o round: no primeiro só pistola; depois melhora com os abates dele e os rounds do time, como na lojinha
-  const armaDe = i => { const R = RR(), L = eu.listas, um = l => l[random() * l.length | 0]; if (!R || !L) return [eu.armas[(pa + i * 7) % eu.armas.length], -1, -1]; const nivel = lembra(i).f + R.pts[i > 3 ? 1 : 0], pistola = um(L.pistola); return [R.n === 1 || random() < .15 ? -2 : um(nivel >= 2 && random() < .7 ? L.fuzil : L.sub), pistola, -1]; };
+  const armaDe = i => { const R = RR(), L = eu.listas, um = l => l[random() * l.length | 0]; if (!R || !L) return [eu.armas[(pa + i * 7) % eu.armas.length], -1, -1]; const nivel = lembra(i).f + R.pts[i > 3 ? 1 : 0], pistola = um(L.pistola); const longa = nivel >= 2 && random() < .7 && L.fuzil.length || !L.sub.length ? L.fuzil : L.sub; return [longa.length && !(pistola && (R.n === 1 || random() < .15)) ? um(longa) : -2, pistola ?? -2, -1]; };
   // quanto já andou o socorro de quem está levantando ele (0 a 1)
   const socorro = (peer, vezes) => { let p = 0; const ve = l => { if (Array.isArray(l) && l[0] === peer && l[2] === vezes && Number.isFinite(l[1])) p = max(p, l[1], .01); }; { const a = RR()?.ajuda; if (a) ve([a.peer, a.t, a.vezes]); } for (const q of amigos.lista) if (!q.morto && !q.caido) ve(q.cabeca ? q.ajuda : q.dados?.l); return p; };
 
@@ -98,27 +99,32 @@ export function criarBots({ cena, jogador, amigos, duelo, gelo, trilha, BASE }) 
   const lista = v => Array.isArray(v) ? v.filter(e => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(e[1])).slice(0, 16) : [];
   amigos.expande = ps => {
     if (!pa) return ps; const dono = confere(), mais = []; eu.vazio = true;
-    for (const p of ps) { const q = p.presence; if (p.sameTab || !q || q.pa !== pa) continue; for (let i = 0; i < 8; i++) { const j = q['y' + LETRAS[i]], z = q['z' + LETRAS[i]]; if (!Array.isArray(z) || !Array.isArray(j)) continue; const M = lembra(i); for (const [k, x] of lista(z[1])) M.d.set(k, max(M.d.get(k) || 0, x)); for (const [k, x, y] of lista(z[2])) if (x > (M.m.get(k)?.[0] || 0)) M.m.set(k, [x, Number.isFinite(y) ? y : 0]); for (const [k, x, y] of lista(z[5])) if (x > (M.u.get(k)?.[0] || 0)) M.u.set(k, [x, Number.isFinite(y) ? y : 0]); if (inteiro(z[3])) M.f = max(M.f, z[3]); if (p.peer !== dono) continue; eu.vazio = false; mais.push({ peer: id(i), kind: p.kind, bot: true, slot: i, presence: { j, v: z[0], d: z[1], m: z[2], f: z[3], e: i > 3 ? 1 : 0, n: NOMES_BOT[i], w: Array.isArray(z[4]) ? z[4] : [z[4], -1, -1], u: z[5], l: z[6], pa } }); } }
+    for (const p of ps) { const q = p.presence; if (p.sameTab || !q || q.pa !== pa) continue; for (let i = 0; i < 8; i++) { const j = q['y' + LETRAS[i]], z = q['z' + LETRAS[i]]; if (!Array.isArray(z) || !Array.isArray(j)) continue; const M = lembra(i); for (const [k, x] of lista(z[1])) M.d.set(k, max(M.d.get(k) || 0, x)); for (const [k, x, y] of lista(z[2])) if (x > (M.m.get(k)?.[0] || 0)) M.m.set(k, [x, Number.isFinite(y) ? y : 0]); for (const [k, x, y] of lista(z[5])) if (x > (M.u.get(k)?.[0] || 0)) M.u.set(k, [x, Number.isFinite(y) ? y : 0]); if (inteiro(z[3])) M.f = max(M.f, z[3]); if (p.peer !== dono) continue; eu.vazio = false; mais.push({ peer: id(i), kind: p.kind, bot: true, slot: i, presence: { j, v: z[0], d: z[1], m: z[2], f: z[3], e: i > 3 ? 1 : 0, n: typeof z[7] === 'string' ? z[7] : NOMES_BOT[i], k: z[8], de: typeof z[9] === 'string' ? z[9] : '', w: Array.isArray(z[4]) ? z[4] : [z[4], -1, -1], u: z[5], l: z[6], pa } }); } }
     return [...ps, ...mais];
   };
   amigos.fica = a => a.bot && (a.cabeca || eu.vazio && agora() - a.quando < FRESCO + 1500); // trocando de dono: segura os bots no lugar um instante
 
   // ---------- partida ----------
   eu.comeca = (numero, porTime) => { eu.para(); pa = numero; n = porTime; tempo = 0; falta = [0, 0]; };
-  eu.para = () => { if (pa) usados.size || amigos.manda({ db: null }); pa = 0; posse = 0; eu.dono = false; mem.clear(); if (usados.size) { const x = { db: null }; for (const i of usados) x['y' + LETRAS[i]] = x['z' + LETRAS[i]] = null; amigos.manda(x); usados.clear(); } };
-  const nasceBot = i => { const M = lembra(i), t = i > 3 ? 1 : 0, w = armaDe(i), R = RR(), l = BASE[t], [x, z] = trilha.ponto(trilha.perto(...l[i % 4])), v = atan2(-x, -z), a = amigos.cria({ peer: id(i), bot: true, slot: i, presence: { j: [++conta, n2(x), 0, n2(z), 0, 0, 0, 0, 0, n2(v), 0, 1, 0, 0, 1, 0, n2(v), 0], v: [DUELO.vida, 0, R ? 0 : 1, R?.n || 0, 0, 1], d: [], m: [], f: M.f, e: t, n: NOMES_BOT[i], w, pa } }); if (a) { cabeca(a, i); a.nasce(); if (R?.fase >= 2) { a.morto = true; a.vida = 0; } else if (R) a.rn = 0; } }; // entrou no meio do round: espera o próximo
+  eu.para = () => { saiu.clear(); if (pa) usados.size || amigos.manda({ db: null }); pa = 0; posse = 0; eu.dono = false; mem.clear(); if (usados.size) { const x = { db: null }; for (const i of usados) x['y' + LETRAS[i]] = x['z' + LETRAS[i]] = null; amigos.manda(x); usados.clear(); } };
+  // quem saiu no meio: guarda como ele estava. Voltou: esquece
+  eu.alguemSaiu = a => { if (!pa || a.bot || !amigos.aberto || amigos.estado !== 'dentro' || a.dados?.pa !== pa || RR()?.acabou()) return; const p = a.B.pos, k = a.dados; saiu.set(a.peer, { peer: a.peer, time: a.time, nome: a.nome || 'Jogador', k: k.k, w: Array.isArray(k.w) ? k.w : [-2, -2, -1], f: inteiro(k.f) ? k.f : 0, x: p.x, z: p.z, vira: a.B.vira, vida: a.vida, morto: a.morto || a.caido, n: RR()?.n || 0, t: 0 }); eu.aoSair?.(a.nome || 'Jogador'); };
+  eu.alguemVoltou = a => { if (!a.bot && saiu.delete(a.peer)) eu.aoVoltar?.(a.nome || 'Jogador'); };
+  const nasceBot = (i, r) => { const M = lembra(i), t = i > 3 ? 1 : 0, w = armaDe(i), R = RR(), l = BASE[t], [x, z] = trilha.ponto(trilha.perto(...l[i % 4])), v = atan2(-x, -z), a = amigos.cria({ peer: id(i), bot: true, slot: i, presence: { j: [++conta, n2(x), 0, n2(z), 0, 0, 0, 0, 0, n2(v), 0, 1, 0, 0, 1, 0, n2(v), 0], v: [DUELO.vida, 0, R ? 0 : 1, R?.n || 0, 0, 1], d: [], m: [], f: M.f, e: t, n: r ? r.nome : NOMES_BOT[i], ...(r ? { k: r.k, de: r.peer } : {}), w: r ? r.w : w, pa } }); if (a && r) { M.f = max(M.f, r.f); cabeca(a, i); a.nasce(); a.dados = { ...a.dados, w: r.w, f: M.f }; a.B.semFuzil = !(r.w[0] >= 0); a.B.comecarCom(a.B.semFuzil ? 'pistola' : 'fuzil'); if (R && R.n === r.n && R.fase >= 1) { const [x, z] = trilha.ponto(trilha.perto(r.x, r.z)); a.B.colocar(x, z, r.vira); a.cmd.olha = r.vira; a.rn = R.n; if (r.morto) { a.morto = true; a.vida = 0; } else a.vida = max(1, r.vida); } else if (R?.fase >= 2) { a.morto = true; a.vida = 0; } else if (R) a.rn = 0; return; } if (a) { cabeca(a, i); a.nasce(); if (R?.fase >= 2) { a.morto = true; a.vida = 0; } else if (R) a.rn = 0; } }; // entrou no meio do round: espera o próximo
   eu.passo = dt => {
     if (!pa) return; tempo += dt; confere(); if (!eu.dono) return;
+    // o lugar de quem saiu; quem voltou pega o lugar de volta
+    { const aqui = humanos(), nossos = amigos.lista.filter(a => a.bot && a.dados?.de); for (const a of nossos) { const de = a.dados.de; if (aqui.some(h => h.peer === de)) { amigos.tira(a); saiu.delete(de); } } for (const r of saiu.values()) { if (aqui.some(h => h.peer === r.peer) || nossos.some(a => a.dados.de === r.peer) || (r.t += dt) < 2) continue; for (let i = r.time * 4; i < r.time * 4 + 4; i++) if (!amigos.lista.some(a => a.slot === i && a.bot)) { nasceBot(i, r); break; } } }
     // completa as vagas; quando chega gente de verdade, um bot do time sai
     const gente = [0, 0]; gente[duelo.time]++; for (const a of humanos()) gente[a.time]++;
-    for (const t of [0, 1]) { const l = amigos.lista.filter(a => a.bot && a.time === t).sort((a, b) => a.slot - b.slot), quer = eu.ligado ? max(0, n - gente[t]) : 0; if (l.length > quer) { amigos.tira(l.at(-1)); falta[t] = 0; } else if (l.length < quer) { falta[t] += dt; if (tempo < ESPERA + 1.5 || falta[t] > 2.5) { for (let i = t * 4; i < t * 4 + 4; i++) if (!l.some(a => a.slot === i)) { nasceBot(i); break; } if (l.length + 1 >= quer) falta[t] = 0; } } else falta[t] = 0; }
+    for (const t of [0, 1]) { const l = amigos.lista.filter(a => a.bot && a.time === t && !a.dados?.de).sort((a, b) => a.slot - b.slot), quer = eu.ligado ? max(0, n - gente[t]) : 0; if (l.length > quer) { amigos.tira(l.at(-1)); falta[t] = 0; } else if (l.length < quer) { falta[t] += dt; if (tempo < ESPERA + 1.5 || falta[t] > 2.5) { for (let i = t * 4; i < t * 4 + 4; i++) if (!l.some(a => a.slot === i)) { nasceBot(i); break; } if (l.length + 1 >= quer) falta[t] = 0; } } else falta[t] = 0; }
   };
   // vai junto com o meu recado: y = onde ele está e o que faz, z = vida, dano que deu, quem o derrubou, abates e arma
   eu.manda = () => {
     if (!pa) return {}; const x = { db: posse || null }; if (eu.dono) for (const a of amigos.lista) if (a.cabeca) usados.add(a.slot);
     for (const i of usados) { const a = eu.dono && amigos.lista.find(a => a.cabeca && a.slot === i), y = 'y' + LETRAS[i], z = 'z' + LETRAS[i]; if (!a) { x[y] = x[z] = null; continue; } const { B, cmd: c } = a, M = lembra(i), p = B.pos;
       x[y] = [++conta, n2(p.x), n2(p.y), n2(p.z), n2(B.vel.x), n2(B.vel.z), n2(c.x), n2(c.z), n2(c.v), n2(c.olha % (2 * PI)), (c.agachado ? 1 : 0) | (c.mira ? 2 : 0) | (c.tiro || a.tirosM !== B.tiros ? 4 : 0) | (B.voando ? 8 : 0) | (B.recarga ? 16 : 0) | (B.naJanela ? 32 : 0), max(0, ['', 'fuzil', 'pistola'].indexOf(B.alvo)), a.pulosB, n2(c.alvo.x), n2(c.alvo.y), n2(c.alvo.z), n2(B.vira % (2 * PI)), B.tiros % 1000]; a.tirosM = B.tiros;
-      const tres = m => [...m].map(([k, [q, w]]) => [k, q, w]), pres = { v: [Math.ceil(a.vida), a.morto ? 1 : a.caido ? 2 : 0, a.escudo ? 1 : 0, RR()?.n || 0, a.vezes, 1], d: [...M.d], m: tres(M.m), u: tres(M.u), l: a.ajuda ? [a.ajuda[0], round(a.ajuda[1] * 20) / 20, a.ajuda[2]] : 0, f: M.f }; x[z] = [pres.v, pres.d, pres.m, pres.f, a.dados.w, pres.u, pres.l]; a.dados = { ...a.dados, ...pres }; }
+      const tres = m => [...m].map(([k, [q, w]]) => [k, q, w]), pres = { v: [Math.ceil(a.vida), a.morto ? 1 : a.caido ? 2 : 0, a.escudo ? 1 : 0, RR()?.n || 0, a.vezes, 1], d: [...M.d], m: tres(M.m), u: tres(M.u), l: a.ajuda ? [a.ajuda[0], round(a.ajuda[1] * 20) / 20, a.ajuda[2]] : 0, f: M.f }; x[z] = [pres.v, pres.d, pres.m, pres.f, a.dados.w, pres.u, pres.l, ...(a.dados.de ? [a.nome, a.dados.k, a.dados.de] : [])]; a.dados = { ...a.dados, ...pres }; }
     return x;
   };
   return eu;

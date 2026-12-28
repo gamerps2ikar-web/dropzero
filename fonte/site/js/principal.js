@@ -127,8 +127,8 @@ async function iniciar(salvo) {
   addEventListener('keydown', e => { if (cena.livre && e.code === 'KeyX') sobe = -1; }); addEventListener('keyup', e => { if (e.code === 'KeyX') sobe = 0; });
 
   // mouse (só no jogo com tela inicial): mexer olha, e os botões fazem o que estiver escolhido. A tecla de soltar o mouse mostra a setinha sem pausar; clicar no jogo prende de novo
-  const rato = !toque && !!$('lobby'), preso = () => document.pointerLockElement === tela, livreRato = () => document.body.classList.contains('lobby') || document.body.classList.contains('sobre') || controles.editando || cena.livre || !$('veu').hidden;
-  if (rato) { document.body.classList.add('pc'); addEventListener('pointerdown', e => document.body.classList.toggle('pc', e.pointerType === 'mouse'), true); let solto = false, falhas = 0, solta = false, quis = false; // notebook com tela de toque: tocou, os botões aparecem
+  const rato = !toque, preso = () => document.pointerLockElement === tela, livreRato = () => document.body.classList.contains('lobby') || document.body.classList.contains('sobre') || controles.editando || cena.livre || !$('veu').hidden;
+  const ligaRato = () => { if (!$('lobby') || cena.prender) return; document.body.classList.add('pc'); addEventListener('pointerdown', e => document.body.classList.toggle('pc', e.pointerType === 'mouse'), true); let solto = false, falhas = 0, solta = false, quis = false; // notebook com tela de toque: tocou, os botões aparecem
     // solto: o navegador não deixou prender o mouse; aí a câmera segue o mouse e continua girando quando ele chega na beirada. solta: a pessoa pediu para soltar
     const marca = sim => { solta = sim; document.body.classList.toggle('ratosolto', sim); }, falhou = () => { solto = true; falhas++; };
     let mx = innerWidth / 2, my = innerHeight / 2, visto = false; const vira = (x, y) => cena.girar(x * MOUSE[0], y * MOUSE[1]), prende = () => { marca(false); if (manete.usando || preso()) return; try { const p = tela.requestPointerLock?.({ unadjustedMovement: false }); if (p?.catch) p.catch(falhou); else if (!tela.requestPointerLock) falhou(); } catch { falhou(); } }; cena.prender = prende;
@@ -140,7 +140,7 @@ async function iniciar(salvo) {
     addEventListener('mouseup', e => { teclas.largou('M' + e.button); if (e.button > 2 && !document.body.classList.contains('lobby')) e.preventDefault(); }); // os botões do lado voltariam a página
     let tRoda = 0; addEventListener('wheel', e => { if (livreRato() || !e.deltaY || performance.now() - tRoda < 110) return; tRoda = performance.now(); const c = e.deltaY < 0 ? 'RC' : 'RB'; teclas.apertou(c); teclas.largou(c); }, { passive: true });
     document.addEventListener('pointerlockerror', falhou); document.addEventListener('pointerlockchange', () => { if (preso()) { solto = false; falhas = 0; quis = false; if (livreRato()) cena.soltarMouse(); return; } largaMouse(); mirar = false; if (!livreRato() && !solta && !quis) cena.aoSoltarMouse?.(); quis = false; });
-  }
+  }; if (rato) ligaRato(); else for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => { if (e.pointerType === 'mouse' && !window.dzSemRato) ligaRato(); }, true); // celular com mouse de verdade (mobilador no cabo ou no Bluetooth): começa a valer no primeiro movimento
 
   // ---------- controle de Xbox ou PlayStation: o que cada botão faz ----------
   let livreAuto = false, viraT = 0, eraMao = false;

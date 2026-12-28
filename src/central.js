@@ -6,7 +6,7 @@ import { deQuem } from './google.js';
 
 // ---- o que mexer ----
 const MODOS = { x1: 2, '2x2': 4, '3x3': 6, '4x4': 8 }, ROUNDS = [7, 12, 15];
-const BR = { max: 50, sozinho: 10000, lobby: 25000, fecha: 2500 }; // quanto um só espera na tela inicial até abrir o lobby; quanto dura o lobby; com quanto falta ninguém mais entra
+const BR = { max: 50, sozinho: 8000, lobby: 20000, fecha: 2500 }; // quanto um só espera na tela inicial até abrir o lobby; quanto dura o lobby; com quanto falta ninguém mais entra
 const MAX = { amigos: 200, pedidos: 50, papo: 60, geral: 60, texto: 100, contasDia: 8, salas: 60 }, POR_SEGUNDO = 12, PROIBIDOS = /^(admin|administrador|moderador|suporte|dropzero|jogador|bot|google)/;
 
 export class Central extends DurableObject {
