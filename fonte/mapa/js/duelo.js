@@ -41,7 +41,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
   const golpeia = F => { let m = null, n = 1e9; const cam = cena.cam; cam.getWorldDirection(d); d.y = 0; d.normalize(); for (const q of alvos()) { if (q.morto) continue; u.subVectors(q.B.pos, B.pos); const y = abs(u.y); u.y = 0; const l = u.length(); if (l > F.alcance + .3 || y > 1.4 || l > .5 && u.dot(d) / l < .55 || l >= n) continue; a.copy(B.pos); a.y += 1.1; u.divideScalar(l || 1); if (ve(l) < l - .3) continue; n = l; m = q; } if (m) return conta(m, F.dano, 'corpo'); a.copy(B.pos); a.y += 1.1; u.copy(d); if (ve(F.alcance + .3) < F.alcance + .3 && cena.mundo.pego?.gelo) gelo?.leva(cena.mundo.pego.gelo, F.dano); }; // corpo a corpo: pega quem está na frente e perto
   const atira = arma => {
     if (arma === 'gelo') return remedios?.joga();
-    if (!eu.treino && (!eu.ativo || eu.morto || eu.caido)) return; const F = B.ficha[arma], cam = cena.cam; cam.updateMatrixWorld(); if (arma === 'faca') return golpeia(F);
+    if (!eu.treino && (!eu.ativo || eu.morto || eu.caido)) return; const F = B.ficha[arma], cam = cena.cam; cam.updateMatrixWorld(); if (arma === 'faca' || arma === 'soco') return golpeia(F);
     const lista = alvos().filter(q => !q.morto), soma = new Map(), cada = [], n = F.balas || 1, solta = (F.balas ? F.abre : F.semMira && cena.perto < .5 ? F.semMira : 0) || 0; for (const q of lista) q.b.raiz.updateMatrixWorld(true);
     // a doze abre a partir dele, não da câmera (que fica lá atrás): de perto os chumbos vão quase juntos, e certeiro na cabeça mata
     let junta = 1; if (F.balas) { cam.getWorldDirection(d); const eu1 = c.copy(B.pos).sub(cam.position).dot(d); let foco = 90; for (const q of lista) { c.copy(q.B.pos).sub(cam.position); c.y += 1; const k = c.dot(d); if (k > eu1 && k < foco && c.lengthSq() - k * k < 2) foco = k; } junta = min(1, max(.3, (foco - eu1) / foco)); }
@@ -56,7 +56,7 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
     for (const [q, [x, parte]] of soma) { const k = conta(q, x, parte, !!F.balas) / x; for (const c of cada) if (c[2] === q) c[0] = max(1, Math.round(c[0] * k)); /* com colete ou capacete cada chumbo mostra o que tirou de verdade */ } if (cada.length) mostra(cada, true);
   };
   const antes = B.aoAtirar; B.aoAtirar = q => { atira(q); antes?.(q); };
-  amigos.aoAtirar = (q, arma) => { if (eu.ativo && arma !== 'faca' && arma !== 'gelo') { a.copy(q.B.pos); a.y += 1.35; u.subVectors(q.cmd.alvo, a).normalize(); fim.copy(a).addScaledVector(u, cena.mundo.raio(a, u, 60, .01)); risca(q.B, fim); } };
+  amigos.aoAtirar = (q, arma) => { if (eu.ativo && arma !== 'faca' && arma !== 'gelo' && arma !== 'soco') { a.copy(q.B.pos); a.y += 1.35; u.subVectors(q.cmd.alvo, a).normalize(); fim.copy(a).addScaledVector(u, cena.mundo.raio(a, u, 60, .01)); risca(q.B, fim); } };
 
   // caído: não anda, não atira, não pula
   const anda = B.atualizar.bind(B), pula = B.pular; B.pular = () => { if (!eu.morto && !eu.caido && !eu.rounds?.ajuda) pula(); };
@@ -88,10 +88,10 @@ export function criarDuelo({ cena, b, jogador: B, amigos, nascer, remedios, gelo
     morre(q.peer, d); };
   eu.levantou = () => { if (!eu.caido) return; eu.caido = false; eu.vida = DUELO.volta1; eu.escudo = 1; eu.socorro = 0; algoz = null; sem = 99; B.usar(guardei || 'pistola'); };
   eu.fora = () => { pend = null; eu.morto = true; eu.caido = false; eu.vida = 0; eu.atraso = true; }; // chegou no meio do round: espera o próximo
-  eu.renasce = () => { pend = null; eu.vida = DUELO.vida; eu.morto = eu.caido = eu.eraCaido = false; eu.escudo = DUELO.escudo; eu.socorro = 0; algoz = null; sem = 99; B.golpe = null; B.encher(); remedios?.renasce(); }; // volta sem mudar de lugar (quem escolhe o lugar é o br.js)
+  eu.renasce = () => { pend = null; eu.vida = DUELO.vida; eu.morto = eu.caido = eu.eraCaido = false; eu.escudo = DUELO.escudo; eu.socorro = 0; algoz = null; sem = 99; B.golpe = null; B.encher(); if (!B.alvo && !eu.br && !B.ceu) B.comecarCom('fuzil'); remedios?.renasce(); }; // volta sem mudar de lugar (quem escolhe o lugar é o br.js)
   eu.novoRound = () => { pend = null; ignora.clear(); eu.vida = DUELO.vida; eu.morto = eu.caido = eu.eraCaido = eu.atraso = false; eu.escudo = eu.socorro = 0; algoz = null; sem = 99; B.golpe = null; B.encher(); remedios?.zera(true); gelo?.zera(); };
   const total = (l, id) => { if (!Array.isArray(l)) return 0; for (const p of l.slice(0, 12)) if (Array.isArray(p) && p[0] === id && Number.isFinite(p[1])) return min(1e6, max(0, p[1])); return 0; };
-  const nasce = () => { pend = null; eu.vida = DUELO.vida; eu.morto = false; eu.escudo = DUELO.escudo; sem = 99; B.encher(); remedios?.renasce(); nascer(); };
+  const nasce = () => { pend = null; eu.vida = DUELO.vida; eu.morto = false; eu.escudo = DUELO.escudo; sem = 99; B.encher(); if (!B.alvo && !eu.br && !B.ceu) B.comecarCom('fuzil'); remedios?.renasce(); nascer(); };
   const tiros2 = () => { const t = ping.agora(), l = []; for (const [p, h] of horas) { if (t - h.at(-1)[1] > 2500) { horas.delete(p); continue; } if (!p.includes(':')) l.push([p, ...h.flat()]); } return l.slice(-6); };
   amigos.extra = () => ({ ck: ping.manda(), cq: queda || 0, ct: tiros2(), ca: [...vivi].slice(-4), v: [Math.ceil(eu.vida), eu.morto ? 1 : eu.caido ? 2 : 0, eu.escudo > 0 ? 1 : 0, eu.rounds?.n || 0, eu.vezes, eu.rounds?.pronto ? 1 : 0], u: [...derruba].slice(-12).map(([p, [n, d]]) => [p, n, d]), d: [...dano].slice(-12), m: [...quem].slice(-12).map(([p, [n, d]]) => [p, n, d]), i: remedios?.ger, ...gelo?.manda(), f: eu.fiz, n: eu.nome || '' });
 

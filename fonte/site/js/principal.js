@@ -53,7 +53,7 @@ async function iniciar(salvo) {
   const controles = criarControles(); toca($('bControles'), () => { if (cena.livre) adm(false); mirar = false; controles.editar(true); });
 
   // ---------- mira e tiro: segurar atira sem parar, e arrastar o mesmo dedo gira a câmera ----------
-  let mirar = false, tiro = null, toquinho = false, tx = 0, ty = 0, bx = 0, by = 0; const bT = $('bTiro'), bola = bT.querySelector('svg'); const podeMirar = () => B.alvo !== 'faca' && B.alvo !== 'gelo' && (B.alvo !== 'pistola' || !!pistola.userData.mira.instalada); // a pistola só mira de perto quando tiver uma mira instalada
+  let mirar = false, tiro = null, toquinho = false, tx = 0, ty = 0, bx = 0, by = 0; const bT = $('bTiro'), bola = bT.querySelector('svg'); const podeMirar = () => (B.alvo || !B.sem.fuzil) && B.alvo !== 'faca' && B.alvo !== 'gelo' && (B.alvo !== 'pistola' || !!pistola.userData.mira.instalada); // a pistola só mira de perto quando tiver uma mira instalada
   if ($('bRecarrega')) toca($('bRecarrega'), () => B.recarregar());
   // com a opção "segurar", a mira só fica aberta enquanto o dedo está no botão, e arrastar esse dedo gira a câmera
   let dedoMira = null, mx0 = 0, my0 = 0; const bM = $('bMira'), paraMira = () => { if (dedoMira === null) return; dedoMira = null; mirar = false; }; bM.addEventListener('pointermove', e => { if (e.pointerId !== dedoMira) return; cena.girar(e.clientX - mx0, e.clientY - my0); mx0 = e.clientX; my0 = e.clientY; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bM.addEventListener(n, e => { if (e.pointerId === dedoMira) paraMira(); });
@@ -170,7 +170,7 @@ async function iniciar(salvo) {
   let hAntes = ''; const hud = () => {
     if (!podeMirar()) mirar = false; const h = B.alvo + agacha + deita + pontos.mudou + mirar; if (h === hAntes) return; hAntes = h;
     $('bMira').setAttribute('aria-pressed', mirar); $('bMira').setAttribute('aria-disabled', !podeMirar()); $('bZerar').hidden = $('bCopiar').hidden = !pontos.mudou;
-    $('bAgacha').setAttribute('aria-pressed', agacha); $('bDeita')?.setAttribute('aria-pressed', deita); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca'); $('bGelo')?.setAttribute('aria-pressed', B.alvo === 'gelo');
+    $('bAgacha').setAttribute('aria-pressed', agacha); $('bDeita')?.setAttribute('aria-pressed', deita); $('bArma').setAttribute('aria-pressed', B.alvo === 'fuzil'); $('bPistola').setAttribute('aria-pressed', B.alvo === 'pistola'); $('bFaca')?.setAttribute('aria-pressed', B.alvo === 'faca' || B.sem.faca && !B.alvo); { const q = String(!B.alvo && !B.cura && !B.danca); if (bT.dataset.soco !== q) { bT.dataset.soco = q; const b = $('bTiro2'); if (b) b.dataset.soco = q; } } /* sem nada na mão o botão de atirar vira um punho */ $('bGelo')?.setAttribute('aria-pressed', B.alvo === 'gelo');
   };
   cena.medir(); B.atualizar(1 / 60, cmd); $('carga').classList.add('some'); window.jogo = { B, pontos, cena, controles }; const aCada = op.depois?.({ B, cena, dados: malha, cmd }); requestAnimationFrame(t => { antes = t; quadro(t); });
 }
