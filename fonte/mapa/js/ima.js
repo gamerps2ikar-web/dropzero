@@ -86,6 +86,6 @@ export function criarIma({ cena, jogador, bot, cmd }) {
     const q = jogador.tiros - tiros; tiros = jogador.tiros; if (q > 0 && q < 4) vz -= q * (jogador.ficha[jogador.atual]?.sobe || 0) * .8 * M('mSegue'); // grudada, a mira quase não sobe com o coice
     cena.giroY += vy; cena.giroX = max(cena.gxMin(), min(1.25, cena.giroX - vz));
   };
-  const ve = p => { d.copy(p.v).sub(cena.cam.position).divideScalar(p.d); return cena.mundo.raio(cena.cam.position, d, p.d, .01) > p.d - .15; };
+  const ve = p => { d.copy(p.v).sub(cena.cam.position).divideScalar(p.d); return cena.mundo.visada(cena.cam.position, d, p.d, jogador.pos) > p.d - .15; };
   return ima;
 }

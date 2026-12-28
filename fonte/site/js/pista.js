@@ -39,7 +39,10 @@ const EP = { d: 0, x: 0, z: 0 }, encosta = (s, x, z, y) => { // distância (nega
     if (f > 0) { if (dentro) { dentro = false; EP.d = 1e9; } const u = lim(((x - a[0]) * ex + (z - a[1]) * ez) / (l * l), 0, 1), dx = x - a[0] - ex * u, dz = z - a[1] - ez * u, d = hypot(dx, dz); if (d < EP.d) { EP.d = d; EP.x = d > 1e-6 ? dx / d : nx; EP.z = d > 1e-6 ? dz / d : nz; } } else if (dentro && f > m) { m = f; EP.d = f; EP.x = nx; EP.z = nz; } }
   return EP; };
 
-const CX = { x0: 0, x1: 0, z0: 0, z1: 0 };
+// parede girada (a de gelo): uma peça só, lisa de ponta a ponta. giro = { x, z, c, s, hx, hz }: meio, para onde vira e metade do comprimento e da grossura
+export const girada = (x, z, vira, hx, hz, y0, y1, mais) => { const c = Math.cos(vira), s = Math.sin(vira), a = abs(c) * hx + abs(s) * hz, b = abs(s) * hx + abs(c) * hz; return { x0: x - a, x1: x + a, z0: z - b, z1: z + b, y0, y1, giro: { x, z, c, s, hx, hz }, ...mais }; };
+const longeG = (g, x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * g.c - dz * g.s, f = dx * g.s + dz * g.c; return hypot(max(0, abs(a) - g.hx), max(0, abs(f) - g.hz)); };
+const CX = { x0: 0, x1: 0, z0: 0, z1: 0 }, OL = { x: 0, y: 0, z: 0 };
 export class Mundo {
   constructor(solidos = PISTA) {
     this.S = solidos; this.gx = this.gz = 0; this.vazio = []; this.Q = new Map(); this.pego = null; // quadrados de 4 m: só confere o que está perto
@@ -47,8 +50,8 @@ export class Mundo {
   }
   _quadros(s, f) { for (let i = floor((s.x0 - .8) / 4); i <= floor((s.x1 + .8) / 4); i++) for (let j = floor((s.z0 - .8) / 4); j <= floor((s.z1 + .8) / 4); j++) { const k = i * 1000 + j; if (!this.Q.has(k)) this.Q.set(k, []); f(this.Q.get(k)); } }
   // coisas que aparecem e somem no meio do jogo (parede de gelo)
-  poe(s) { this.S.push(s); this._quadros(s, l => l.push(s)); }
-  tira(s) { const t = l => { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }; t(this.S); this._quadros(s, t); }
+  poe(s) { if (s.gelo) this.gelos = (this.gelos || 0) + 1; this.S.push(s); this._quadros(s, l => l.push(s)); }
+  tira(s) { if (s.gelo) this.gelos--; const t = l => { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }; t(this.S); this._quadros(s, t); }
   perto(x, z) { return this.Q.get(floor(x / 4) * 1000 + floor(z / 4)) || this.vazio; }
   // altura do topo neste ponto; pe = degrau de verdade, senão a linha média da escada (o corpo sobe liso, o pé pisa no degrau)
   topo(s, x, z, pe) {
@@ -64,7 +67,7 @@ export class Mundo {
     let g = 0; this.gx = this.gz = 0; this.escada = false;
     for (const s of this.perto(x, z)) {
       if (s.pedra) { if (x < s.x0 - raio || x > s.x1 + raio || z < s.z0 - raio || z > s.z1 + raio) continue; let h = alturaP(s, x, z); if (h < .02 && raio) h = max(alturaP(s, x - raio, z), alturaP(s, x + raio, z), alturaP(s, x, z - raio), alturaP(s, x, z + raio)); if (h <= g || h > ate) continue; g = h; this.escada = false; this.gx = lim((alturaP(s, x + .12, z) - alturaP(s, x - .12, z)) / .24, -.8, .8); this.gz = lim((alturaP(s, x, z + .12) - alturaP(s, x, z - .12)) / .24, -.8, .8); continue; }
-      const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (abs(px - x) > raio || abs(pz - z) > raio || hypot(px - x, pz - z) > raio) continue;
+      const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (abs(px - x) > raio || abs(pz - z) > raio || hypot(px - x, pz - z) > raio || s.giro && longeG(s.giro, x, z) > raio) continue;
       const h = this.topo(s, px, pz, pe); if (h <= g || h > (s.de === undefined ? ate : ateRampa)) continue;
       g = h; this.gx = this.gz = 0; this.escada = !!s.degraus; if (s.de !== undefined && z >= s.z0 && z <= s.z1 && x >= s.x0 && x <= s.x1 && !(pe && s.degraus)) { if (s.eixo === 'x') this.gx = (s.ate - s.de) / (s.x1 - s.x0); else this.gz = (s.ate - s.de) / (s.z1 - s.z0); }
     }
@@ -73,12 +76,14 @@ export class Mundo {
   // meio do degrau que está neste ponto (ou nada, se não for escada)
   degrau(x, z, y) { for (const s of this.perto(x, z)) if (s.degraus && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && abs(this.topo(s, x, z) - y) < .9) { const X = s.eixo === 'x', a = X ? s.x0 : s.z0, c = ((X ? s.x1 : s.z1) - a) / s.degraus; return { x: X, m: a + (floor(((X ? x : z) - a) / c) + .5) * c }; } return null; }
   encosta(s, x, z, y) { return encosta(s, x, z, y); }
-  teto(x, z, y, raio = .22) { let t = 999; for (const s of this.perto(x, z)) { if (s.vao === undefined) { if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio) t = s.y0; continue; } const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (hypot(px - x, pz - z) >= raio) continue; const f = this.fundo(s, px, pz); if (f > y && f < t) t = f; } return t; }
+  teto(x, z, y, raio = .22) { let t = 999; for (const s of this.perto(x, z)) { if (s.vao === undefined) { if (s.y0 > y && s.y0 < t && hypot(lim(x, s.x0, s.x1) - x, lim(z, s.z0, s.z1) - z) < raio && !s.giro) t = s.y0; continue; } const px = lim(x, s.x0, s.x1), pz = lim(z, s.z0, s.z1); if (hypot(px - x, pz - z) >= raio) continue; const f = this.fundo(s, px, pz); if (f > y && f < t) t = f; } return t; }
   // empurra o círculo para fora do que está entre o joelho e a cabeça; soma a direção da batida em o.nx/nz
   bater(p, y0, y1, r, o, rampa = 0) {
     o.nx = o.nz = 0;
     for (let v = 0; v < 3; v++) { let mexeu = false;
       for (const s of this.perto(p.x, p.z)) {
+        if (s.giro) { if (y0 >= s.y1 || s.y0 >= y1) continue; const g = s.giro, dx = p.x - g.x, dz = p.z - g.z, a = dx * g.c - dz * g.s, f = dx * g.s + dz * g.c; let na = a - lim(a, -g.hx, g.hx), nf = f - lim(f, -g.hz, g.hz), d = hypot(na, nf), k; if (d >= r - 1e-4) continue; if (d > 1e-6) { na /= d; nf /= d; k = r - d; } else { na = 0; nf = f < 0 ? -1 : 1; k = g.hz - abs(f) + r; }
+          const X = g.c * na + g.s * nf, Z = g.c * nf - g.s * na; p.x += X * k; p.z += Z * k; o.nx += X; o.nz += Z; mexeu = true; continue; }
         if (s.pedra) { if (y0 >= s.y1 || p.x < s.x0 - r || p.x > s.x1 + r || p.z < s.z0 - r || p.z > s.z1 + r) continue; const e = encosta(s, p.x, p.z, y0); if (!e || e.d >= r - 1e-4) continue; p.x += e.x * (r - e.d); p.z += e.z * (r - e.d); o.nx += e.x; o.nz += e.z; mexeu = true; continue; }
         if (s.y0 >= y1) continue; const v = s.vao === undefined, k = v ? s : this._baixa(s, y1), px = lim(p.x, k.x0, k.x1), pz = lim(p.z, k.z0, k.z1); let dx = p.x - px, dz = p.z - pz; const d = hypot(dx, dz); if (d >= r || this.topo(s, px, pz) <= y0 + (s.de === undefined ? 0 : rampa)) continue;
         let f; if (d > 1e-6) { dx /= d; dz /= d; f = r - d; } else { const a = p.x - k.x0, b = k.x1 - p.x, c = p.z - k.z0, e = k.z1 - p.z, m = min(a, b, c, e); dx = m === a ? -1 : m === b ? 1 : 0; dz = dx ? 0 : m === c ? -1 : 1; f = m + r; }
@@ -88,12 +93,12 @@ export class Mundo {
   }
   // cabe um corpo aqui (sem empurrar nada)?
   livre(x, z, y0, y1, r) { for (const s of this.perto(x, z)) if (s.pedra ? s.y1 > y0 && (encosta(s, x, z, y0)?.d ?? 9) < r : s.y0 < y1 && s.y1 > y0 && this._toca(s, x, z, y1, r)) return false; return true; }
-  _toca(s, x, z, y1, r) { const k = this._baixa(s, y1); return hypot(x - lim(x, k.x0, k.x1), z - lim(z, k.z0, k.z1)) < r; }
+  _toca(s, x, z, y1, r) { if (s.giro) return longeG(s.giro, x, z) < r; const k = this._baixa(s, y1); return hypot(x - lim(x, k.x0, k.x1), z - lim(z, k.z0, k.z1)) < r; }
   // janela ou mureta fina na direção (dx, dz). y0 = altura do pé, piso = altura do chão. Devolve por onde passar, ou nada
   janela(x, z, dx, dz, y0, piso, alcance, noAr = false) {
     let m = null; const L = new Set([...this.perto(x, z), ...this.perto(x + dx * alcance, z + dz * alcance)]);
     for (const s of L) {
-      if (s.pedra || s.de !== undefined || s.y1 < piso + .38 || s.y1 > piso + 1.66 || s.y1 < y0 + (noAr ? -.40 : .12) || s.y0 > piso + .5) continue;
+      if (s.pedra || s.giro || s.de !== undefined || s.y1 < piso + .38 || s.y1 > piso + 1.66 || s.y1 < y0 + (noAr ? -.40 : .12) || s.y0 > piso + .5) continue;
       for (const X of [true, false]) { // atravessa em x ou em z, sempre reto
         const d = X ? dx : dz; if (abs(d) < .5) continue; const n = d > 0 ? 1 : -1, a = X ? (n > 0 ? s.x0 : s.x1) : (n > 0 ? s.z0 : s.z1), b = X ? (n > 0 ? s.x1 : s.x0) : (n > 0 ? s.z1 : s.z0), p = X ? x : z, q = X ? z : x, q0 = X ? s.z0 : s.x0, q1 = X ? s.z1 : s.x1, falta = (a - p) * n;
         if ((b - a) * n > .70 || falta < -.05 || falta > alcance || q1 - q0 < .55 || m && m.falta <= falta) continue; // grosso demais, longe demais ou estreito demais
@@ -107,12 +112,17 @@ export class Mundo {
     } return m;
   }
   // até onde dá para ir de "o" na direção "d" sem entrar em nada (para a câmera não atravessar)
-  raio(o, d, longe, gordo = .14) {
+  // o que a câmera vê a partir de "o", contando o gelo só da pessoa (p) para a frente: o que ficou entre a câmera e ela não atrapalha
+  visada(o, d, longe, p, gordo = .01) {
+    const m = this.raio(o, d, longe, gordo, true), k = this.pego, t = max(0, (p.x - o.x) * d.x + (p.y + 1.2 - o.y) * d.y + (p.z - o.z) * d.z); if (!this.gelos || t >= m) return m;
+    OL.x = o.x + d.x * t; OL.y = o.y + d.y * t; OL.z = o.z + d.z * t; const q = this.raio(OL, d, m - t, gordo) + t; if (this.pego?.gelo && q < m) return q; this.pego = k; return m;
+  }
+  raio(o, d, longe, gordo = .14, semGelo = false) { // semGelo: a câmera e a arma passam pelo gelo como se ele fosse só desenho
     let m = longe; this.pego = null; // pego: em que peça o raio parou
     // anda pelos quadrados de 4 m no caminho do raio, do mais perto ao mais longe, e para assim que o que achou está antes do próximo quadrado
     const dx = d.x, dz = d.z, px = o.x, pz = o.z, sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ex = abs(dx) > 1e-9 ? 4 / abs(dx) : 1e9, ez = abs(dz) > 1e-9 ? 4 / abs(dz) : 1e9; let i = floor(px / 4), j = floor(pz / 4), tx = ex < 1e9 ? ((dx > 0 ? (i + 1) * 4 - px : px - i * 4) / abs(dx)) : 1e9, tz = ez < 1e9 ? ((dz > 0 ? (j + 1) * 4 - pz : pz - j * 4) / abs(dz)) : 1e9, t = 0; const vez = this.vez = (this.vez || 0) + 1;
     while (t <= m) {
-      const l = this.Q.get(i * 1000 + j); if (l) for (let n = 0; n < l.length; n++) { const s = l[n]; if (s.vez === vez) continue; s.vez = vez; m = this._raioEm(s, o, d, m, gordo); }
+      const l = this.Q.get(i * 1000 + j); if (l) for (let n = 0; n < l.length; n++) { const s = l[n]; if (s.vez === vez || semGelo && s.gelo) continue; s.vez = vez; m = this._raioEm(s, o, d, m, gordo); }
       if (tx < tz) { t = tx; tx += ex; i += sx; } else { t = tz; tz += ez; j += sz; }
     }
     return m;
@@ -128,7 +138,7 @@ export class Mundo {
     return m;
   }
 }
-const planosDe = s => { const l = []; if (s.pedra) l.push(...s.pedra.lados); if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; l.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); if (s.vao !== undefined) l.push([X ? k / n : 0, -1 / n, X ? 0 : k / n, (k * a0 + s.vao - s.de) / n]); } return l; };
+const planosDe = s => { const l = []; if (s.pedra) l.push(...s.pedra.lados); if (s.giro) { const { x, z, c, s: n, hx, hz } = s.giro, a = c * x - n * z, f = n * x + c * z; l.push([c, 0, -n, a + hx], [-c, 0, n, hx - a], [n, 0, c, f + hz], [-n, 0, -c, hz - f]); } if (s.de !== undefined) { const X = s.eixo === 'x', a0 = X ? s.x0 : s.z0, k = (s.ate - s.de) / ((X ? s.x1 : s.z1) - a0), n = sqrt(1 + k * k), folga = s.degraus ? abs(s.ate - s.de) / s.degraus * .5 : 0; l.push([X ? -k / n : 0, 1 / n, X ? 0 : -k / n, (s.de + folga - k * a0) / n]); if (s.vao !== undefined) l.push([X ? k / n : 0, -1 / n, X ? 0 : k / n, (k * a0 + s.vao - s.de) / n]); } return l; };
 
 // o desenho: tudo numa malha só, cinza liso
 export function criarPista(T, solidos = PISTA) {

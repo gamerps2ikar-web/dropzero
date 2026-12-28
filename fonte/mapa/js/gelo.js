@@ -2,6 +2,7 @@
 // Cada um manda a lista das suas paredes e o total de dano que já deu em cada uma. Todos somam do mesmo jeito, então ela quebra igual para todo mundo.
 import { comPano } from './tecido.js';
 import { nevoa } from './cura.js';
+import { girada } from './pista.js';
 const T = window.THREE, { sin, cos, min, max, abs, PI, random } = Math;
 // ---- o que mexer ----
 export const GELO = { vida: 760, dura: 30, espera: .12, abre: .17, // vida; segundos até derreter; tempo entre uma e outra; segundos que ela leva para abrir
@@ -30,7 +31,7 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   const poe = (dono, n, x, y, z, vira, sk) => {
     const id = dono + ':' + n, m = livres.pop() || nova(); if (!m.parent) cena.s.add(m); m.visible = true; m.position.set(x, y, z); m.rotation.y = vira; m.scale.set(.10, 1, .30); m.geometry = sk ? sk.geo() : geo; m.material.emissive.set(sk ? '#ffffff' : '#4fb4e6'); m.material.opacity = sk ? 1 : .93; m.material.emissiveIntensity = sk ? .3 : .72; // aparece na hora, já na altura certa, e estala abrindo do meio para os lados
    
-    const w = { id, dono, minha: dono === meu, n, x, y, z, vira, m, idade: 0, levou: 0, pisca: 1, sk, solidos: [] }; for (let i = -4; i <= 4; i++) { const u = i / 4, a = u * LARGO, f = -CURVA * u * u, px = x + cos(vira) * a + sin(vira) * f, pz = z - sin(vira) * a + cos(vira) * f, s = { x0: px - .19, x1: px + .19, z0: pz - .19, z1: pz + .19, y0: y - .4, y1: y + ALTO, gelo: w }; w.solidos.push(s); mundo.poe(s); }
+    const w = { id, dono, minha: dono === meu, n, x, y, z, vira, m, idade: 0, levou: 0, pisca: 1, sk, ve: 1, solidos: [] }; { const f = -CURVA * .35, s = girada(x + sin(vira) * f, z + cos(vira) * f, vira, LARGO + .20, .25, y - .4, y + ALTO, { gelo: w }); w.solidos.push(s); mundo.poe(s); } // uma peça só e lisa: quem passa encostado escorrega, sem tropeçar
     lista.set(id, w); estala(w); eu.aoSubir?.(x, z); return w; };
   const quebra = w => { quebradas.add(w.id); if (quebradas.size > 80) quebradas.delete(quebradas.values().next().value); solta(w); for (let i = 0; i < 16; i++) { const c = cacos[ci = (ci + 1) % CACOS], a = (random() * 2 - 1) * LARGO; c.p.set(w.x + cos(w.vira) * a, w.y + random() * 1.8, w.z - sin(w.vira) * a); c.v.set((random() - .5) * 4, 1 + random() * 3, (random() - .5) * 4); c.g = random() * 6; c.s = .6 + random() * 1.3; c.t = .8; pedras.setColorAt(ci, COR.set(w.sk?.cor || '#c9f0ff')); } pedras.instanceColor.needsUpdate = true; pedras.visible = true; eu.aoQuebrar?.(w.x, w.z); };
 
@@ -45,6 +46,8 @@ export function criarGelo({ cena, jogador: B, amigos }) {
   eu.zera = () => { for (const w of [...lista.values()]) solta(w); dei.clear(); espera = 0; };
   // com o gelo na mão aparece uma sombra dela no lugar onde vai subir (só para quem segura)
   const sombra = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#9fe0ff', transparent: true, opacity: .20, depthWrite: false })); sombra.visible = false; cena.s.add(sombra);
+  // o gelo não segura a câmera: se ele ficar entre a câmera e a pessoa (ou colado na câmera), fica quase transparente
+  const tapa = w => { const c = cena.cam.position, s = sin(w.vira), k = cos(w.vira), l = (p, y) => [(p.x - w.x) * k - (p.z - w.z) * s, (p.x - w.x) * s + (p.z - w.z) * k, y - w.y], [a, f, y] = l(c, c.y), [b, g, h] = l(B.pos, B.pos.y + 1.2); if (abs(a) < LARGO + .5 && abs(f) < .55 && y < ALTO + .4) return cena.perto < .5 && !cena.primeira; if (f * g >= 0) return false; const t = f / (f - g); return abs(a + (b - a) * t) < LARGO + .45 && y + (h - y) * t < ALTO + .3; };
   eu.passo = dt => {
     if (sombra.visible = B.naMao === 'gelo' && B.alvo === 'gelo' && !eu.semSombra) { const q = onde(); sombra.position.set(q.x, q.y, q.z); sombra.rotation.y = q.g; const nao = longe(); if (nao !== eu.vermelha) { eu.vermelha = nao; sombra.material.color.set(nao ? '#ff2a1f' : '#9fe0ff'); sombra.material.opacity = nao ? .5 : .30; } }
     espera -= dt; const soma = new Map(dei);
@@ -55,7 +58,7 @@ export function criarGelo({ cena, jogador: B, amigos }) {
     for (const w of [...lista.values()]) {
       w.idade += dt; const minha = w.minha, a = minha ? null : amigos.lista.find(q => q.gelo?.has(w.id)); w.levou = soma.get(w.id) || 0;
       if (w.levou >= GELO.vida) { quebra(w); continue; } if (minha ? w.idade > GELO.dura : !a) { solta(w); continue; }
-      const falta = GELO.dura - w.idade, dano = w.levou / GELO.vida; w.m.scale.y = falta < 1 ? max(.05, falta) : 1; if (!w.aberta) { const u = min(1, w.idade / GELO.abre), v = 1 - u, k = 1 - v * v * v + sin(u * PI) * .07 * u; w.m.scale.x = .10 + .90 * k; w.m.scale.z = .30 + .70 * k; if (u >= 1) { w.aberta = true; w.m.scale.x = w.m.scale.z = 1; } } w.pisca = max(0, w.pisca - dt * 6); w.m.material.opacity = (w.sk ? 1 : .93) - dano * .38; w.m.material.emissiveIntensity = w.sk ? w.pisca * .3 + dano * .05 : .22 + w.pisca * .5 + dano * .12;
+      const falta = GELO.dura - w.idade, dano = w.levou / GELO.vida; w.m.scale.y = falta < 1 ? max(.05, falta) : 1; if (!w.aberta) { const u = min(1, w.idade / GELO.abre), v = 1 - u, k = 1 - v * v * v + sin(u * PI) * .07 * u; w.m.scale.x = .10 + .90 * k; w.m.scale.z = .30 + .70 * k; if (u >= 1) { w.aberta = true; w.m.scale.x = w.m.scale.z = 1; } } w.pisca = max(0, w.pisca - dt * 6); w.ve += ((tapa(w) ? .26 : 1) - w.ve) * (1 - Math.exp(-dt / .07)); w.m.material.opacity = ((w.sk ? 1 : .93) - dano * .38) * w.ve; w.m.material.emissiveIntensity = w.sk ? w.pisca * .3 + dano * .05 : .22 + w.pisca * .5 + dano * .12;
     }
     for (const g of geadas) if (g.visible) { const d = g.userData, t = d.t -= dt, u = min(1, (1.5 - t) / .16), k = 1.4 + 3.4 * (1 - (1 - u) * (1 - u)); g.scale.set(k, 1, k * .62); g.material.opacity = min(.85, max(0, t) * 1.1); if (t <= 0) g.visible = false; }
     if (pedras.visible) { let vivo = false; cacos.forEach((c, i) => { if (c.t > 0) { c.t -= dt; vivo = true; c.v.y -= 12 * dt; c.p.addScaledVector(c.v, dt); if (c.p.y < .05) { c.p.y = .05; c.v.set(0, 0, 0); } } const s = c.t > 0 ? c.s * min(1, c.t * 4) : 0; pedras.setMatrixAt(i, M.compose(c.p, Q.setFromEuler(E.set(c.g + c.t * 5, c.g, 0)), S.set(s, s, s))); }); pedras.instanceMatrix.needsUpdate = true; pedras.visible = vivo; }
