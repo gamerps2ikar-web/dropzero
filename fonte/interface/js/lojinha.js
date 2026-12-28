@@ -11,17 +11,21 @@ export const LOJINHA = {
 };
 const CL = CLASSES.filter(([k]) => LOJINHA.abre[k]).sort((a, b) => Object.keys(LOJINHA.abre).indexOf(a[0]) - Object.keys(LOJINHA.abre).indexOf(b[0]));
 
-export function criarLojinha({ $, cria, abas, din, sons, rounds, duelo, remedios, aoTrocar }) {
-  const P = LOJINHA, eu = { moedas: 0, kit: { fuzil: '', pistola: P.gratis }, aba: 'pistola' }; let comprei = {}, fiz = 0, tTxt = 0;
+export function criarLojinha({ $, cria, abas, din, sons, rounds, duelo, remedios, aoTrocar, longa = () => 'fuzil' }) {
+  const P = LOJINHA, eu = { moedas: 0, kit: { fuzil: '', fuzil2: '', pistola: P.gratis }, aba: 'pistola' }; let comprei = {}, ultima = '', fiz = 0, tTxt = 0;
   const nivel = () => duelo.fiz + rounds.pts[duelo.time], ganha = n => { eu.moedas = Math.min(P.maximo, eu.moedas + n); };
   const trava = k => { const [r, n] = P.abre[k], v = nivel(); return rounds.n < r ? `Abre no round ${r}` : v < n ? `Abre com ${n} pontos. Cada abate e cada round ganho vale 1, e você tem ${v}` : ''; }; eu.trava = trava;
-  eu.comeca = () => { eu.moedas = P.comeca; eu.kit = { fuzil: '', pistola: P.gratis }; comprei = {}; fiz = 0; };
+  eu.comeca = () => { eu.moedas = P.comeca; eu.kit = { fuzil: '', fuzil2: '', pistola: P.gratis }; comprei = {}; ultima = ''; fiz = 0; };
   eu.passo = () => { if (duelo.fiz > fiz) { ganha((duelo.fiz - fiz) * P.abate); fiz = duelo.fiz; } };
   eu.pontos = (meus, deles, empate) => ganha(meus * P.ganhou + (deles + empate) * P.perdeu);
-  eu.round = morreu => { eu.passo(); if (morreu) eu.kit = { fuzil: '', pistola: P.gratis }; comprei = {}; if (morreu) remedios.mais('gelo', -99); eu.aba = 'pistola'; for (const [k] of CL) if (!trava(k) && !['precisao', 'sniper', 'escopeta'].includes(k)) eu.aba = k; aoTrocar(null); mostra(); };
+  eu.round = morreu => { eu.passo(); if (morreu) eu.kit = { fuzil: '', fuzil2: '', pistola: P.gratis }; comprei = {}; ultima = ''; if (morreu) remedios.mais('gelo', -99); eu.aba = 'pistola'; for (const [k] of CL) if (!trava(k) && !['precisao', 'sniper', 'escopeta'].includes(k)) eu.aba = k; aoTrocar(null); mostra(); };
+  // onde a arma entra: a longa vai para o lugar vazio (primária, depois secundária). Com os dois cheios, troca a última comprada neste round, ou a que está em uso
+  const casa = id => { const l = ARMAS[id].lugar; if (l !== 'fuzil') return l; return !eu.kit.fuzil ? 'fuzil' : !eu.kit.fuzil2 ? 'fuzil2' : comprei[ultima] !== undefined ? ultima : longa(); }, onde = id => ['fuzil', 'fuzil2', 'pistola'].find(l => eu.kit[l] === id), devolve = id => { const l = onde(id); return l && l !== 'pistola' && comprei[l] !== undefined ? l : ''; };
   eu.compra = id => {
-    const a = ARMAS[id], l = a?.lugar, x = P.preco[id], volta = comprei[l] || 0; if (x === undefined || rounds.fase !== LOJA || trava(a.classe)) { sons.nao(); return false; } if (eu.kit[l] === id) { aoTrocar(l); return false; }
-    if (eu.moedas + volta < x) { sons.nao(); diz(`Faltam ${x - eu.moedas - volta} moedas para a ${a.nome}`); return false; } eu.moedas += volta - x; comprei[l] = x; eu.kit[l] = id; sons.compra(); aoTrocar(l); mostra(); return true; }; // trocou de ideia no mesmo round: o que pagou volta
+    const a = ARMAS[id], x = P.preco[id]; if (x === undefined || rounds.fase !== LOJA || trava(a.classe)) { sons.nao(); return false; }
+    { const l = devolve(id); if (l) { eu.moedas += comprei[l]; delete comprei[l]; ultima = ['fuzil', 'fuzil2'].find(k => comprei[k] !== undefined) || ''; eu.kit[l] = ''; sons.pega(); aoTrocar(null, true); mostra(); diz(`Devolveu a ${a.nome}`); return false; } } // comprada agora: tocar de novo devolve
+    if (onde(id)) { aoTrocar(onde(id)); return false; } const l = casa(id), volta = comprei[l] || 0;
+    if (eu.moedas + volta < x) { sons.nao(); diz(`Faltam ${x - eu.moedas - volta} moedas para a ${a.nome}`); return false; } eu.moedas += volta - x; comprei[l] = x; if (l !== 'pistola') ultima = l; eu.kit[l] = id; sons.compra(); aoTrocar(l); mostra(); return true; }; // trocou de ideia no mesmo round: o que pagou volta
   // parede de gelo: uma por toque, até o que cabe na mochila; com gelo infinito não precisa comprar
   eu.compraGelo = () => {
     const n = remedios.tem.gelo, cabe = REMEDIOS.gelo.cabe; if (rounds.fase !== LOJA || remedios.infinito) return false; if (n >= cabe) { sons.nao(); diz(`Só cabem ${cabe} gelos`); return false; }
@@ -31,7 +35,7 @@ export function criarLojinha({ $, cria, abas, din, sons, rounds, duelo, remedios
   const mostra = eu.mostra = () => {
     clearTimeout(tTxt); $('cpTit').textContent = `Round ${rounds.n}`; $('cpMoedas').replaceChildren(din('m', eu.moedas)); $('cpTxt').textContent = nota(); eu.mostraGelo();
     abas('cpAbas', CL, eu.aba, k => { eu.aba = k; mostra(); $('cpGrade').scrollTop = 0; }); [...$('cpAbas').children].forEach((b, i) => b.classList.toggle('presa', !!trava(CL[i][0])));
-    const t = trava(eu.aba); $('cpGrade').replaceChildren(...IDS.filter(i => ARMAS[i].classe === eu.aba).sort((a, b) => P.preco[a] - P.preco[b]).map(i => { const a = ARMAS[i], b = cria('button', 'item arma'), m = cria('img'), p = cria('span', 'pe'), tem = eu.kit[a.lugar] === i, x = P.preco[i]; m.src = a.foto; m.alt = ''; p.append(cria('b', '', a.nome), tem ? cria('small', '', 'Com você') : x ? din('m', x) : cria('small', '', 'Grátis')); p.append(cria('small', 'fichinha', `Corpo ${DANOS(a)[0]} · cabeça ${DANOS(a)[1]}`)); b.append(m, p); b.title = `${a.pente} balas, ${JEITO[a.modo]}`; b.setAttribute('aria-pressed', tem); if (t || !tem && eu.moedas + (comprei[a.lugar] || 0) < x) b.classList.add('caro'); b.onclick = () => eu.compra(i); return b; }));
+    const t = trava(eu.aba); $('cpGrade').replaceChildren(...IDS.filter(i => ARMAS[i].classe === eu.aba).sort((a, b) => P.preco[a] - P.preco[b]).map(i => { const a = ARMAS[i], b = cria('button', 'item arma'), m = cria('img'), p = cria('span', 'pe'), l = onde(i), tem = !!l, x = P.preco[i]; m.src = a.foto; m.alt = ''; p.append(cria('b', '', a.nome), tem ? cria('small', '', devolve(i) ? 'Tocar devolve' : l === 'fuzil' ? 'Primária' : l === 'fuzil2' ? 'Secundária' : 'Com você') : x ? din('m', x) : cria('small', '', 'Grátis')); p.append(cria('small', 'fichinha', `Corpo ${DANOS(a)[0]} · cabeça ${DANOS(a)[1]}`)); b.append(m, p); b.title = `${a.pente} balas, ${JEITO[a.modo]}`; b.setAttribute('aria-pressed', tem); if (t || !tem && eu.moedas + (comprei[casa(i)] || 0) < x) b.classList.add('caro'); b.onclick = () => eu.compra(i); return b; }));
   };
   return eu;
 }

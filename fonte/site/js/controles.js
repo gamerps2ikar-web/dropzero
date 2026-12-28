@@ -1,12 +1,12 @@
 // Personalizar os controles: arrastar para mudar de lugar, mudar tamanho e transparência. Fica guardado neste navegador, separado para o celular em pé e deitado.
 const $ = i => document.getElementById(i), NOVO = !!$('lobby'), CHAVE = NOVO ? 'controles-v2' : 'controles-v1', // o jogo com tela inicial tem outro desenho de botões, então guarda separado
   lim = (v, a, b) => Math.min(b, Math.max(a, v));
-const LISTA = [['zona', 'Andar e correr'], ['bAuto', 'Auto correr'], ['bPula', 'Pular'], ['bMira', 'Mirar'], ['bTiro', 'Atirar'], ['bArma', NOVO ? 'Arma principal' : 'Fuzil'], ['bPistola', NOVO ? 'Arma secundária' : 'Pistola'], ['bAgacha', 'Agachar'], ['bDeita', 'Deitar'], ['bOlho', 'Olhadinha'], ['bRecarrega', 'Recarregar'], ['bFaca', 'Corpo a corpo'], ['bKit', 'Kit médico'], ['bInala', 'Inalador'], ['bGelo', 'Parede de gelo'], ['bTiro2', 'Atirar 2'], ...(NOVO ? [['bPausa', 'Pausa'], ['bCamera', 'Trocar câmera'], ['bGestos', 'Gestos'], ['vida', 'Barra de vida'], ['placa', 'Placar'], ['abate', 'Aviso de abate'], ['fps', 'FPS'], ['brMini', 'Minimapa'], ['brChao', 'Itens do chão']] : [])].filter(([id]) => $(id));
+const LISTA = [['zona', 'Andar e correr'], ['bAuto', 'Auto correr'], ['bPula', 'Pular'], ['bMira', 'Mirar'], ['bTiro', 'Atirar'], ['bArma', NOVO ? 'Arma primária' : 'Fuzil'], ['bArma2', 'Arma secundária'], ['bPistola', 'Pistola'], ['bAgacha', 'Agachar'], ['bDeita', 'Deitar'], ['bOlho', 'Olhadinha'], ['bRecarrega', 'Recarregar'], ['bFaca', 'Mão'], ['bKit', 'Kit médico'], ['bInala', 'Inalador'], ['bGelo', 'Parede de gelo'], ['bTiro2', 'Atirar 2'], ...(NOVO ? [['bPausa', 'Pausa'], ['bCamera', 'Trocar câmera'], ['bGestos', 'Gestos'], ['vida', 'Barra de vida'], ['placa', 'Placar'], ['abate', 'Aviso de abate'], ['fps', 'FPS'], ['brMini', 'Minimapa'], ['brChao', 'Itens do chão']] : [])].filter(([id]) => $(id));
 
 const FIXOS = ['zona', 'bTiro', 'bPausa'], // estes não dá para desativar: sem eles não se joga nem se sai
   SOLTO = !CSS.supports('translate', '1px'), MEIO = { placa: 'translateX(-50%)' }; // navegador antigo: muda de lugar pelo transform
 
-const CARTAS = ['bArma', 'bPistola', 'bFaca'], NOVOS = ['bDeita', 'bOlho'], SOZINHOS = [['bDeita', [1, .85]], ['bOlho', [1, .85]], ['brMini', [1, .85, .7]], ['brChao', [1, .85]]]; // estes saem da frente dos botões por conta própria, até a pessoa escolher o lugar
+const CARTAS = ['bArma', 'bArma2', 'bPistola', 'bFaca'], NOVOS = ['bDeita', 'bOlho'], SOZINHOS = [['bDeita', [1, .85]], ['bOlho', [1, .85]], ['brMini', [1, .85, .7]], ['brChao', [1, .85]]]; // estes saem da frente dos botões por conta própria, até a pessoa escolher o lugar
 
 export function criarControles(aoMudar) {
   let conf = { pe: {}, deitado: {}, some: 0 }, sel = null, dedo = null, px = 0, py = 0, editando = false, auto = {};
