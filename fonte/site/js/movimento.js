@@ -239,7 +239,7 @@ export class Boneco {
     if (this.bruco > 0 || this.rampa || this.caido > 0) this._deBrucos(p, v, dt);
     this._bracos(dt, p, w, gm, c); if (this.bruco > 0) this._cotovelos(p);
     { const alvo = this.danca && !this.atual && !this.gesto ? 1 : 0; this.dancaK = clamp(this.dancaK + clamp(alvo - this.dancaK, -dt / .16, dt / .22)); if (this.danca) { const D = this.danca, g = GESTOS[D.n]; if (alvo) D.t += dt; this.dancaQ = D; if (!this.remoto && D.t > g.dura) this.pararDanca(); } if (this.dancaK > 0 && this.dancaQ) { const q = this.pq ||= novaPose(); GESTOS[this.dancaQ.n].faz(q, this.dancaQ.t, this.corpo, this.passoD ||= {}); misturar(p, q, suave(0, 1, this.dancaK), p); } }
-    this.caido += clamp((this.caidoQ ? 1 : 0) - this.caido, -dt / .50, dt / .38); this.deita += clamp((this.deitaQ ? 1 : 0) - this.deita, -dt / .3, dt / .45); if (this.caido > 0) this._engatinha(p, v, dt);
+    this.caido += clamp((this.caidoQ ? 1 : 0) - this.caido, -dt / .50, dt / (this.deitaQ ? .14 : .22)); this.deita += clamp((this.deitaQ ? 1 : 0) - this.deita, -dt / .3, dt / .26); if (this.caido > 0) this._engatinha(p, v, dt);
     this.corpo.resolver(p); this.raiz.position.copy(this.pos); this.raiz.rotation.y = this.vira; if (this.raiz.rotation.x !== -this.rampa) { this.raiz.rotation.order = 'YXZ'; this.raiz.rotation.x = -this.rampa; }
     this._arma();
   }
