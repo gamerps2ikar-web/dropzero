@@ -162,7 +162,7 @@ const daEstrada = (x, z) => { let m = 1e9; for (const e of CURVAS) for (let i = 
 const vira = (k, x, z) => k === 1 ? [z, -x] : k === 2 ? [-x, -z] : k === 3 ? [-z, x] : [x, z];
 
 export function criarIlha({ cena, cenario }) {
-  const { mundo } = cena, eu = { extra: { arte: [], portas: [], aguas: [] }, bosques: [], pronta: false, parte: 0, itens: [], casas: [], grupo: new T.Group(), foto: null }, { x: CX, z: CZ } = ILHA, S = sorteio(4242); eu.grupo.visible = false; let geos = [], chaoT = null, chaoB = null, tela = null, mato = null;
+  const mapaS = cena.s; /* a cena da partida: na tela inicial cena.s é outra (o palco), e é lá que a ilha costuma ficar pronta */ const { mundo } = cena, eu = { extra: { arte: [], portas: [], aguas: [] }, bosques: [], pronta: false, parte: 0, itens: [], casas: [], grupo: new T.Group(), foto: null }, { x: CX, z: CZ } = ILHA, S = sorteio(4242); eu.grupo.visible = false; let geos = [], chaoT = null, chaoB = null, tela = null, mato = null;
   const DIR = cenario.DIR, sx = -DIR.x / DIR.y, sz = -DIR.z / DIR.y; // para onde e quanto a sombra anda por metro de altura
   const leveM = materialLeve(), usa = m => { const d = m.userData, { turbo } = cenario.modo; if (turbo && !d.l[d.v]) d.l[d.v] = malhaLeve(d.g[d.v], DIR); m.geometry = turbo ? d.l[d.v] : d.g[d.v]; m.material = turbo ? leveM : cenario.material; };
   // ---- moldes prontos ----
@@ -257,7 +257,7 @@ c=k*luz*mix(.80,1.42,ponta);if(q.w>.955)c=mix(c,(q.z<.34?vec3(1.,.97,.86):q.z<.6
     { const { ar } = cenario, e = eu.extra, P = [['Centro', [[-19, -1.7, 1.2, 1.5], [15.5, 1.9, 1.3, 1.6], [-8.4, -15, 1.0, .8], [6.6, 21, 1.1, .8]]], ['Porto Velho', [[-4, -9, 1.6, 1.4], [6, 2, 1.3, 1], [22, -2, 1.4, .8]]], ['Vila Sol', [[2, -10, 1.3, 1.2], [-1.5, 9, 1.5, 1.1]]], ['Fazenda', [[-1, 3, 1.6, 1.2], [6, 7, 1.0, 1.3]]], ['Posto', [[-15, 7, 1.3, 1.2], [13, 9, 1.1, 1]]], ['Quartel', [[8, -4, 1.4, 1.2]]]]; // poças
       for (const [n, l] of P) { const c = LUGARES.find(l => l.nome === n); for (const [x, z, r, k] of l) e.aguas.push([c.x + x + CX, c.z + z + CZ, r, k]); } eu.enfeite = [ar.grafites(e.arte, eu.grupo), ar.aguas(e.aguas, eu.grupo)].filter(Boolean); }
     { const D = eu.casas.filter(c => c.oca); let v = 1, k = 0; cenario.dentroDe = p => { if (p.x < 300) return undefined; if (!(k = (k + 1) % 8)) v = +!D.some(c => abs(p.x - CX - c.x) < c.rx && abs(p.z - CZ - c.z) < c.rz && p.y < c.topo + .5); return v; }; } // dentro de casa não cai folha
-    cena.s.add(eu.grupo); eu.pronta = true; eu.arruma(); })();
+    mapaS.add(eu.grupo); eu.pronta = true; eu.arruma(); })();
   { const l = LUGARES.filter(({ piso: [, , c] }) => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return max(...v) - min(...v) < 45; }); eu.duro = (x, z) => l.some(({ x: a, z: b, piso: [w, h] }) => abs(x - CX - a) < w && abs(z - CZ - b) < h); }
   eu.areia = (x, z) => terra(x - CX, z - CZ) < 8 && naPonte(x - CX, z - CZ) < 0; // a praia em volta
   // pátio de cimento ou pedra (o resto do chão é grama e terra): para o som do passo
@@ -271,7 +271,7 @@ c=k*luz*mix(.80,1.42,ponta);if(q.w>.955)c=mix(c,(q.z<.34?vec3(1.,.97,.86):q.z<.6
   const fila = [], jaFoi = new WeakSet(), tinta0 = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mini = new T.Scene(), camM = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2); let alvoM = null, listou = false;
   eu.esquenta = o => o.traverse(m => { if (!m.isMesh) return; if (m.geometry && !jaFoi.has(m.geometry)) { jaFoi.add(m.geometry); fila.push(m.geometry); } for (const k of [m.material].flat()) if (k?.map && !jaFoi.has(k.map)) { jaFoi.add(k.map); if (k.map.image) fila.push(k.map); } });
   eu.aquece = (ms = 4) => { if (!eu.pronta) return false; if (!listou) { listou = true; eu.esquenta(eu.grupo); fila.unshift(chaoB.map); jaFoi.add(chaoB.map); fila.push('programas'); } if (!fila.length) return true; const { r } = cena, t = performance.now(), antes = r.getRenderTarget(); alvoM ||= new T.WebGLRenderTarget(4, 4);
-    do { const q = fila.shift(); if (q === 'programas') { const v = eu.grupo.visible; eu.grupo.visible = true; r.compile(eu.grupo, cena.cam, cena.s); eu.grupo.visible = v; } else if (q.isTexture) r.initTexture(q); else { const m = new T.Mesh(q, tinta0); m.frustumCulled = false; mini.add(m); r.setRenderTarget(alvoM); r.render(mini, camM); mini.remove(m); } } while (fila.length && performance.now() - t < ms); r.setRenderTarget(antes); return !fila.length; };
+    do { const q = fila.shift(); if (q === 'programas') { const v = eu.grupo.visible; eu.grupo.visible = true; r.compile(eu.grupo, cena.cam, mapaS); eu.grupo.visible = v; } else if (q.isTexture) r.initTexture(q); else { const m = new T.Mesh(q, tinta0); m.frustumCulled = false; mini.add(m); r.setRenderTarget(alvoM); r.render(mini, camM); mini.remove(m); } } while (fila.length && performance.now() - t < ms); r.setRenderTarget(antes); return !fila.length; };
   eu.liga = sim => { eu.grupo.visible = sim; cenario.ilha(sim ? [CX, CZ, L + 12] : null); if (sim) eu.arruma(); };
   eu.malhas = geos; eu.daEstrada = daEstrada;
   eu.livre = livre; return eu;
