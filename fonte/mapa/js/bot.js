@@ -11,7 +11,7 @@ const T = window.THREE, { sin, cos, atan2, min, max, abs, hypot, floor, PI } = M
 // ---------- caminhos: quadradinhos de 80 cm por onde dá para andar no chão ----------
 export class Trilha {
   constructor(mundo) {
-    const n = this.n = 78; this.c = .8; this.o = -LADO + .8; this.livre = new Uint8Array(n * n).fill(1); const R = .46;
+    const n = this.n = floor((LADO * 2 - 1.6) / .8); this.c = .8; this.o = -LADO + .8; this.livre = new Uint8Array(n * n).fill(1); const R = .46;
     for (const s of mundo.S) { if (s.y0 > 1.9) continue; const a = max(0, floor((s.x0 - R - this.o) / .8)), b = min(n - 1, floor((s.x1 + R - this.o) / .8) + 1), c = max(0, floor((s.z0 - R - this.o) / .8)), d = min(n - 1, floor((s.z1 + R - this.o) / .8) + 1);
       for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const x = this.o + i * .8, z = this.o + j * .8, px = min(s.x1, max(s.x0, x)), pz = min(s.z1, max(s.z0, z)); if (s.pedra ? mundo.encosta(s, x, z, .25)?.d < R : hypot(px - x, pz - z) < R && mundo.topo(s, px, pz) > .25) this.livre[i * n + j] = 0; } }
     this.g = new Float32Array(n * n); this.de = new Int32Array(n * n);

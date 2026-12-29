@@ -2,22 +2,27 @@
 // Um celular só é o juiz (o mesmo que comanda os bots). Os outros copiam o que ele diz, e a conta só anda para a frente: se ele sair, outro continua de onde parou.
 // Aqui também fica o levantar o parceiro caído: quem levanta manda "quem" e "quanto falta"; quem está caído confere e levanta sozinho.
 import { DUELO } from './duelo.js';
+import { LADO } from './mapa.js';
+import { sorteio } from './ilha.js';
+import { sorteiaZona, andaZona, foraDaZona, criarMuro, criarRisco } from './zona.js';
 const { hypot, abs, min, max } = Math, $ = id => document.getElementById(id), inteiro = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // ---- o que mexer: segundos de cada parte ----
 export const ROUNDS = { metas: [7, 12, 15], loja: 15, conta: 3, fim: 4, tempo: 180 }; // tempo: limite de um round; acabou, ganha quem tem mais gente viva
+// a zona de cada round: o meio dela é sorteado, igual em todos os celulares. [segundos parada, segundos fechando, raio novo, dano por segundo]
+export const ZONA = { espera: 0, comeco: LADO * 1.42, partes: [[25, 22, 36, 3], [16, 18, 21, 5], [14, 16, 10, 9], [12, 14, 0, 15]] };
 export const LOJA = 0, CONTA = 1, LUTA = 2, FIM = 3;
 
 export function criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedios, nascer }) {
-  const eu = { ativo: false, n: 0, fase: LOJA, pts: [0, 0], meta: 7, t: 0, venceu: -1, vale: false, pronto: false, ajuda: null, de: '' }; let pa = 0, vaga = 0, juiz = 0, entrou = 0, tDec = 0, tMorto = 0, olha = null, dedo = false;
+  const eu = { ativo: false, n: 0, fase: LOJA, pts: [0, 0], meta: 7, t: 0, venceu: -1, vale: false, pronto: false, ajuda: null, de: '' }; let pa = 0, vaga = 0, juiz = 0, entrou = 0, tDec = 0, tMorto = 0, olha = null, dedo = false, zonas = null, tZona = 0; const muro = criarMuro(cena), risco = criarRisco(cena); eu.zona = null;
   duelo.rounds = eu; bots.rounds = eu; const idx = () => eu.n * 4 + eu.fase, gente = () => amigos.lista.filter(a => !a.bot);
 
-  const comecaRound = () => { const morreu = duelo.morto; eu.ajuda = null; olha = cena.assiste = null; duelo.novoRound(); remedios?.sorteia(pa * 64 + eu.n); /* kits, inaladores e gelos em outros lugares a cada round */ nascer(vaga); eu.aoRound?.(morreu); };
+  const comecaRound = () => { const morreu = duelo.morto; eu.ajuda = null; olha = cena.assiste = null; duelo.novoRound(); remedios?.sorteia(pa * 64 + eu.n); /* kits, inaladores e gelos em outros lugares a cada round */ nascer(vaga); zonas = sorteiaZona(sorteio(pa % 1e6 * 64 + eu.n), ZONA, { x: 0, z: 0 }, LADO); tZona = 0; eu.aoRound?.(morreu); };
   const poe = (i, p0, p1, v, j) => { // vale para o juiz e para quem copia
     const n0 = eu.n, f0 = eu.fase, n = i >> 2, f = i & 3, t = duelo.time, dm = [p0, p1][t] - eu.pts[t], dd = [p0, p1][1 - t] - eu.pts[1 - t], tarde = f >= LUTA && (n !== n0 || f0 === LOJA && entrou < 3); juiz = j; eu.t = tDec = 0; eu.n = n; eu.fase = f; eu.venceu = v; eu.vale = f === LUTA; eu.pts = duelo.pontos = [p0, p1];
     if (dm > 0 || dd > 0 || f === FIM && v < 0) eu.aoPontos?.(max(0, dm), max(0, dd), f === FIM && v < 0 ? 1 : 0); if (n !== n0) { eu.pronto = false; if (f < LUTA) comecaRound(); } if (tarde) duelo.fora(); eu.aoFase?.(f); };
 
   eu.comeca = (numero, meta, minhaVaga) => { eu.ativo = true; pa = numero; vaga = minhaVaga; juiz = entrou = 0; eu.meta = meta; eu.n = 1; eu.fase = LOJA; eu.t = tDec = 0; eu.pts = duelo.pontos = [0, 0]; eu.venceu = -1; eu.vale = eu.pronto = false; duelo.morto = duelo.caido = false; comecaRound(); eu.aoFase?.(LOJA); };
-  eu.para = () => { eu.ativo = eu.vale = false; eu.ajuda = null; olha = cena.assiste = null; const e = $('bLevanta'); if (e) e.hidden = true; };
+  eu.para = () => { eu.ativo = eu.vale = false; eu.zona = null; eu.naZona = true; muro.visible = risco.visible = false; eu.ajuda = null; olha = cena.assiste = null; const e = $('bLevanta'); if (e) e.hidden = true; };
   eu.acabou = () => eu.ativo && eu.fase === FIM && max(...eu.pts) >= eu.meta;
   eu.resta = () => max(0, { [LOJA]: ROUNDS.loja, [CONTA]: ROUNDS.conta, [LUTA]: ROUNDS.tempo, [FIM]: ROUNDS.fim }[eu.fase] - eu.t);
   eu.manda = () => eu.ativo ? { r: [pa, idx(), ...eu.pts, eu.venceu, juiz], l: eu.ajuda ? [eu.ajuda.peer, Math.round(eu.ajuda.t * 20) / 20, eu.ajuda.vezes] : 0 } : { r: null, l: 0 };
@@ -55,6 +60,9 @@ export function criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedi
   eu.texto = () => { // recado no meio da tela
     if (eu.fase === FIM) return ''; if (eu.fase === LOJA) return eu.pronto ? `Esperando os outros: ${Math.ceil(eu.resta())}` : ''; if (eu.fase === CONTA) return ''; if (duelo.morto) return cena.assiste ? `Telando ${olha?.nome || 'seu parceiro'}` : duelo.atraso ? 'Você entra no próximo round' : 'Você morreu. Volta no próximo round'; if (duelo.caido) return eu.de ? `${eu.de} está te levantando` : 'Você caiu! Espere um parceiro te levantar'; return ''; };
 
-  eu.passo = real => { if (!eu.ativo) return; eu.t += real; entrou += real; copia(); if (bots.dono) julga(real); socorre(real); assiste(real); };
+  const zona = real => { const Z = eu.zona = eu.fase === LUTA && zonas ? andaZona(ZONA, zonas, eu.t, eu.zona || {}) : null; muro.visible = risco.visible = !!Z; eu.naZona = true; if (!Z) return; muro.scale.set(max(.01, Z.r), 1, max(.01, Z.r)); muro.position.x = Z.x; muro.position.z = Z.z; muro.material.uniforms.t.value += real; const N = Z.prox; risco.visible = N.r < Z.r - .3; risco.scale.set(N.r, 1, N.r); risco.position.x = N.x; risco.position.z = N.z;
+    eu.naZona = duelo.morto || !foraDaZona(Z, B.pos); if (eu.naZona) tZona = 0; else if ((tZona += real) > .5) { duelo.fere(Z.dano * tZona); tZona = 0; } };
+  eu.textoZona = () => { const Z = eu.zona, r = s => `${s / 60 | 0}:${String(Math.ceil(s) % 60).padStart(2, '0')}`; return !Z ? '' : Z.fecha ? Z.falta > 0 ? `Zona fechando ${r(Z.falta)}` : 'Zona final' : `Zona ${r(Z.falta)}`; };
+  eu.passo = real => { if (!eu.ativo) return; eu.t += real; entrou += real; copia(); if (bots.dono) julga(real); zona(real); socorre(real); assiste(real); };
   return eu;
 }
