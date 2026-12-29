@@ -3,11 +3,12 @@ const T = window.THREE;
 import { aparelho } from './aparelho.js';
 import { clamp } from './corpo.js';
 import { Mundo, criarPista } from './pista.js';
+import { traduz } from './antigo.js';
 
 // op.mundo: contas de pisar e bater; op.cenario(s, cam, r): desenha céu, luz e chão e devolve { passo(p, c) }
 export function criarCena(canvas, op = {}) {
   const mundo = op.mundo || new Mundo();
-  const r = new T.WebGLRenderer({ canvas, antialias: !aparelho.fraco, alpha: !op.cenario, powerPreference: 'high-performance' });
+  const r = new T.WebGLRenderer({ canvas, antialias: !aparelho.fraco, alpha: !op.cenario, powerPreference: 'high-performance' }); traduz(r);
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0, 0);
   const s = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .05, op.longe || 80), fora = op.cenario?.(s, cam, r);
   let sol, contra, chao, sombra; if (!fora) {

@@ -16,8 +16,13 @@ export const criarOclusao = (solidos, { x0, z0, lado, alto, v }) => {
 // cheia: três leituras (médio e pesado); senão uma só, no meio do caminho entre o canto e o vão
 export const usaOclusao = (q, cheia) => { oclusaoU.ocF.value = q ? cheia ? 2 : 1 : 0; if (!q) return; oclusaoU.ocT.value = q.t; oclusaoU.ocO.value.copy(q.o); oclusaoU.ocE.value.copy(q.e); oclusaoU.ocV.value = q.v; };
 // p: lugar no mundo, n: para onde a face olha. O volume é [x, z, y]
-export const OCLUSAO = `precision highp sampler3D;uniform sampler3D ocT;uniform vec3 ocO,ocE;uniform float ocV,ocF;
+export const OCLUSAO = `
+#if __VERSION__ >= 300
+precision highp sampler3D;uniform sampler3D ocT;uniform vec3 ocO,ocE;uniform float ocV,ocF;
 float oclusao(vec3 p,vec3 n){if(ocF<.5)return 1.;vec3 a=(p-ocO)*ocE,b=n*ocE*ocV;if(any(lessThan(a,vec3(0.)))||any(greaterThan(a,vec3(1.))))return 1.;
 if(ocF<1.5)return 1.-.78*smoothstep(.03,.86,textureLod(ocT,(a+b*2.6).xzy,1.).r);
 float x=textureLod(ocT,(a+b*1.1).xzy,0.).r,y=textureLod(ocT,(a+b*2.5).xzy,1.).r,z=textureLod(ocT,(a+b*5.2).xzy,2.).r;return (1.-.55*smoothstep(.03,.85,x))*(1.-.60*smoothstep(.03,.80,y))*(1.-.55*smoothstep(.04,.75,z));}
+#else
+float oclusao(vec3 p,vec3 n){return 1.;}
+#endif
 `;
