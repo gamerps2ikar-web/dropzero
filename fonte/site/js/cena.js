@@ -10,7 +10,7 @@ export function criarCena(canvas, op = {}) {
   const mundo = op.mundo || new Mundo();
   const r = new T.WebGLRenderer({ canvas, antialias: !aparelho.fraco, alpha: !op.cenario, powerPreference: 'high-performance' }); traduz(r);
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0, 0);
-  const s = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .05, op.longe || 80), fora = op.cenario?.(s, cam, r);
+  const s = new T.Scene(); s.matrixAutoUpdate = false; /* senão o three refaz a conta de tudo, até do que não mexeu */ const cam = new T.PerspectiveCamera(50, 1, .05, op.longe || 80), fora = op.cenario?.(s, cam, r);
   let sol, contra, chao, sombra; if (!fora) {
   s.add(new T.HemisphereLight('#ffffff', '#9a9ea4', 1.55));
   sol = new T.DirectionalLight('#ffffff', 2.5); contra = new T.DirectionalLight('#ffffff', 1.15);
