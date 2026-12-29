@@ -245,7 +245,7 @@ export class Boneco {
   }
 
   // ---------- no céu: cai de barriga para baixo e depois desce pendurado no paraquedas. ceu = { fase: 'cai' ou 'paraquedas', vy }; rede: a posição vem de outro celular ----------
-  salta(x, y, z, vira) { this.pulo = null; this.golpe = null; this.comecarCom(''); this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.solo = y; this.resto = 0; this.vira = vira; this.agacha = 0; this.ceu = { fase: 'cai', vy: -4, t: 0, k: 0 }; }
+  salta(x, y, z, vira) { this.pulo = null; this.golpe = null; this.comecarCom(''); this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.solo = y; this.resto = 0; this.vira = vira; this.agacha = this.caido = this.deita = 0; this.caidoQ = this.deitaQ = false; /* quem morreu caído não volta deitado */ this.ceu = { fase: 'cai', vy: -4, t: 0, k: 0 }; }
   _noCeu(dt, cmd) {
     const C = this.ceu, p = this.pos, M = this.mundo; let aberto = C.fase === 'paraquedas'; C.t += dt; this.mira = this.miraS = 0; this.querMira = false; this.recarga = null; this.andando = false; this.rapidez = 0;
     if (!C.rede) {

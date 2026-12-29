@@ -22,10 +22,11 @@ export function criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedi
     if (dm > 0 || dd > 0 || f === FIM && v < 0) eu.aoPontos?.(max(0, dm), max(0, dd), f === FIM && v < 0 ? 1 : 0); if (n !== n0) { eu.pronto = false; if (f < LUTA) comecaRound(); } if (tarde) duelo.fora(); eu.aoFase?.(f); };
 
   eu.comeca = (numero, meta, minhaVaga) => { eu.ativo = true; pa = numero; vaga = minhaVaga; juiz = entrou = 0; eu.meta = meta; eu.n = 1; eu.fase = LOJA; eu.t = tDec = 0; eu.pts = duelo.pontos = [0, 0]; eu.venceu = -1; eu.vale = eu.pronto = false; duelo.morto = duelo.caido = false; comecaRound(); eu.aoFase?.(LOJA); };
-  eu.para = () => { eu.ativo = eu.vale = false; eu.zona = null; eu.naZona = true; muro.visible = false; eu.ajuda = null; olha = cena.assiste = null; const e = $('bLevanta'); if (e) e.hidden = true; };
+  eu.para = () => { eu.ativo = eu.vale = false; eu.zona = null; eu.naZona = true; muro.visible = false; eu.ajuda = null; olha = cena.assiste = null; const e = $('bLevanta'); if (e) { e.hidden = true; e.dito = ''; } };
   eu.acabou = () => eu.ativo && eu.fase === FIM && max(...eu.pts) >= eu.meta;
   eu.resta = () => max(0, { [LOJA]: ROUNDS.loja, [CONTA]: ROUNDS.conta, [LUTA]: ROUNDS.tempo, [FIM]: ROUNDS.fim }[eu.fase] - eu.t);
-  eu.manda = () => eu.ativo ? { r: [pa, idx(), ...eu.pts, eu.venceu, juiz], l: eu.ajuda ? [eu.ajuda.peer, Math.round(eu.ajuda.t * 20) / 20, eu.ajuda.vezes] : 0 } : { r: null, l: 0 };
+  const levando = () => eu.ajuda ? [eu.ajuda.peer, Math.round(eu.ajuda.t * 20) / 20, eu.ajuda.vezes] : 0;
+  eu.manda = () => eu.ativo ? { r: [pa, idx(), ...eu.pts, eu.venceu, juiz], l: levando() } : { r: null, l: levando() };
 
   // ---------- juiz ----------
   const lados = () => { const l = [[], []]; l[duelo.time].push({ morto: duelo.morto, caido: duelo.caido, vida: duelo.vida }); for (const a of amigos.lista) l[a.time].push(!a.bot && a.round < eu.n ? { vida: 200 } : a); return l; }; // quem ainda não avisou que está neste round conta como vivo
@@ -41,12 +42,12 @@ export function criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedi
   const copia = () => { for (const a of gente()) { const r = a.dados?.r; if (!Array.isArray(r) || r[0] !== pa || !inteiro(r[1], 4, 800) || !inteiro(r[2], 0, 30) || !inteiro(r[3], 0, 30) || !inteiro(r[4], -1, 1) || !Number.isFinite(r[5]) || r[2] + r[3] > r[1] >> 2) continue; const i = idx(); if (r[1] > i || r[1] === i && juiz && r[5] && r[5] < juiz && (r[2] !== eu.pts[0] || r[3] !== eu.pts[1])) poe(r[1], r[2], r[3], r[4], r[5]); } };
 
   // ---------- levantar o parceiro ----------
-  const bot = $('bLevanta'), perto = () => { if (!eu.vale || duelo.morto || duelo.caido) return null; let m = null, n = 1.9; for (const q of amigos.lista) if (q.aliado && q.caido && !q.morto && abs(q.B.pos.y - B.pos.y) < 1.2) { const l = hypot(q.B.pos.x - B.pos.x, q.B.pos.z - B.pos.z); if (l < n) { n = l; m = q; } } return m; };
+  const bot = $('bLevanta'), valeu = () => duelo.br ? duelo.br.vale && duelo.br.emEquipe() : eu.vale /* no Battle Royale em equipe também se levanta */, perto = () => { if (!valeu() || duelo.morto || duelo.caido) return null; let m = null, n = 1.9; for (const q of amigos.lista) if (q.aliado && q.caido && !q.morto && abs(q.B.pos.y - B.pos.y) < 1.2) { const l = hypot(q.B.pos.x - B.pos.x, q.B.pos.z - B.pos.z); if (l < n) { n = l; m = q; } } return m; };
   eu.levanta = () => { if (eu.ajuda) { eu.ajuda = null; return true; } const q = perto(); if (!q) return false; eu.ajuda = { peer: q.peer, nome: q.nome || 'parceiro', vezes: q.vezes || 0, t: 0, solto: false, fim: 0 }; remedios?.para(); return true; };
   if (bot) { let foi = false; bot.addEventListener('pointerdown', e => { if (e.button > 0) return; foi = true; eu.levanta(); }); bot.addEventListener('click', () => { if (foi) { foi = false; return; } eu.levanta(); }); }
   duelo.segura = c => eu.ajuda ? { ...c, v: 0, x: 0, z: 0, agachado: true, mira: false, tiro: false } : c; // levantando ele fica agachado ali; atirar ou andar de novo larga
   const socorre = real => {
-    const a = eu.ajuda; if (a) { const q = amigos.lista.find(q => q.peer === a.peer), foi = !q || !q.caido || q.morto || q.vezes !== a.vezes; if (cmd.v < .1) a.solto = true; if (foi) { if (a.t >= 1 && q && !q.morto) remedios?.fala(`Você levantou ${a.nome}`); eu.ajuda = null; } else if (!eu.vale || duelo.morto || duelo.caido || cmd.tiro || a.solto && cmd.v > .1 || hypot(q.B.pos.x - B.pos.x, q.B.pos.z - B.pos.z) > 2.6) eu.ajuda = null; else { a.t = min(1, a.t + real / DUELO.levanta); if (a.t >= 1 && (a.fim += real) > 3) eu.ajuda = null; } }
+    const a = eu.ajuda; if (a) { const q = amigos.lista.find(q => q.peer === a.peer), foi = !q || !q.caido || q.morto || q.vezes !== a.vezes; if (cmd.v < .1) a.solto = true; if (foi) { if (a.t >= 1 && q && !q.morto) remedios?.fala(`Você levantou ${a.nome}`); eu.ajuda = null; } else if (!valeu() || duelo.morto || duelo.caido || cmd.tiro || a.solto && cmd.v > .1 || hypot(q.B.pos.x - B.pos.x, q.B.pos.z - B.pos.z) > 2.6) eu.ajuda = null; else { a.t = min(1, a.t + real / DUELO.levanta); if (a.t >= 1 && (a.fim += real) > 3) eu.ajuda = null; } }
     let p = 0; eu.de = ''; if (duelo.caido) for (const q of amigos.lista) { if (!q.aliado || q.morto || q.caido) continue; const l = q.cabeca ? q.ajuda : q.dados?.l; if (Array.isArray(l) && l[0] === amigos.meu && l[2] === duelo.vezes && Number.isFinite(l[1]) && hypot(q.B.pos.x - B.pos.x, q.B.pos.z - B.pos.z) < 4 && l[1] >= p) { p = max(.01, l[1]); eu.de = q.nome || 'Seu parceiro'; } } duelo.socorro = p; if (p >= 1) duelo.levantou();
     if (bot) { const q = eu.ajuda ? null : perto(), t = eu.ajuda ? 'Parar' : q ? `Levantar ${q.nome || ''}`.trim() : ''; if (bot.dito !== t) { bot.dito = t; bot.hidden = !t; bot.lastElementChild.textContent = t; } }
   };
@@ -63,6 +64,7 @@ export function criarRounds({ cena, jogador: B, cmd, amigos, duelo, bots, remedi
   const zona = real => { const Z = eu.zona = eu.fase === LUTA && zonas ? andaZona(ZONA, zonas, eu.t, eu.zona || {}) : null; muro.visible = !!Z; eu.naZona = true; if (!Z) return; muro.scale.set(max(.01, Z.r), 1, max(.01, Z.r)); muro.position.x = Z.x; muro.position.z = Z.z; muro.material.uniforms.t.value += real; const N = Z.prox;
     eu.naZona = duelo.morto || !foraDaZona(Z, B.pos); if (eu.naZona) tZona = 0; else if ((tZona += real) > .5) { duelo.fere(Z.dano * tZona); tZona = 0; } };
   eu.textoZona = () => { const Z = eu.zona, r = s => `${s / 60 | 0}:${String(Math.ceil(s) % 60).padStart(2, '0')}`; return !Z ? '' : Z.fecha ? Z.falta > 0 ? `Zona fechando ${r(Z.falta)}` : 'Zona final' : `Zona ${r(Z.falta)}`; };
-  eu.passo = real => { if (!eu.ativo) return; eu.t += real; entrou += real; copia(); if (bots.dono) julga(real); zona(real); socorre(real); assiste(real); };
+  const avisaCaiu = () => { for (const q of amigos.lista) { const c = q.aliado && q.caido && !q.morto; if (c && !q.avisei) remedios?.fala(`${q.nome || 'Seu parceiro'} caiu! Chegue perto para levantar`); q.avisei = c; } };
+  eu.passo = real => { if (duelo.br) { if (duelo.br.emEquipe()) { socorre(real); avisaCaiu(); } return; } if (!eu.ativo) return; eu.t += real; entrou += real; copia(); if (bots.dono) julga(real); zona(real); socorre(real); assiste(real); };
   return eu;
 }
